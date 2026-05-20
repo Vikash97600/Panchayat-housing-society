@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404
 
 from apps.accounts.views import IsSecretaryOrTreasurer
 from .models import Visitor
-from .serializers import VisitorSerializer, VisitorCreateSerializer, GuardCreateSerializer
+from .serializers import VisitorSerializer, VisitorCreateSerializer, GuardCreateSerializer, GuardUpdateSerializer
 
 User = get_user_model()
 
@@ -333,11 +333,75 @@ class GuardListCreateView(generics.ListCreateAPIView):
         }, status=status.HTTP_201_CREATED)
 
 
-class GuardDeleteView(generics.DestroyAPIView):
+class GuardRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsSecretaryOrTreasurer]
 
     def get_queryset(self):
         return User.objects.filter(role='guard', society=self.request.user.society)
+
+    def get_serializer_class(self):
+        if self.request.method in ['PUT', 'PATCH']:
+            return GuardUpdateSerializer
+        return GuardCreateSerializer
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        return Response({
+            'success': True,
+            'data': {
+                'id': instance.id,
+                'name': instance.get_full_name(),
+                'email': instance.email,
+                'phone': instance.phone,
+                'is_active': instance.is_active
+            }
+        })
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            email = data.get('email')
+            if email:
+                if User.objects.filter(email=email).exclude(pk=instance.pk).exists() or \
+                   User.objects.filter(username=email).exclude(pk=instance.pk).exists():
+                    return Response({
+                        'success': False,
+                        'message': 'Username or email already exists'
+                    }, status=status.HTTP_400_BAD_REQUEST)
+                instance.email = email
+                instance.username = email
+
+            name = data.get('name')
+            if name:
+                parts = name.split()
+                instance.first_name = parts[0] if len(parts) > 0 else name
+                instance.last_name = ' '.join(parts[1:]) if len(parts) > 1 else ''
+
+            if 'phone' in data:
+                instance.phone = data['phone']
+
+            password = data.get('password')
+            if password:
+                instance.set_password(password)
+
+            instance.save()
+
+        return Response({
+            'success': True,
+            'data': {
+                'id': instance.id,
+                'name': instance.get_full_name(),
+                'email': instance.email,
+                'phone': instance.phone,
+                'is_active': instance.is_active
+            },
+            'message': 'Security Guard updated successfully'
+        })
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()

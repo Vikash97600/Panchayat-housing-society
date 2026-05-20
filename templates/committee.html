@@ -1776,6 +1776,56 @@
   </div>
 </div>
 
+<!-- Edit Guard Modal -->
+<div class="modal fade" id="editGuardModal" tabindex="-1" aria-labelledby="editGuardModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="editGuardModalLabel">
+          <i class="fas fa-edit me-2"></i>Edit Security Guard
+        </h5>
+        <button type="button" class="modal-close" data-bs-dismiss="modal" aria-label="Close">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-guard-form" onsubmit="event.preventDefault();">
+          <input type="hidden" id="edit-guard-id">
+          <div class="form-group mb-3">
+            <label class="form-label">Full Name *</label>
+            <input type="text" class="form-control" id="edit-guard-name" required placeholder="e.g. Ramesh Singh">
+          </div>
+          <div class="form-group mb-3">
+            <label class="form-label">Email / Login ID *</label>
+            <input type="email" class="form-control" id="edit-guard-email" required placeholder="guard@panchayat.com">
+            <div class="form-text">This will be their username to log in.</div>
+          </div>
+          <div class="form-group mb-3">
+            <label class="form-label">Mobile Number</label>
+            <input type="tel" class="form-control" id="edit-guard-phone" placeholder="Enter mobile number">
+          </div>
+          <div class="form-group mb-3 border-top pt-3 mt-3">
+            <label class="form-label fw-bold text-muted text-uppercase small">Change Password (Optional)</label>
+            <div class="form-text mb-2">Leave blank if you do not want to reset the guard's password.</div>
+            <label class="form-label">New Password</label>
+            <input type="password" class="form-control" id="edit-guard-password" placeholder="Minimum 6 characters">
+          </div>
+          <div class="form-group mb-3">
+            <label class="form-label">Confirm New Password</label>
+            <input type="password" class="form-control" id="edit-guard-confirm-password" placeholder="Retype password">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="update-guard-btn" onclick="updateGuard()">
+          <i class="fas fa-save me-2"></i>Update Guard
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Complaint Detail Modal -->
 <div class="modal fade" id="complaintDetailModal" tabindex="-1" aria-labelledby="complaintDetailModalLabel">
   <div class="modal-dialog modal-lg">

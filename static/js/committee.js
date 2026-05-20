@@ -2306,6 +2306,7 @@ async function loadGuards() {
     const result = await res.json();
     if (result.success && result.data) {
       const guards = result.data;
+      window.currentGuards = guards;
       if (guards.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No security guards registered.</td></tr>';
         return;
@@ -2319,6 +2320,9 @@ async function loadGuards() {
           <td><span class="badge bg-${g.is_active ? 'success' : 'danger'}">${g.is_active ? 'Active' : 'Inactive'}</span></td>
           <td>${new Date(g.created_at).toLocaleDateString()}</td>
           <td>
+            <button class="btn btn-sm btn-primary me-1" onclick="editGuard(${g.id})">
+              <i class="fas fa-edit me-1"></i> Edit
+            </button>
             <button class="btn btn-sm btn-danger" onclick="deleteGuard(${g.id})">
               <i class="fas fa-trash-alt me-1"></i> Delete
             </button>
@@ -2527,9 +2531,84 @@ async function exportCommLogs() {
   }
 }
 
+function editGuard(guardId) {
+  const guard = (window.currentGuards || []).find(g => g.id === guardId);
+  if (!guard) return;
+  
+  document.getElementById('edit-guard-id').value = guard.id;
+  document.getElementById('edit-guard-name').value = guard.name;
+  document.getElementById('edit-guard-email').value = guard.email;
+  document.getElementById('edit-guard-phone').value = guard.phone || '';
+  document.getElementById('edit-guard-password').value = '';
+  document.getElementById('edit-guard-confirm-password').value = '';
+  
+  const modalEl = document.getElementById('editGuardModal');
+  const modal = new bootstrap.Modal(modalEl);
+  modal.show();
+}
+
+async function updateGuard() {
+  const id = document.getElementById('edit-guard-id').value;
+  const name = document.getElementById('edit-guard-name').value.trim();
+  const email = document.getElementById('edit-guard-email').value.trim();
+  const phone = document.getElementById('edit-guard-phone').value.trim();
+  const password = document.getElementById('edit-guard-password').value;
+  const confirmPassword = document.getElementById('edit-guard-confirm-password').value;
+
+  if (!name || !email) {
+    showToast('Name and Email are required', 'warning');
+    return;
+  }
+
+  if (password || confirmPassword) {
+    if (password !== confirmPassword) {
+      showToast('Passwords do not match', 'danger');
+      return;
+    }
+  }
+
+  const updateBtn = document.getElementById('update-guard-btn');
+  if (updateBtn) {
+    updateBtn.disabled = true;
+    updateBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Updating...';
+  }
+
+  const payload = { name, email, phone };
+  if (password) {
+    payload.password = password;
+    payload.confirm_password = confirmPassword;
+  }
+
+  try {
+    const res = await api.put(`/visitors/guards/${id}/`, payload);
+    const result = await res.json();
+    if (result.success) {
+      showToast('Security Guard updated successfully!', 'success');
+      
+      const modalEl = document.getElementById('editGuardModal');
+      const modal = bootstrap.Modal.getInstance(modalEl);
+      if (modal) modal.hide();
+      
+      loadGuards();
+    } else {
+      showToast(result.message || 'Failed to update guard.', 'danger');
+    }
+  } catch (err) {
+    console.error('Error updating guard:', err);
+    showToast('Connection error. Failed to update guard.', 'danger');
+  }
+
+  if (updateBtn) {
+    updateBtn.disabled = false;
+    updateBtn.innerHTML = '<i class="fas fa-save me-2"></i>Update Guard';
+  }
+}
+
 // Make them globally available
 window.deleteGuard = deleteGuard;
 window.addGuard = addGuard;
+window.editGuard = editGuard;
+window.updateGuard = updateGuard;
 window.loadVisitorLogs = loadVisitorLogs;
 window.loadGuards = loadGuards;
 window.resetCommLogsFilter = resetCommLogsFilter;

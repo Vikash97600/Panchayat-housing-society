@@ -260,6 +260,11 @@
           <i class="fas fa-history me-2"></i>Logs
         </button>
       </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#tab-profile" type="button" role="tab">
+          <i class="fas fa-id-card me-2"></i>My Profile
+        </button>
+      </li>
     </ul>
 
     <!-- Tabs Content -->
@@ -423,6 +428,76 @@
         </div>
       </div>
 
+      <!-- Profile Tab -->
+      <div class="tab-pane fade" id="tab-profile" role="tabpanel">
+        <div class="row justify-content-center">
+          <div class="col-lg-6 col-md-8">
+            <div class="card security-card shadow-lg border-0 overflow-hidden" style="border-radius: 20px;">
+              <!-- Top header gradient background -->
+              <div class="p-4 text-center text-white" style="background: linear-gradient(135deg, var(--security-primary) 0%, #0f5132 100%); position: relative;">
+                <div class="mx-auto rounded-circle bg-white text-success d-flex align-items-center justify-content-center shadow-sm" style="width: 80px; height: 80px; font-size: 2.5rem; border: 3px solid rgba(255,255,255,0.8); background: white;">
+                  <i class="fas fa-user-shield text-success"></i>
+                </div>
+                <h4 class="mt-3 mb-1 fw-bold" id="profile-guard-name">Loading...</h4>
+                <span class="badge bg-white text-success fw-bold px-3 py-2 rounded-pill shadow-sm small">Gate Guard Duty</span>
+              </div>
+              <div class="card-body p-4">
+                <h5 class="fw-bold mb-4 text-dark border-bottom pb-2 d-flex align-items-center justify-content-between">
+                  <span><i class="fas fa-info-circle text-success me-2"></i>Security Guard Info</span>
+                  <span class="badge bg-light text-muted border small" id="profile-society-name">Loading Society...</span>
+                </h5>
+                <div class="mb-3 d-flex align-items-center">
+                  <div class="bg-success-subtle text-success rounded-3 p-3 me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background-color: #d1e7dd;">
+                    <i class="fas fa-envelope"></i>
+                  </div>
+                  <div>
+                    <div class="text-muted small">Username / Email</div>
+                    <div class="fw-semibold text-dark" id="profile-guard-email">Loading...</div>
+                  </div>
+                </div>
+                <div class="mb-4 d-flex align-items-center">
+                  <div class="bg-success-subtle text-success rounded-3 p-3 me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background-color: #d1e7dd;">
+                    <i class="fas fa-phone"></i>
+                  </div>
+                  <div>
+                    <div class="text-muted small">Mobile Number</div>
+                    <div class="fw-semibold text-dark" id="profile-guard-phone">Loading...</div>
+                  </div>
+                </div>
+
+                <!-- Change Password Button (collapsible) -->
+                <button class="btn btn-outline-success w-100 fw-bold py-2 mb-3 rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#changePasswordCollapse" aria-expanded="false" aria-controls="changePasswordCollapse">
+                  <i class="fas fa-key me-2"></i>Change My Password
+                </button>
+
+                <!-- Change Password Form (inside collapse) -->
+                <div class="collapse" id="changePasswordCollapse">
+                  <div class="card card-body border-success-subtle bg-light-subtle rounded-3 p-3" style="background-color: #f8f9fa;">
+                    <form id="guard-change-password-form">
+                      <div class="mb-3">
+                        <label for="current-password" class="form-label small fw-semibold">Current Password</label>
+                        <input type="password" class="form-control rounded-3" id="current-password" required>
+                      </div>
+                      <div class="mb-3">
+                        <label for="new-password" class="form-label small fw-semibold">New Password</label>
+                        <input type="password" class="form-control rounded-3" id="new-password" minlength="6" required>
+                      </div>
+                      <div class="mb-3">
+                        <label for="confirm-new-password" class="form-label small fw-semibold">Confirm New Password</label>
+                        <input type="password" class="form-control rounded-3" id="confirm-new-password" minlength="6" required>
+                      </div>
+                      <button type="submit" class="btn btn-success w-100 fw-bold rounded-3" id="change-pass-btn">
+                        Update Password
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
   </div>
 </div>
@@ -466,6 +541,10 @@
     document.getElementById('pending-tab').addEventListener('click', () => activeTab = 'pending');
     document.getElementById('inside-tab').addEventListener('click', () => activeTab = 'inside');
     document.getElementById('history-tab').addEventListener('click', () => activeTab = 'history');
+    document.getElementById('profile-tab').addEventListener('click', () => {
+      activeTab = 'profile';
+      loadGuardProfile();
+    });
 
     // New visitor arrival form handler
     document.getElementById('new-visitor-form').addEventListener('submit', async function(e) {
@@ -503,6 +582,48 @@
 
       submitBtn.disabled = false;
       submitBtn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send Approval Request to Resident';
+    });
+
+    // Guard change password form submission
+    document.getElementById('guard-change-password-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const currentPassword = document.getElementById('current-password').value;
+      const newPassword = document.getElementById('new-password').value;
+      const confirmNewPassword = document.getElementById('confirm-new-password').value;
+
+      if (newPassword !== confirmNewPassword) {
+        showToast("New passwords do not match", "danger");
+        return;
+      }
+
+      const passBtn = document.getElementById('change-pass-btn');
+      passBtn.disabled = true;
+      passBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Updating...';
+
+      try {
+        const response = await api.post('/auth/change-password/', {
+          current_password: currentPassword,
+          new_password: newPassword,
+          confirm_password: confirmNewPassword
+        });
+        const result = await response.json();
+        
+        if (result.success) {
+          showToast("Password updated successfully! Logging out...", "success");
+          setTimeout(() => {
+            logoutGuard();
+          }, 1500);
+        } else {
+          showToast(result.message || "Failed to update password", "danger");
+        }
+      } catch (err) {
+        console.error('Password change error:', err);
+        showToast("Connection error. Failed to update password.", "danger");
+      }
+
+      passBtn.disabled = false;
+      passBtn.innerHTML = 'Update Password';
     });
   });
 
@@ -843,6 +964,26 @@
     } catch (err) {
       console.error('Export error:', err);
       showToast('Failed to download export file.', 'danger');
+    }
+  }
+
+  // Load Guard Profile Info
+  async function loadGuardProfile() {
+    try {
+      const response = await api.get('/auth/me/');
+      const result = await response.json();
+      if (result.success && result.data) {
+        const user = result.data;
+        document.getElementById('profile-guard-name').textContent = user.full_name || 'N/A';
+        document.getElementById('profile-guard-email').textContent = user.email || 'N/A';
+        document.getElementById('profile-guard-phone').textContent = user.phone || 'N/A';
+        document.getElementById('profile-society-name').textContent = user.society_name || 'N/A';
+      } else {
+        showToast('Failed to load profile data', 'danger');
+      }
+    } catch (err) {
+      console.error('Error loading guard profile:', err);
+      showToast('Connection error. Failed to load profile.', 'danger');
     }
   }
 

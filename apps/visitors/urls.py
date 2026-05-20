@@ -2,7 +2,7 @@ from django.urls import path
 from .views import (
     VisitorListCreateView, VisitorDetailView, VisitorApprovalView,
     VisitorCheckInView, VisitorCheckOutView, VisitorVerifyPasscodeView,
-    GuardListCreateView, GuardDeleteView, VisitorDeleteOldView, VisitorExportView
+    GuardListCreateView, GuardRetrieveUpdateDestroyView, VisitorDeleteOldView, VisitorExportView
 )
 
 urlpatterns = [
@@ -13,7 +13,7 @@ urlpatterns = [
     path('<int:pk>/check-out/', VisitorCheckOutView.as_view(), name='visitor-check-out'),
     path('verify-passcode/', VisitorVerifyPasscodeView.as_view(), name='visitor-verify-passcode'),
     path('guards/', GuardListCreateView.as_view(), name='guard-list-create'),
-    path('guards/<int:pk>/', GuardDeleteView.as_view(), name='guard-delete'),
+    path('guards/<int:pk>/', GuardRetrieveUpdateDestroyView.as_view(), name='guard-detail-update-delete'),
     path('delete-old/', VisitorDeleteOldView.as_view(), name='visitor-delete-old'),
     path('export/', VisitorExportView.as_view(), name='visitor-export'),
 ]

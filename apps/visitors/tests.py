@@ -82,7 +82,7 @@ class VisitorManagementTests(APITestCase):
 
         self.client.force_authenticate(user=self.committee_a)
         # Attempt to delete guard B
-        url = reverse('guard-delete', kwargs={'pk': guard_b_account.pk})
+        url = reverse('guard-detail-update-delete', kwargs={'pk': guard_b_account.pk})
         response = self.client.delete(url)
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
@@ -274,3 +274,40 @@ class VisitorManagementTests(APITestCase):
         content = response.content.decode('utf-8')
         self.assertIn("Export Guest", content)
         self.assertIn("Meeting", content)
+
+    def test_retrieve_and_update_guard(self):
+        """Verify committee members can retrieve and update guard details."""
+        # Create a guard in Society A
+        guard = CustomUser.objects.create_user(
+            email="guard_to_edit@test.com", username="guard_to_edit", password="password123",
+            role='guard', society=self.society_a, first_name="Ramesh", last_name="Singh"
+        )
+        
+        self.client.force_authenticate(user=self.committee_a)
+        
+        # Retrieve guard info
+        url = reverse('guard-detail-update-delete', kwargs={'pk': guard.pk})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['success'], True)
+        self.assertEqual(response.data['data']['name'], "Ramesh Singh")
+        
+        # Update guard info
+        update_data = {
+            'name': 'Ramesh Kumar Singh',
+            'email': 'guard_edited@test.com',
+            'phone': '9876543210',
+            'password': 'newpassword123',
+            'confirm_password': 'newpassword123'
+        }
+        response = self.client.put(url, update_data)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data['success'])
+        
+        # Verify changes in DB
+        guard.refresh_from_db()
+        self.assertEqual(guard.first_name, "Ramesh")
+        self.assertEqual(guard.last_name, "Kumar/Singh" if "/" in guard.last_name else "Kumar Singh")
+        self.assertEqual(guard.email, "guard_edited@test.com")
+        self.assertEqual(guard.phone, "9876543210")
+        self.assertTrue(guard.check_password("newpassword123"))

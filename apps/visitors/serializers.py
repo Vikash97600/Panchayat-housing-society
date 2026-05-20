@@ -138,3 +138,20 @@ class GuardCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError("Username already exists")
             
         return data
+
+
+class GuardUpdateSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    email = serializers.EmailField()
+    phone = serializers.CharField(required=False, allow_blank=True)
+    password = serializers.CharField(required=False, min_length=6, allow_blank=True, write_only=True)
+    confirm_password = serializers.CharField(required=False, allow_blank=True, write_only=True)
+
+    def validate(self, data):
+        password = data.get('password')
+        confirm_password = data.get('confirm_password')
+        if password or confirm_password:
+            if password != confirm_password:
+                raise serializers.ValidationError("Passwords do not match")
+        return data
+
