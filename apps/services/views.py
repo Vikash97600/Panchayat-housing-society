@@ -284,7 +284,6 @@ class ServiceSlotsView(generics.ListAPIView):
                     service__id=service_id,
                     service__society=society,
                     service__is_active=True,
-                    is_available=True,
                     slot_date__gte=timezone.now().date()
                 )
             else:
@@ -349,9 +348,16 @@ class BookingListCreateView(generics.ListCreateAPIView):
 
     @transaction.atomic
     def perform_create(self, serializer):
-        slot = serializer.validated_data['slot']
-        if not slot.is_available:
-            raise ValidationError("This slot is not available")
+        slot_obj = serializer.validated_data['slot']
+        
+        # Lock the slot row in database to prevent double booking
+        try:
+            slot = ServiceSlot.objects.select_for_update().get(pk=slot_obj.pk)
+        except ServiceSlot.DoesNotExist:
+            raise ValidationError("Selected slot does not exist")
+            
+        if slot.is_booked or not slot.is_available:
+            raise ValidationError("This slot has already been booked")
             
         user = self.request.user
         society = user.society
@@ -364,15 +370,20 @@ class BookingListCreateView(generics.ListCreateAPIView):
         if society and slot.service.society != society:
             raise ValidationError("You can only book services for your own society")
         
-        slot.is_available = False
-        slot.save(update_fields=['is_available'])
-        
+        # Save booking first to get reference for slot.linked_booking
         booking = serializer.save(
-            resident=self.request.user,
+            resident=user,
             status='confirmed'
         )
+        
+        # Update slot state
+        slot.is_booked = True
+        slot.is_available = False
+        slot.booked_by = user
+        slot.linked_booking = booking
+        slot.save(update_fields=['is_booked', 'is_available', 'booked_by', 'linked_booking'])
 
-        log_audit(self.request.user, 'booking_created', 'Booking', booking.id,
+        log_audit(user, 'booking_created', 'Booking', booking.id,
                   {'service': slot.service.name, 'date': str(slot.slot_date)}, self.request)
 
 
@@ -405,9 +416,13 @@ class BookingDetailView(generics.RetrieveUpdateAPIView):
     @transaction.atomic
     def perform_update(self, serializer):
         instance = serializer.save()
-        if instance.status == 'cancelled':
-            instance.slot.is_available = True
-            instance.slot.save(update_fields=['is_available'])
+        if instance.status == 'cancelled' and instance.slot:
+            slot = instance.slot
+            slot.is_booked = False
+            slot.is_available = True
+            slot.booked_by = None
+            slot.linked_booking = None
+            slot.save(update_fields=['is_booked', 'is_available', 'booked_by', 'linked_booking'])
 
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -460,8 +475,13 @@ class BookingCancelView(generics.UpdateAPIView):
         instance.status = 'cancelled'
         instance.save(update_fields=['status'])
 
-        instance.slot.is_available = True
-        instance.slot.save(update_fields=['is_available'])
+        if instance.slot:
+            slot = instance.slot
+            slot.is_booked = False
+            slot.is_available = True
+            slot.booked_by = None
+            slot.linked_booking = None
+            slot.save(update_fields=['is_booked', 'is_available', 'booked_by', 'linked_booking'])
 
         log_audit(request.user, 'booking_cancelled', 'Booking', instance.id, request=request)
 

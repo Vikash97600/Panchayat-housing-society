@@ -916,25 +916,52 @@ async function loadServices() {
 // ============================================
 // Booking Modal
 // ============================================
+
+function formatTime(timeStr) {
+  if (!timeStr) return '';
+  const parts = timeStr.split(':');
+  let hour = parseInt(parts[0], 10);
+  const min = parts[1];
+  const ampm = hour >= 12 ? 'PM' : 'AM';
+  hour = hour % 12;
+  hour = hour ? hour : 12;
+  return `${hour}:${min} ${ampm}`;
+}
+
 function openBookingModal(serviceId) {
   log('BOOKING', 'Opening modal for service:', serviceId);
   currentServiceId = serviceId;
   selectedSlotId = null;
   
   const slotsEl = document.getElementById('available-slots');
-  if (slotsEl) slotsEl.innerHTML = '<p class="text-muted">Select a date first</p>';
+  if (slotsEl) slotsEl.innerHTML = '<div class="text-center py-3"><div class="spinner"></div></div>';
   
   const confirmBtn = document.getElementById('confirm-booking');
   if (confirmBtn) confirmBtn.disabled = true;
   
-  // Reset date input
+  // Reset notes textarea
+  const notesTextarea = document.getElementById('booking-notes');
+  if (notesTextarea) notesTextarea.value = '';
+  
+  // Set date input values
   const dateInput = document.getElementById('booking-date');
-  if (dateInput) dateInput.value = '';
+  if (dateInput) {
+    const today = new Date().toISOString().split('T')[0];
+    dateInput.min = today;
+    dateInput.value = today;
+  }
   
   const modal = document.getElementById('bookingModal');
   if (modal) {
     const bsModal = new bootstrap.Modal(modal);
     bsModal.show();
+  }
+  
+  // Trigger slots load for today automatically
+  if (dateInput) {
+    setTimeout(() => {
+      dateInput.dispatchEvent(new Event('change'));
+    }, 150);
   }
 }
 
@@ -944,42 +971,60 @@ document.getElementById('booking-date')?.addEventListener('change', async (e) =>
   
   log('BOOKING', 'Date selected:', date, 'Service:', currentServiceId);
   
+  const slotsEl = document.getElementById('available-slots');
+  const confirmBtn = document.getElementById('confirm-booking');
+  
+  if (slotsEl) slotsEl.innerHTML = '<div class="text-center py-3"><div class="spinner"></div></div>';
+  if (confirmBtn) confirmBtn.disabled = true;
+  selectedSlotId = null;
+  
   try {
     const res = await api.get(`/services/${currentServiceId}/slots/?date=${date}`);
     const data = await res.json();
     const slots = data.results || [];
     log('BOOKING', 'Slots loaded:', slots.length);
     
-    const slotsEl = document.getElementById('available-slots');
-    const confirmBtn = document.getElementById('confirm-booking');
-    
     if (slots.length === 0) {
-      if (slotsEl) slotsEl.innerHTML = '<p class="text-muted">No slots available for this date</p>';
-      if (confirmBtn) confirmBtn.disabled = true;
+      if (slotsEl) slotsEl.innerHTML = '<p class="text-muted col-span-full py-3 text-center">No slots scheduled for this date</p>';
       return;
     }
     
     if (slotsEl) {
-      slotsEl.innerHTML = slots.map(s => `
-        <div class="form-check">
-          <input class="form-check-input" type="radio" name="slot" value="${s.id}" id="slot-${s.id}">
-          <label class="form-check-label" for="slot-${s.id}">${s.start_time} - ${s.end_time}</label>
-        </div>
-      `).join('');
-    }
-    
-    // Add event listener for slot selection
-    setTimeout(() => {
-      document.querySelectorAll('input[name="slot"]').forEach(radio => {
-        radio.addEventListener('change', (e) => {
-          selectedSlotId = e.target.value;
+      slotsEl.innerHTML = slots.map(s => {
+        const startTimeStr = formatTime(s.start_time);
+        const endTimeStr = formatTime(s.end_time);
+        const isBooked = s.is_booked || !s.is_available;
+        
+        return `
+          <button type="button" class="slot-btn" data-slot-id="${s.id}" ${isBooked ? 'disabled' : ''}>
+            <i class="fas ${isBooked ? 'fa-lock' : 'fa-clock'} mb-1" style="font-size: 1.1rem; opacity: 0.8;"></i>
+            <span>${startTimeStr}</span>
+            <span style="font-size: 0.75rem; opacity: 0.75;">to ${endTimeStr}</span>
+            <span class="slot-status-indicator mt-1" style="color: ${isBooked ? 'var(--text-muted)' : '#10b981'};">
+              ${isBooked ? 'Booked' : 'Available'}
+            </span>
+          </button>
+        `;
+      }).join('');
+      
+      // Bind click events to slot buttons
+      document.querySelectorAll('.slot-btn:not(:disabled)').forEach(btn => {
+        btn.addEventListener('click', (event) => {
+          // Remove selected class from all slot buttons
+          document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+          
+          const clickedBtn = event.currentTarget;
+          clickedBtn.classList.add('selected');
+          selectedSlotId = clickedBtn.getAttribute('data-slot-id');
+          
           if (confirmBtn) confirmBtn.disabled = false;
           log('BOOKING', 'Slot selected:', selectedSlotId);
         });
       });
-    }, 100);
+    }
   } catch (e) {
     console.error('BOOKING', 'Error loading slots:', e);
+    if (slotsEl) slotsEl.innerHTML = '<p class="text-danger col-span-full py-3 text-center">Failed to load slots</p>';
   }
 });
 
@@ -992,13 +1037,18 @@ document.getElementById('confirm-booking')?.addEventListener('click', async () =
   const btn = document.getElementById('confirm-booking');
   setButtonLoading(btn, true);
   
+  const notesText = document.getElementById('booking-notes')?.value || '';
+  
   try {
-    const res = await api.post('/services/bookings/', { slot: selectedSlotId });
+    const res = await api.post('/services/bookings/', { 
+      slot: selectedSlotId,
+      notes: notesText 
+    });
     const result = await res.json();
     log('BOOKING', 'Create response:', result);
     
-    if (result.success) {
-      showToast('Booking confirmed', 'success');
+    if (result.success !== false && (res.status === 201 || result.id)) {
+      showToast('Booking confirmed successfully!', 'success');
       const modal = document.getElementById('bookingModal');
       if (modal) {
         const bsModal = bootstrap.Modal.getInstance(modal);
@@ -1006,11 +1056,14 @@ document.getElementById('confirm-booking')?.addEventListener('click', async () =
       }
       await Promise.all([loadDashboard(), loadServices()]);
     } else {
-      showToast(result.message || 'Booking failed', 'error');
+      showToast(result.message || 'Booking failed: Slot might already be booked.', 'error');
+      // Reload slots to refresh state
+      const dateInput = document.getElementById('booking-date');
+      if (dateInput) dateInput.dispatchEvent(new Event('change'));
     }
   } catch (e) {
     console.error('BOOKING', 'Error:', e);
-    showToast('Booking failed', 'error');
+    showToast('Booking failed. Please try again.', 'error');
   }
   
   setButtonLoading(btn, false);
