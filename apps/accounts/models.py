@@ -20,6 +20,10 @@ class Society(models.Model):
     total_flats = models.IntegerField()
     plan_type = models.CharField(max_length=20, choices=PLAN_TYPE_CHOICES, default='standard')
     is_active = models.BooleanField(default=False)
+    registration_number = models.CharField(max_length=100, blank=True, null=True)
+    contact = models.CharField(max_length=100, blank=True, null=True)
+    secretary_signature = models.ImageField(upload_to='signatures/', blank=True, null=True)
+    treasurer_signature = models.ImageField(upload_to='signatures/', blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

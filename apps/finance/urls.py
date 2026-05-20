@@ -1,7 +1,8 @@
 from django.urls import path
 from .views import (
     MaintenanceCategoryListView, MaintenanceLedgerListView, MaintenanceSummaryView,
-    DueListCreateView, MyDuesView, DueMarkPaidView, CategoryCreateView, MaintenanceBulkSaveView
+    DueListCreateView, MyDuesView, DueMarkPaidView, CategoryCreateView, MaintenanceBulkSaveView,
+    InvoiceDownloadView
 )
 
 urlpatterns = [
@@ -13,4 +14,5 @@ urlpatterns = [
     path('dues/me/', MyDuesView.as_view(), name='my-dues'),
     path('dues/', DueListCreateView.as_view(), name='due-list-create'),
     path('dues/<int:pk>/mark-paid/', DueMarkPaidView.as_view(), name='due-mark-paid'),
+    path('invoices/<int:pk>/download/', InvoiceDownloadView.as_view(), name='invoice-download'),
 ]

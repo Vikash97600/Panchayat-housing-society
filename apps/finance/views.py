@@ -321,3 +321,31 @@ class MaintenanceBulkSaveView(APIView):
                 'per_flat_amount': round(total / flat_count, 2) if flat_count > 0 else 0
             }
         })
+
+
+from django.http import FileResponse, Http404, HttpResponseForbidden
+from django.shortcuts import get_object_or_404
+from .models import Invoice
+
+class InvoiceDownloadView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        invoice = get_object_or_404(Invoice, pk=pk)
+        
+        # Security check: owner of invoice or committee/admin
+        user = request.user
+        is_owner = (invoice.user == user)
+        is_privileged = (user.role in ['admin', 'secretary', 'treasurer', 'committee'])
+        
+        if not (is_owner or is_privileged):
+            return HttpResponseForbidden("You do not have permission to download this invoice.")
+            
+        if not invoice.invoice_file:
+            raise Http404("Invoice file not found.")
+            
+        try:
+            return FileResponse(invoice.invoice_file.open('rb'), content_type='application/pdf', filename=f"{invoice.invoice_number}.pdf")
+        except Exception as e:
+            logger.error(f"Error opening invoice file: {e}")
+            raise Http404("Invoice file could not be opened.")

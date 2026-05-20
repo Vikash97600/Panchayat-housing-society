@@ -44,3 +44,19 @@ class Due(models.Model):
 
     def __str__(self):
         return f"{self.resident.email} - {self.month}"
+
+
+class Invoice(models.Model):
+    user = models.ForeignKey('accounts.CustomUser', on_delete=models.CASCADE, related_name='invoices')
+    maintenance = models.ForeignKey(Due, on_delete=models.CASCADE, related_name='invoices')
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    invoice_number = models.CharField(max_length=50, unique=True, db_index=True)
+    invoice_file = models.FileField(upload_to='invoices/')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = 'invoices'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.invoice_number} - {self.user.email}"

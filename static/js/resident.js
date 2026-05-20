@@ -321,6 +321,8 @@ function switchTab(tabId) {
     // Load tab-specific data
     if (tabId === 'profile') {
       loadProfileData();
+    } else if (tabId === 'mydues') {
+      loadMyDues();
     }
   } else {
     log('TAB', 'Target tab not found:', 'tab-' + tabId);
@@ -1050,50 +1052,147 @@ async function loadMyDues() {
   }
   
   const currentMonth = new Date().toISOString().slice(0, 7);
-  const currentDue = dues.find(d => d.month && d.month.startsWith(currentMonth));
+  let currentDue = dues.find(d => d.month && d.month.startsWith(currentMonth));
+  if (!currentDue && dues.length > 0) {
+    currentDue = dues[0];
+  }
   
   const amountEl = document.getElementById('current-amount');
   const statusEl = document.getElementById('current-status');
   
   if (amountEl && statusEl) {
     if (currentDue) {
-      amountEl.textContent = '₹' + (currentDue.amount || 0);
+      amountEl.textContent = '₹' + Number(currentDue.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 });
       if (currentDue.is_paid) {
-        statusEl.innerHTML = '<span class="badge badge-success">Paid</span>';
+        statusEl.textContent = 'Paid';
+        statusEl.className = 'badge';
+        statusEl.style.fontSize = '14px';
+        statusEl.style.padding = '8px 16px';
+        statusEl.style.background = 'rgba(255, 255, 255, 0.25)';
+        statusEl.style.color = 'white';
         const card = statusEl.closest('.card');
         if (card) {
           card.style.background = 'linear-gradient(135deg, #10b981, #059669)';
           card.style.color = 'white';
         }
       } else {
-        statusEl.innerHTML = '<span class="badge badge-danger">Unpaid</span>';
+        statusEl.textContent = 'Unpaid';
+        statusEl.className = 'badge';
+        statusEl.style.fontSize = '14px';
+        statusEl.style.padding = '8px 16px';
+        statusEl.style.background = 'rgba(255, 255, 255, 0.25)';
+        statusEl.style.color = 'white';
+        const card = statusEl.closest('.card');
+        if (card) {
+          card.style.background = 'var(--gradient-primary)';
+          card.style.color = 'white';
+        }
       }
     } else {
       amountEl.textContent = '₹0';
-      statusEl.innerHTML = '<span class="badge badge-success">No dues</span>';
+      statusEl.textContent = 'No dues';
+      statusEl.className = 'badge';
+      statusEl.style.fontSize = '14px';
+      statusEl.style.padding = '8px 16px';
+      statusEl.style.background = 'rgba(255, 255, 255, 0.25)';
+      statusEl.style.color = 'white';
+      const card = statusEl.closest('.card');
+      if (card) {
+        card.style.background = 'var(--gradient-primary)';
+        card.style.color = 'white';
+      }
     }
   }
   
-  const tbody = document.getElementById('dues-history-tbody');
-  if (!tbody) return;
-  
-  if (dues.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No dues history</td></tr>';
-    return;
+  // Show localized tab dues alert if pending
+  const alertEl = document.getElementById('mydues-alert');
+  const alertText = document.getElementById('mydues-alert-text');
+  if (alertEl && alertText) {
+    if (currentDue && !currentDue.is_paid) {
+      alertEl.classList.remove('d-none');
+      const dueMonthName = currentDue.month ? new Date(currentDue.month).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+      alertText.innerHTML = `You have a pending maintenance payment of <strong>₹${Number(currentDue.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong> for the month of <strong>${dueMonthName}</strong>.`;
+    } else {
+      alertEl.classList.add('d-none');
+    }
   }
   
-  tbody.innerHTML = dues.map(d => `
-    <tr>
-      <td>${d.month ? new Date(d.month).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '-'}</td>
-      <td>₹${d.amount || 0}</td>
-      <td>${d.is_paid ? '<span class="badge badge-success">Paid</span>' : '<span class="badge badge-danger">Unpaid</span>'}</td>
-      <td>${d.paid_at ? formatDate(d.paid_at) : '-'}</td>
-      <td>${d.payment_ref || '-'}</td>
-    </tr>
-  `).join('');
+  const pendingDues = dues.filter(d => !d.is_paid);
+  const paidDues = dues.filter(d => d.is_paid);
   
-  log('DUES', 'Dues rendered');
+  const pendingTbody = document.getElementById('pending-dues-tbody');
+  if (pendingTbody) {
+    if (pendingDues.length === 0) {
+      pendingTbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4"><i class="fas fa-check-circle text-success me-1"></i> No pending dues! All clear.</td></tr>';
+    } else {
+      pendingTbody.innerHTML = pendingDues.map(d => `
+        <tr class="align-middle animate__animated animate__fadeIn">
+          <td class="ps-4 font-semibold">${d.month ? new Date(d.month).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : '-'}</td>
+          <td class="font-bold">₹${Number(d.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td><span class="badge bg-danger-light text-danger" style="padding: 6px 12px; font-weight: 600;">Unpaid</span></td>
+          <td class="pe-4 text-end">
+            <span class="text-xs text-muted font-medium"><i class="fas fa-info-circle me-1"></i> Contact Secretary to confirm payment</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+  
+  const paidTbody = document.getElementById('paid-invoices-tbody');
+  if (paidTbody) {
+    if (paidDues.length === 0) {
+      paidTbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No paid invoices found.</td></tr>';
+    } else {
+      paidTbody.innerHTML = paidDues.map(d => {
+        const inv = d.invoice;
+        const invoiceNum = inv ? inv.invoice_number : 'INV-2026-PEND';
+        const downloadBtn = inv ? `
+          <button onclick="downloadInvoice(${inv.id}, '${inv.invoice_number}')" class="btn btn-outline-primary btn-sm rounded-pill font-semibold">
+            <i class="fas fa-file-pdf me-1 text-danger"></i> Download PDF
+          </button>
+        ` : `<span class="text-xs text-muted"><i class="fas fa-spinner fa-spin me-1"></i> Generating PDF</span>`;
+        
+        return `
+          <tr class="align-middle animate__animated animate__fadeIn">
+            <td class="ps-4 font-bold text-primary">${invoiceNum}</td>
+            <td class="font-medium">${d.month ? new Date(d.month).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '-'}</td>
+            <td class="font-bold text-success">₹${Number(d.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td class="text-muted">${d.paid_at ? new Date(d.paid_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : formatDate(d.paid_at)}</td>
+            <td><code class="text-xs font-semibold" style="color: var(--brand-secondary);">${d.payment_ref || '-'}</code></td>
+            <td><span class="badge bg-success-light text-success" style="padding: 6px 12px; font-weight: 600;">Paid</span></td>
+            <td class="pe-4 text-end">${downloadBtn}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+  
+  log('DUES', 'Dues tables rendered');
 }
+
+async function downloadInvoice(invoiceId, invoiceNumber) {
+  try {
+    showToast('Preparing download...', 'info');
+    const response = await api.get(`/finance/invoices/${invoiceId}/download/`);
+    if (!response.ok) {
+      throw new Error('Could not download receipt');
+    }
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Invoice_${invoiceNumber}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    a.remove();
+    showToast('Invoice downloaded successfully', 'success');
+  } catch (e) {
+    console.error('Download Error:', e);
+    showToast('Failed to download invoice receipt', 'error');
+  }
+}
+window.downloadInvoice = downloadInvoice;
 
 // ============================================
 // Load Notices

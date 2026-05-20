@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Maintenance Invoice - {{ invoice.invoice_number }}</title>
+  <style>
+    /* Print Margin & Page Setup */
+    @page {
+      size: A4;
+      margin: 20mm;
+    }
+    
+    body {
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* Header styling */
+    .invoice-header {
+      display: table;
+      width: 100%;
+      border-bottom: 2px solid #6366f1;
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+    }
+    
+    .society-details {
+      display: table-cell;
+      width: 60%;
+      vertical-align: top;
+    }
+    
+    .society-name {
+      font-size: 20px;
+      font-weight: bold;
+      color: #4f46e5;
+      text-transform: uppercase;
+      margin: 0 0 5px 0;
+    }
+    
+    .society-meta {
+      font-size: 11px;
+      color: #6b7280;
+      line-height: 1.4;
+    }
+    
+    .invoice-title-block {
+      display: table-cell;
+      width: 40%;
+      text-align: right;
+      vertical-align: top;
+    }
+    
+    .invoice-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #1e293b;
+      margin: 0 0 5px 0;
+      letter-spacing: 0.5px;
+    }
+    
+    .paid-stamp {
+      display: inline-block;
+      border: 3px solid #10b981;
+      color: #10b981;
+      font-size: 13px;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      transform: rotate(-3deg);
+      margin-top: 5px;
+    }
+
+    /* Grid Section for Info */
+    .info-section {
+      display: table;
+      width: 100%;
+      margin-bottom: 25px;
+    }
+    
+    .bill-to {
+      display: table-cell;
+      width: 50%;
+      vertical-align: top;
+      background: #f8fafc;
+      padding: 15px;
+      border-radius: 8px;
+      border-left: 4px solid #8b5cf6;
+    }
+    
+    .info-header {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: #4f46e5;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+    
+    .resident-name {
+      font-size: 15px;
+      font-weight: bold;
+      color: #1e293b;
+      margin: 0 0 4px 0;
+    }
+    
+    .resident-details {
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.4;
+    }
+    
+    .invoice-meta {
+      display: table-cell;
+      width: 50%;
+      vertical-align: top;
+      padding-left: 20px;
+    }
+    
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    .meta-table td {
+      padding: 5px 0;
+      font-size: 12px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    
+    .meta-table td.label {
+      font-weight: 600;
+      color: #64748b;
+      width: 45%;
+    }
+    
+    .meta-table td.value {
+      color: #1e293b;
+      font-weight: bold;
+      text-align: right;
+    }
+
+    /* Charges Table */
+    .charges-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 30px;
+    }
+    
+    .charges-table th {
+      background-color: #4f46e5;
+      color: #ffffff;
+      font-weight: bold;
+      text-transform: uppercase;
+      font-size: 11px;
+      padding: 10px 15px;
+      text-align: left;
+      letter-spacing: 0.5px;
+    }
+    
+    .charges-table th.amount-col,
+    .charges-table td.amount-col {
+      text-align: right;
+    }
+    
+    .charges-table td {
+      padding: 12px 15px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 12px;
+    }
+    
+    .charges-table tr.total-row td {
+      font-size: 14px;
+      font-weight: bold;
+      border-top: 2px solid #4f46e5;
+      border-bottom: 2px solid #4f46e5;
+      color: #4f46e5;
+      background: #f5f3ff;
+    }
+
+    /* Bottom section: QR and Signatures */
+    .bottom-section {
+      display: table;
+      width: 100%;
+      margin-top: 15px;
+    }
+    
+    .qr-container {
+      display: table-cell;
+      width: 30%;
+      vertical-align: middle;
+      text-align: center;
+      padding: 15px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    
+    .qr-placeholder {
+      width: 90px;
+      height: 90px;
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      margin: 0 auto 8px auto;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .qr-placeholder-text {
+      font-size: 8px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+    }
+    
+    .qr-label {
+      font-size: 9px;
+      color: #64748b;
+      font-weight: bold;
+    }
+    
+    .signature-section {
+      display: table-cell;
+      width: 70%;
+      vertical-align: bottom;
+      text-align: right;
+      padding-bottom: 10px;
+    }
+    
+    .signature-block {
+      display: inline-block;
+      width: 160px;
+      text-align: center;
+      margin-left: 30px;
+      vertical-align: bottom;
+    }
+    
+    .signature-image-wrapper {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 5px;
+    }
+    
+    .signature-image {
+      max-height: 55px;
+      max-width: 140px;
+    }
+    
+    .signature-fallback {
+      font-family: 'Georgia', serif;
+      font-style: italic;
+      font-size: 18px;
+      color: #4b5563;
+      padding-top: 15px;
+    }
+    
+    .signature-line {
+      border-top: 1px solid #cbd5e1;
+      margin-top: 5px;
+      padding-top: 5px;
+      font-size: 11px;
+      font-weight: bold;
+      color: #475569;
+      text-transform: uppercase;
+    }
+    
+    .signature-role {
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    /* Footer area */
+    .invoice-footer {
+      border-top: 1px solid #e2e8f0;
+      margin-top: 40px;
+      padding-top: 12px;
+      text-align: center;
+      font-size: 9px;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Society & Invoice Header -->
+  <div class="invoice-header">
+    <div class="society-details">
+      <h1 class="society-name">{{ society.name }}</h1>
+      <div class="society-meta">
+        <div>{{ society.address }}{% if society.city %}, {{ society.city }}{% endif %}{% if society.state %}, {{ society.state }}{% endif %}</div>
+        {% if society.registration_number %}
+          <div><strong>Reg No:</strong> {{ society.registration_number }}</div>
+        {% endif %}
+        {% if society.contact %}
+          <div><strong>Contact:</strong> {{ society.contact }}</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="invoice-title-block">
+      <h2 class="invoice-title">TAX INVOICE</h2>
+      <div class="paid-stamp">STATUS: PAID &nbsp;&#x2705;</div>
+    </div>
+  </div>
+
+  <!-- Billing Info & Metadata Grid -->
+  <div class="info-section">
+    <div class="bill-to">
+      <div class="info-header">Bill To</div>
+      <h3 class="resident-name">{{ resident_name }}</h3>
+      <div class="resident-details">
+        <div><strong>Wing / Flat:</strong> Wing {{ wing }}, Flat {{ flat_no }}</div>
+        <div><strong>Email:</strong> {{ email }}</div>
+        {% if phone %}
+          <div><strong>Contact:</strong> {{ phone }}</div>
+        {% endif %}
+      </div>
+    </div>
+    
+    <div class="invoice-meta">
+      <div class="info-header">Receipt &amp; Payment Details</div>
+      <table class="meta-table">
+        <tr>
+          <td class="label">Invoice Number</td>
+          <td class="value">{{ invoice.invoice_number }}</td>
+        </tr>
+        <tr>
+          <td class="label">Invoice Date</td>
+          <td class="value">{{ invoice_date }}</td>
+        </tr>
+        <tr>
+          <td class="label">Payment Date</td>
+          <td class="value">{{ payment_date }}</td>
+        </tr>
+        <tr>
+          <td class="label">Payment Mode</td>
+          <td class="value">{{ payment_mode }}</td>
+        </tr>
+        <tr>
+          <td class="label">Transaction ID</td>
+          <td class="value">{{ transaction_id }}</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Charges Table -->
+  <table class="charges-table">
+    <thead>
+      <tr>
+        <th style="width: 70%;">Charge Description</th>
+        <th style="width: 30%;" class="amount-col">Amount (INR)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Monthly Maintenance Charges (Period: {{ month_name }})</td>
+        <td class="amount-col">₹{{ maintenance_charge }}</td>
+      </tr>
+      <tr>
+        <td>Water &amp; Sewerage Utility Contribution</td>
+        <td class="amount-col">₹{{ water_charge }}</td>
+      </tr>
+      <tr>
+        <td>Sinking &amp; Repairs Fund Contribution</td>
+        <td class="amount-col">₹{{ sinking_fund }}</td>
+      </tr>
+      <tr class="total-row">
+        <td><strong>TOTAL AMOUNT PAID</strong></td>
+        <td class="amount-col"><strong>₹{{ total_amount }}</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Bottom section (QR verification & digital signatures) -->
+  <div class="bottom-section">
+    <div class="qr-container">
+      <div class="qr-placeholder">
+        <!-- Render a clean SVG mock QR code -->
+        <svg width="60" height="60" viewBox="0 0 100 100" style="display: block; margin: auto;">
+          <rect width="100" height="100" fill="none"/>
+          <path d="M0,0 h30 v10 h-20 v20 h-10 z" fill="#4f46e5"/>
+          <path d="M70,0 h30 v30 h-10 v-20 h-20 z" fill="#4f46e5"/>
+          <path d="M0,70 h10 v20 h20 v10 h-30 z" fill="#4f46e5"/>
+          <path d="M90,90 h-20 v10 h30 v-30 h-10 z" fill="#4f46e5"/>
+          
+          <!-- Outer corners -->
+          <rect x="15" y="15" width="20" height="20" fill="#1e293b"/>
+          <rect x="19" y="19" width="12" height="12" fill="#fff"/>
+          <rect x="22" y="22" width="6" height="6" fill="#1e293b"/>
+          
+          <rect x="65" y="15" width="20" height="20" fill="#1e293b"/>
+          <rect x="69" y="19" width="12" height="12" fill="#fff"/>
+          <rect x="72" y="22" width="6" height="6" fill="#1e293b"/>
+          
+          <rect x="15" y="65" width="20" height="20" fill="#1e293b"/>
+          <rect x="19" y="69" width="12" height="12" fill="#fff"/>
+          <rect x="22" y="22" width="6" height="6" fill="#1e293b"/>
+          
+          <!-- Center pattern mock data grids -->
+          <rect x="42" y="42" width="16" height="16" fill="#4f46e5"/>
+          <rect x="46" y="46" width="8" height="8" fill="#fff"/>
+          
+          <rect x="45" y="20" width="8" height="8" fill="#1e293b"/>
+          <rect x="20" y="45" width="8" height="8" fill="#1e293b"/>
+          <rect x="65" y="45" width="10" height="5" fill="#1e293b"/>
+          <rect x="45" y="65" width="5" height="10" fill="#1e293b"/>
+          
+          <rect x="70" y="70" width="15" height="15" fill="#1e293b"/>
+          <rect x="73" y="73" width="9" height="9" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="qr-label">Scan to Verify Receipt</div>
+    </div>
+    
+    <div class="signature-section">
+      <!-- Secretary Signature -->
+      <div class="signature-block">
+        <div class="signature-image-wrapper">
+          {% if secretary_signature_url %}
+            <img src="{{ secretary_signature_url }}" class="signature-image" alt="Secretary Signature" />
+          {% else %}
+            <div class="signature-fallback">{{ secretary_name }}</div>
+          {% endif %}
+        </div>
+        <div class="signature-line">{{ secretary_name }}</div>
+        <div class="signature-role">Secretary, {{ society.name }}</div>
+      </div>
+      
+      <!-- Treasurer Signature -->
+      <div class="signature-block">
+        <div class="signature-image-wrapper">
+          {% if treasurer_signature_url %}
+            <img src="{{ treasurer_signature_url }}" class="signature-image" alt="Treasurer Signature" />
+          {% else %}
+            <div class="signature-fallback">{{ treasurer_name }}</div>
+          {% endif %}
+        </div>
+        <div class="signature-line">{{ treasurer_name }}</div>
+        <div class="signature-role">Treasurer, {{ society.name }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- System Generated Notice & Contact info -->
+  <div class="invoice-footer">
+    <div>This is a computer-generated tax invoice/receipt and does not require a physical stamp.</div>
+    <div>For billing inquiries or disputes, please contact the management office of <strong>{{ society.name }}</strong>.</div>
+    {% if society.contact %}<div>Email/Phone: {{ society.contact }}</div>{% endif %}
+  </div>
+
+</body>
+</html>

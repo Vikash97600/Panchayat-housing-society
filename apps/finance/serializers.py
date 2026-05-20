@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import MaintenanceCategory, MaintenanceLedger, Due
+from .models import MaintenanceCategory, MaintenanceLedger, Due, Invoice
 
 
 class MaintenanceCategorySerializer(serializers.ModelSerializer):
@@ -23,16 +23,34 @@ class MaintenanceLedgerCreateSerializer(serializers.ModelSerializer):
         fields = ['category', 'month', 'amount', 'notes']
 
 
+class InvoiceSerializer(serializers.ModelSerializer):
+    download_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Invoice
+        fields = ['id', 'invoice_number', 'amount', 'created_at', 'download_url']
+
+    def get_download_url(self, obj):
+        return f"/api/finance/invoices/{obj.id}/download/"
+
+
 class DueSerializer(serializers.ModelSerializer):
     resident_name = serializers.SerializerMethodField()
     flat_no = serializers.SerializerMethodField()
     flat_info = serializers.SerializerMethodField()
+    invoice = serializers.SerializerMethodField()
 
     class Meta:
         model = Due
         fields = ['id', 'resident', 'resident_name', 'flat_no', 'flat_info', 'society', 'month', 
-                  'amount', 'is_paid', 'paid_at', 'payment_ref']
+                  'amount', 'is_paid', 'paid_at', 'payment_ref', 'invoice']
         read_only_fields = ['paid_at']
+
+    def get_invoice(self, obj):
+        invoice = obj.invoices.first()
+        if invoice:
+            return InvoiceSerializer(invoice).data
+        return None
 
     def get_resident_name(self, obj):
         if obj.resident:
