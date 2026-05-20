@@ -40,6 +40,7 @@ class CustomUser(AbstractUser):
         ('treasurer', 'Treasurer'),
         ('committee', 'Committee'),
         ('resident', 'Resident'),
+        ('guard', 'Security Guard'),
     ]
 
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='resident')

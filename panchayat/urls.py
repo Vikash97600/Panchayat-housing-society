@@ -5,7 +5,7 @@ from django.conf.urls.static import static
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import render
-from apps.accounts.views_template import login_view, register_view, admin_view, committee_view, resident_view
+from apps.accounts.views_template import login_view, register_view, admin_view, committee_view, resident_view, security_panel_view
 
 @csrf_exempt
 def api_root(request):
@@ -79,6 +79,8 @@ def api_root(request):
                     window.location.href = '/committee/';
                 } else if (role === 'resident') {
                     window.location.href = '/resident/';
+                } else if (role === 'guard') {
+                    window.location.href = '/security-panel/';
                 } else {
                     window.location.href = '/login/';
                 }
@@ -102,9 +104,11 @@ urlpatterns = [
     path('admin-panel/', admin_view, name='admin'),
     path('committee/', committee_view, name='committee'),
     path('resident/', resident_view, name='resident'),
+    path('security-panel/', security_panel_view, name='security-panel'),
     
     # API endpoints
     path('api/auth/', include('apps.accounts.urls')),
+    path('api/visitors/', include('apps.visitors.urls')),
     path('api/complaints/', include('apps.complaints.urls')),
     path('api/bylaws/', include('apps.bylaws.urls')),
     path('api/services/', include('apps.services.urls')),

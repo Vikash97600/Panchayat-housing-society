@@ -1,0 +1,759 @@
+{% extends 'base.html' %}
+
+{% block title %}Gate Security Panel - Panchayat{% endblock %}
+
+{% block extra_css %}
+<style>
+  :root {
+    --security-primary: #198754;
+    --security-primary-hover: #146c43;
+    --security-bg: #f8f9fa;
+  }
+  
+  body {
+    background-color: var(--security-bg);
+  }
+
+  .security-header {
+    background: linear-gradient(135deg, var(--security-primary) 0%, #0f5132 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 0 0 20px 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    margin-bottom: 24px;
+  }
+
+  .security-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .security-user-badge {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(5px);
+    padding: 6px 14px;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+
+  .nav-tabs-security {
+    border: none;
+    background: white;
+    padding: 6px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    margin-bottom: 24px;
+    display: flex;
+    gap: 4px;
+  }
+
+  .nav-tabs-security .nav-link {
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-weight: 600;
+    color: var(--gray);
+    transition: all 0.2s ease;
+    flex: 1;
+    text-align: center;
+  }
+
+  .nav-tabs-security .nav-link.active {
+    background-color: var(--security-primary);
+    color: white !important;
+    box-shadow: 0 4px 10px rgba(25, 135, 84, 0.2);
+  }
+
+  .nav-tabs-security .nav-link.active::after {
+    display: none; /* Override standard nav-link line indicator */
+  }
+
+  .security-card {
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    background: white;
+    margin-bottom: 20px;
+  }
+
+  .card-header-security {
+    background: transparent;
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    font-weight: 700;
+    color: var(--text-main);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .btn-security {
+    background-color: var(--security-primary);
+    color: white;
+    border: none;
+    font-weight: 600;
+    padding: 12px 24px;
+    border-radius: 10px;
+    transition: all 0.2s ease;
+  }
+
+  .btn-security:hover {
+    background-color: var(--security-primary-hover);
+    color: white;
+  }
+
+  .btn-check-out {
+    background-color: #fd7e14;
+    color: white;
+    border: none;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 8px;
+  }
+
+  .btn-check-out:hover {
+    background-color: #e8590c;
+    color: white;
+  }
+
+  .btn-check-in {
+    background-color: #0dcaf0;
+    color: white;
+    border: none;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 8px;
+  }
+
+  .btn-check-in:hover {
+    background-color: #0baccc;
+    color: white;
+  }
+
+  .status-badge {
+    padding: 6px 12px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+
+  .status-pending { background: #fff3cd; color: #856404; }
+  .status-approved { background: #d4edda; color: #155724; }
+  .status-denied { background: #f8d7da; color: #721c24; }
+  .status-entered { background: #cff4fc; color: #055160; }
+  .status-exited { background: #e2e3e5; color: #383d41; }
+
+  .visitor-item {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.2s ease;
+  }
+
+  .visitor-item:hover {
+    background-color: var(--bg-light);
+  }
+
+  .visitor-info h6 {
+    margin-bottom: 4px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .visitor-info p {
+    margin-bottom: 0;
+    font-size: 0.85rem;
+    color: var(--gray);
+  }
+
+  .visitor-meta {
+    text-align: right;
+  }
+
+  .passcode-input {
+    letter-spacing: 6px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .spinner-approval {
+    animation: rotate 2s linear infinite;
+    font-size: 1.25rem;
+    color: #fd7e14;
+  }
+
+  @keyframes rotate {
+    100% { transform: rotate(360deg); }
+  }
+
+  /* Tablet responsive optimization */
+  @media(max-width: 768px) {
+    .nav-tabs-security {
+      flex-wrap: wrap;
+    }
+    .nav-tabs-security .nav-link {
+      padding: 10px;
+      font-size: 0.9rem;
+    }
+  }
+  /* Override global .tab-content display:none */
+  #securityTabsContent {
+    display: block !important;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <!-- Security Header -->
+  <div class="security-header d-flex justify-content-between align-items-center">
+    <div class="security-brand">
+      <i class="fas fa-shield-halved"></i>
+      <span>Panchayat Security Panel</span>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <div class="security-user-badge d-none d-md-flex">
+        <i class="fas fa-user-shield"></i>
+        <span id="guard-name-display">Loading Guard...</span>
+      </div>
+      <button class="btn btn-sm btn-outline-light border-0" onclick="logoutGuard()">
+        <i class="fas fa-sign-out-alt me-1"></i> Logout
+      </button>
+    </div>
+  </div>
+
+  <div class="container pb-5">
+    <!-- Dashboard Tabs -->
+    <ul class="nav nav-tabs nav-tabs-security" id="securityTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="entry-tab" data-bs-toggle="tab" data-bs-target="#tab-entry" type="button" role="tab">
+          <i class="fas fa-user-plus me-2"></i>New Entry
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="preapproved-tab" data-bs-toggle="tab" data-bs-target="#tab-preapproved" type="button" role="tab">
+          <i class="fas fa-ticket me-2"></i>Verify Passcode
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="pending-tab" data-bs-toggle="tab" data-bs-target="#tab-pending" type="button" role="tab" onclick="fetchPendingApprovals()">
+          <i class="fas fa-clock me-2"></i>Pending (<span id="pending-count">0</span>)
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="inside-tab" data-bs-toggle="tab" data-bs-target="#tab-inside" type="button" role="tab" onclick="fetchInsideVisitors()">
+          <i class="fas fa-door-open me-2"></i>Inside (<span id="inside-count">0</span>)
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#tab-history" type="button" role="tab" onclick="fetchVisitorLogs()">
+          <i class="fas fa-history me-2"></i>Logs
+        </button>
+      </li>
+    </ul>
+
+    <!-- Tabs Content -->
+    <div class="tab-content" id="securityTabsContent">
+      
+      <!-- New Entry Tab -->
+      <div class="tab-pane fade show active" id="tab-entry" role="tabpanel">
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <div class="card security-card p-4">
+              <h5 class="mb-4 fw-bold text-success"><i class="fas fa-clipboard-user me-2"></i>Log Visitor Arrival</h5>
+              <form id="new-visitor-form">
+                <div class="row">
+                  <div class="col-md-6 mb-3">
+                    <label for="visitor-name" class="form-label">Visitor Full Name</label>
+                    <input type="text" class="form-control form-control-lg" id="visitor-name" placeholder="Enter name" required>
+                  </div>
+                  <div class="col-md-6 mb-3">
+                    <label for="visitor-phone" class="form-label">Phone Number</label>
+                    <input type="tel" class="form-control form-control-lg" id="visitor-phone" placeholder="Enter 10-digit number" pattern="[0-9]{10}" required>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-md-6 mb-3">
+                    <label for="visitor-wing" class="form-label">Wing / Building</label>
+                    <input type="text" class="form-control form-control-lg" id="visitor-wing" placeholder="e.g. A" required>
+                  </div>
+                  <div class="col-md-6 mb-3">
+                    <label for="visitor-flat" class="form-label">Flat Number</label>
+                    <input type="text" class="form-control form-control-lg" id="visitor-flat" placeholder="e.g. 302" required>
+                  </div>
+                </div>
+                <div class="mb-4">
+                  <label for="visitor-purpose" class="form-label">Purpose of Visit</label>
+                  <select class="form-select form-select-lg" id="visitor-purpose" required>
+                    <option value="Delivery" selected>Delivery (Amazon/Swiggy/Zomato)</option>
+                    <option value="Guest">Guest / Friend</option>
+                    <option value="Maintenance">Maintenance (Electrician/Plumber)</option>
+                    <option value="Cab Service">Cab / Uber / Ola</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-security w-100 btn-lg shadow-sm" id="submit-visitor-btn">
+                  <i class="fas fa-paper-plane me-2"></i>Send Approval Request to Resident
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verify Passcode Tab -->
+      <div class="tab-pane fade" id="tab-preapproved" role="tabpanel">
+        <div class="row justify-content-center">
+          <div class="col-lg-6">
+            <div class="card security-card p-4 text-center">
+              <h5 class="mb-4 fw-bold text-success"><i class="fas fa-key me-2"></i>Verify Pre-Approved Guest Pass</h5>
+              <div class="mb-4">
+                <input type="text" class="form-control passcode-input mx-auto" id="passcode-input" maxlength="6" placeholder="******" pattern="\d{6}" style="max-width: 250px;">
+              </div>
+              <button class="btn btn-security w-100 btn-lg" onclick="verifyPasscode()">
+                <i class="fas fa-search me-2"></i>Search Passcode
+              </button>
+
+              <!-- Verified Passcode Details -->
+              <div id="verified-passcode-details" class="d-none mt-4 p-3 bg-light rounded text-start animate__animated animate__fadeIn">
+                <h6 class="fw-bold mb-3 border-bottom pb-2 text-success"><i class="fas fa-circle-check me-2"></i>Passcard Verified!</h6>
+                <p class="mb-2"><strong>Visitor:</strong> <span id="passcard-visitor-name"></span></p>
+                <p class="mb-2"><strong>Phone:</strong> <span id="passcard-visitor-phone"></span></p>
+                <p class="mb-2"><strong>Destination:</strong> Wing <span id="passcard-visitor-wing"></span> - Flat <span id="passcard-visitor-flat"></span></p>
+                <p class="mb-2"><strong>Purpose:</strong> <span id="passcard-visitor-purpose"></span></p>
+                <p class="mb-3"><strong>Host Resident:</strong> <span id="passcard-visitor-resident"></span></p>
+                <button id="passcard-checkin-btn" class="btn btn-success w-100 btn-lg">
+                  <i class="fas fa-door-open me-2"></i>Mark Entry & Let In
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending Approvals Tab -->
+      <div class="tab-pane fade" id="tab-pending" role="tabpanel">
+        <div class="card security-card">
+          <div class="card-header-security">
+            <span>Pending Resident Approvals</span>
+            <button class="btn btn-sm btn-outline-secondary" onclick="fetchPendingApprovals()">
+              <i class="fas fa-rotate me-1"></i> Refresh
+            </button>
+          </div>
+          <div class="card-body p-0" id="pending-visitors-list">
+            <div class="text-center py-5 text-muted">
+              <div class="spinner-border text-success spinner-border-sm mb-2"></div>
+              <p class="mb-0">Checking visitor approval logs...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inside Visitors Tab -->
+      <div class="tab-pane fade" id="tab-inside" role="tabpanel">
+        <div class="card security-card">
+          <div class="card-header-security">
+            <span>Visitors Currently Inside Society</span>
+            <button class="btn btn-sm btn-outline-secondary" onclick="fetchInsideVisitors()">
+              <i class="fas fa-rotate me-1"></i> Refresh
+            </button>
+          </div>
+          <div class="card-body p-0" id="inside-visitors-list">
+            <div class="text-center py-5 text-muted">
+              <p class="mb-0">No active visitors inside society.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logs/History Tab -->
+      <div class="tab-pane fade" id="tab-history" role="tabpanel">
+        <div class="card security-card">
+          <div class="card-header-security">
+            <span>Visitor History Logs</span>
+            <button class="btn btn-sm btn-outline-secondary" onclick="fetchVisitorLogs()">
+              <i class="fas fa-rotate me-1"></i> Refresh
+            </button>
+          </div>
+          <div class="card-body p-0" id="historical-visitors-list">
+            <div class="text-center py-5 text-muted">
+              <p class="mb-0">No logs found.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let activeTab = 'entry';
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Check authentication and role
+    const token = localStorage.getItem('panchayat_token');
+    const userStr = localStorage.getItem('panchayat_user');
+    const role = localStorage.getItem('panchayat_role');
+
+    if (!token || !userStr || role !== 'guard') {
+      console.log('Unauthorized access or invalid role, redirecting to login');
+      window.location.href = '/login/';
+      return;
+    }
+
+    const user = JSON.parse(userStr);
+    document.getElementById('guard-name-display').textContent = user.full_name || user.email;
+
+    // Fetch initial status counts
+    fetchStatusCounts();
+    
+    // Set up real-time status polling (every 5 seconds)
+    setInterval(function() {
+      fetchStatusCounts();
+      if (activeTab === 'pending') {
+        fetchPendingApprovals(true); // silent refresh
+      } else if (activeTab === 'inside') {
+        fetchInsideVisitors(true);
+      }
+    }, 5000);
+
+    // Track active tab clicks
+    document.getElementById('entry-tab').addEventListener('click', () => activeTab = 'entry');
+    document.getElementById('preapproved-tab').addEventListener('click', () => activeTab = 'preapproved');
+    document.getElementById('pending-tab').addEventListener('click', () => activeTab = 'pending');
+    document.getElementById('inside-tab').addEventListener('click', () => activeTab = 'inside');
+    document.getElementById('history-tab').addEventListener('click', () => activeTab = 'history');
+
+    // New visitor arrival form handler
+    document.getElementById('new-visitor-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const submitBtn = document.getElementById('submit-visitor-btn');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Submitting request...';
+
+      const payload = {
+        name: document.getElementById('visitor-name').value.trim(),
+        phone: document.getElementById('visitor-phone').value.trim(),
+        wing: document.getElementById('visitor-wing').value.trim(),
+        flat_no: document.getElementById('visitor-flat').value.trim(),
+        purpose: document.getElementById('visitor-purpose').value
+      };
+
+      try {
+        const response = await api.post('/visitors/', payload);
+        const result = await response.json();
+
+        if (result.success) {
+          showToast('Approval request sent to Resident successfully!', 'success');
+          document.getElementById('new-visitor-form').reset();
+          fetchStatusCounts();
+          // Switch to pending tab automatically
+          document.getElementById('pending-tab').click();
+        } else {
+          showToast(result.message || 'Failed to submit visitor details.', 'danger');
+        }
+      } catch (err) {
+        console.error('Visitor create error:', err);
+        showToast('Connection error. Failed to save visitor.', 'danger');
+      }
+
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send Approval Request to Resident';
+    });
+  });
+
+  // Fetch pending count and inside count for tabs
+  async function fetchStatusCounts() {
+    try {
+      const response = await api.get('/visitors/');
+      const result = await response.json();
+      if (result.success) {
+        const visitors = result.data;
+        const pendingCount = visitors.filter(v => v.status === 'pending').length;
+        const insideCount = visitors.filter(v => v.status === 'entered').length;
+
+        document.getElementById('pending-count').textContent = pendingCount;
+        document.getElementById('inside-count').textContent = insideCount;
+      }
+    } catch (err) {
+      console.error('Error fetching visitor status counts:', err);
+    }
+  }
+
+  // Fetch pending approvals
+  async function fetchPendingApprovals(silent = false) {
+    const listEl = document.getElementById('pending-visitors-list');
+    if (!silent) {
+      listEl.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border text-success spinner-border-sm mb-2"></div><p class="mb-0">Loading requests...</p></div>';
+    }
+
+    try {
+      const response = await api.get('/visitors/');
+      const result = await response.json();
+
+      if (result.success) {
+        const pending = result.data.filter(v => v.status === 'pending' || v.status === 'approved' || v.status === 'denied');
+        
+        if (pending.length === 0) {
+          listEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-hourglass-empty fs-2 mb-2 text-secondary"></i><p class="mb-0">No pending approvals at the moment.</p></div>';
+          return;
+        }
+
+        let html = '';
+        pending.forEach(visitor => {
+          let actionBtnHtml = '';
+          let statusBadgeHtml = '';
+
+          if (visitor.status === 'approved') {
+            statusBadgeHtml = '<span class="status-badge status-approved"><i class="fas fa-check me-1"></i>Approved</span>';
+            actionBtnHtml = `<button class="btn btn-check-in btn-sm" onclick="checkInVisitor(${visitor.id})"><i class="fas fa-door-open me-1"></i>Let In</button>`;
+          } else if (visitor.status === 'denied') {
+            statusBadgeHtml = '<span class="status-badge status-denied"><i class="fas fa-times me-1"></i>Denied</span>';
+            actionBtnHtml = `<span class="text-danger small fw-bold">Resident Denied Entry</span>`;
+          } else {
+            statusBadgeHtml = '<span class="status-badge status-pending"><i class="fas fa-spinner spinner-approval me-1"></i>Waiting Approval</span>';
+            actionBtnHtml = `<span class="text-muted small">Resident notified...</span>`;
+          }
+
+          html += `
+            <div class="visitor-item">
+              <div class="visitor-info">
+                <h6>${visitor.name}</h6>
+                <p><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} &nbsp;|&nbsp; <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
+                <p class="text-muted text-small mt-1">Purpose: <strong>${visitor.purpose}</strong> &nbsp;|&nbsp; Host: ${visitor.resident_name}</p>
+              </div>
+              <div class="visitor-meta d-flex align-items-center gap-3">
+                ${statusBadgeHtml}
+                ${actionBtnHtml}
+              </div>
+            </div>
+          `;
+        });
+
+        listEl.innerHTML = html;
+      }
+    } catch (err) {
+      console.error('Error fetching pending approvals:', err);
+      if (!silent) {
+        listEl.innerHTML = '<div class="text-center py-5 text-danger"><p class="mb-0">Failed to fetch pending requests.</p></div>';
+      }
+    }
+  }
+
+  // Fetch visitors currently inside
+  async function fetchInsideVisitors(silent = false) {
+    const listEl = document.getElementById('inside-visitors-list');
+    if (!silent) {
+      listEl.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border text-success spinner-border-sm mb-2"></div><p class="mb-0">Loading inside log...</p></div>';
+    }
+
+    try {
+      const response = await api.get('/visitors/');
+      const result = await response.json();
+
+      if (result.success) {
+        const inside = result.data.filter(v => v.status === 'entered');
+        
+        if (inside.length === 0) {
+          listEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-door-closed fs-2 mb-2 text-secondary"></i><p class="mb-0">No active visitors inside the society premises.</p></div>';
+          return;
+        }
+
+        let html = '';
+        inside.forEach(visitor => {
+          const entryTimeStr = new Date(visitor.entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          html += `
+            <div class="visitor-item">
+              <div class="visitor-info">
+                <h6>${visitor.name}</h6>
+                <p><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} &nbsp;|&nbsp; <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
+                <p class="text-muted text-small mt-1">Entered at: <strong>${entryTimeStr}</strong> &nbsp;|&nbsp; Host: ${visitor.resident_name}</p>
+              </div>
+              <div class="visitor-meta">
+                <button class="btn btn-check-out btn-sm" onclick="checkOutVisitor(${visitor.id})">
+                  <i class="fas fa-door-closed me-1"></i>Mark Exit
+                </button>
+              </div>
+            </div>
+          `;
+        });
+
+        listEl.innerHTML = html;
+      }
+    } catch (err) {
+      console.error('Error fetching inside list:', err);
+      if (!silent) {
+        listEl.innerHTML = '<div class="text-center py-5 text-danger"><p class="mb-0">Failed to load inside list.</p></div>';
+      }
+    }
+  }
+
+  // Fetch complete visitor history logs
+  async function fetchVisitorLogs() {
+    const listEl = document.getElementById('historical-visitors-list');
+    listEl.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border text-success spinner-border-sm mb-2"></div><p class="mb-0">Loading historical logs...</p></div>';
+
+    try {
+      const response = await api.get('/visitors/');
+      const result = await response.json();
+
+      if (result.success) {
+        const history = result.data.filter(v => v.status === 'exited' || v.status === 'denied');
+        
+        if (history.length === 0) {
+          listEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-history fs-2 mb-2 text-secondary"></i><p class="mb-0">No historical logs registered yet.</p></div>';
+          return;
+        }
+
+        let html = '';
+        history.forEach(visitor => {
+          let logMetaStr = '';
+          let badgeHtml = '';
+
+          if (visitor.status === 'exited') {
+            const inTime = new Date(visitor.entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const outTime = new Date(visitor.exit_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            logMetaStr = `Checked-in: <strong>${inTime}</strong> &nbsp;|&nbsp; Checked-out: <strong>${outTime}</strong>`;
+            badgeHtml = '<span class="status-badge status-exited"><i class="fas fa-door-closed me-1"></i>Exited</span>';
+          } else {
+            const reqTime = new Date(visitor.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            logMetaStr = `Requested: <strong>${reqTime}</strong> &nbsp;|&nbsp; Resident rejected entry`;
+            badgeHtml = '<span class="status-badge status-denied"><i class="fas fa-times me-1"></i>Denied</span>';
+          }
+
+          const dateStr = new Date(visitor.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+
+          html += `
+            <div class="visitor-item">
+              <div class="visitor-info">
+                <div class="d-flex align-items-center gap-2">
+                  <h6 class="mb-0">${visitor.name}</h6>
+                  <small class="text-muted">(${dateStr})</small>
+                </div>
+                <p class="mt-1"><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} &nbsp;|&nbsp; <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
+                <p class="text-muted text-small mt-1">${logMetaStr} &nbsp;|&nbsp; Host: ${visitor.resident_name}</p>
+              </div>
+              <div class="visitor-meta">
+                ${badgeHtml}
+              </div>
+            </div>
+          `;
+        });
+
+        listEl.innerHTML = html;
+      }
+    } catch (err) {
+      console.error('Error fetching logs:', err);
+      listEl.innerHTML = '<div class="text-center py-5 text-danger"><p class="mb-0">Failed to load historical logs.</p></div>';
+    }
+  }
+
+  // Action: Mark entry for visitor
+  async function checkInVisitor(visitorId) {
+    try {
+      const response = await api.post(`/visitors/${visitorId}/check-in/`, {});
+      const result = await response.json();
+
+      if (result.success) {
+        showToast('Visitor marked entered successfully!', 'success');
+        fetchStatusCounts();
+        if (activeTab === 'pending') fetchPendingApprovals();
+        else if (activeTab === 'inside') fetchInsideVisitors();
+      } else {
+        showToast(result.message || 'Check-in failed.', 'danger');
+      }
+    } catch (err) {
+      console.error('Check-in error:', err);
+      showToast('Error registering entry.', 'danger');
+    }
+  }
+
+  // Action: Mark exit for visitor
+  async function checkOutVisitor(visitorId) {
+    try {
+      const response = await api.post(`/visitors/${visitorId}/check-out/`, {});
+      const result = await response.json();
+
+      if (result.success) {
+        showToast('Visitor marked exited successfully!', 'success');
+        fetchStatusCounts();
+        fetchInsideVisitors();
+      } else {
+        showToast(result.message || 'Check-out failed.', 'danger');
+      }
+    } catch (err) {
+      console.error('Check-out error:', err);
+      showToast('Error registering exit.', 'danger');
+    }
+  }
+
+  // Action: Verify passcode card
+  async function verifyPasscode() {
+    const passcode = document.getElementById('passcode-input').value.trim();
+    const detailsDiv = document.getElementById('verified-passcode-details');
+    
+    if (passcode.length !== 6) {
+      showToast('Please enter a valid 6-digit passcode', 'warning');
+      return;
+    }
+
+    detailsDiv.classList.add('d-none');
+
+    try {
+      const response = await api.post('/visitors/verify-passcode/', { passcode });
+      const result = await response.json();
+
+      if (result.success) {
+        const guest = result.data;
+        document.getElementById('passcard-visitor-name').textContent = guest.name;
+        document.getElementById('passcard-visitor-phone').textContent = guest.phone;
+        document.getElementById('passcard-visitor-wing').textContent = guest.wing;
+        document.getElementById('passcard-visitor-flat').textContent = guest.flat_no;
+        document.getElementById('passcard-visitor-purpose').textContent = guest.purpose;
+        document.getElementById('passcard-visitor-resident').textContent = guest.resident_name;
+
+        // Configure the check-in button
+        const checkinBtn = document.getElementById('passcard-checkin-btn');
+        checkinBtn.onclick = function() {
+          checkInVisitor(guest.id);
+          detailsDiv.classList.add('d-none');
+          document.getElementById('passcode-input').value = '';
+        };
+
+        detailsDiv.classList.remove('d-none');
+        showToast('Guest pass verified!', 'success');
+      } else {
+        showToast(result.message || 'Invalid passcode or expired guest pass.', 'danger');
+      }
+    } catch (err) {
+      console.error('Passcode verification error:', err);
+      showToast('Connection error. Failed to verify passcode.', 'danger');
+    }
+  }
+
+  // Action: Log out guard
+  function logoutGuard() {
+    localStorage.removeItem('panchayat_token');
+    localStorage.removeItem('panchayat_user');
+    localStorage.removeItem('panchayat_role');
+    showToast('Logged out successfully!', 'info');
+    setTimeout(() => {
+      window.location.href = '/login/';
+    }, 500);
+  }
+</script>
+{% endblock %}

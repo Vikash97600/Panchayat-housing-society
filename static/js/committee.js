@@ -1928,6 +1928,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (tabId === 'services') {
       loadServices();
     }
+    if (tabId === 'guards') {
+      loadGuards();
+    }
+    if (tabId === 'visitors') {
+      loadVisitorLogs();
+    }
     // Stop chat polling when leaving chat tab
     if (tabId !== 'chat' && typeof stopPolling === 'function') {
       stopPolling();
@@ -2288,3 +2294,176 @@ async function addResident() {
   
   setButtonLoading(btn, false);
 }
+
+// Security Guards management
+async function loadGuards() {
+  const tbody = document.getElementById('guards-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4"><div class="spinner"></div></td></tr>';
+
+  try {
+    const res = await api.get('/visitors/guards/');
+    const result = await res.json();
+    if (result.success && result.data) {
+      const guards = result.data;
+      if (guards.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No security guards registered.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = guards.map(g => `
+        <tr>
+          <td><strong>${g.name}</strong></td>
+          <td>${g.email}</td>
+          <td>${g.phone || '-'}</td>
+          <td><span class="badge bg-${g.is_active ? 'success' : 'danger'}">${g.is_active ? 'Active' : 'Inactive'}</span></td>
+          <td>${new Date(g.created_at).toLocaleDateString()}</td>
+          <td>
+            <button class="btn btn-sm btn-danger" onclick="deleteGuard(${g.id})">
+              <i class="fas fa-trash-alt me-1"></i> Delete
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    } else {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-4">Failed to load guards list.</td></tr>';
+    }
+  } catch (err) {
+    console.error('Error loading guards:', err);
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-4">Connection error.</td></tr>';
+  }
+}
+
+async function addGuard() {
+  const name = document.getElementById('guard-name').value.trim();
+  const email = document.getElementById('guard-email').value.trim();
+  const phone = document.getElementById('guard-phone').value.trim();
+  const password = document.getElementById('guard-password').value;
+  const confirmPassword = document.getElementById('guard-confirm-password').value;
+
+  if (!name || !email || !password || !confirmPassword) {
+    showToast('Please fill all required fields', 'warning');
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    showToast('Passwords do not match', 'danger');
+    return;
+  }
+
+  const submitBtn = document.getElementById('submit-guard-btn');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Adding...';
+  }
+
+  try {
+    const res = await api.post('/visitors/guards/', {
+      name,
+      email,
+      phone,
+      password,
+      confirm_password: confirmPassword
+    });
+    const result = await res.json();
+    if (result.success) {
+      showToast('Security Guard added successfully!', 'success');
+      document.getElementById('guard-form').reset();
+      
+      // Close the modal
+      const modalEl = document.getElementById('guardModal');
+      const modal = bootstrap.Modal.getInstance(modalEl);
+      if (modal) modal.hide();
+
+      loadGuards();
+    } else {
+      showToast(result.message || 'Failed to add guard account.', 'danger');
+    }
+  } catch (err) {
+    console.error('Error adding guard:', err);
+    showToast('Connection error. Failed to add guard.', 'danger');
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '<i class="fas fa-save me-2"></i>Save Guard';
+  }
+}
+
+async function deleteGuard(guardId) {
+  if (!confirm('Are you sure you want to delete this security guard account? This cannot be undone.')) {
+    return;
+  }
+
+  try {
+    const res = await api.delete(`/visitors/guards/${guardId}/`);
+    const result = await res.json();
+    if (result.success) {
+      showToast('Security Guard account deleted successfully', 'success');
+      loadGuards();
+    } else {
+      showToast(result.message || 'Failed to delete guard account', 'danger');
+    }
+  } catch (err) {
+    console.error('Error deleting guard:', err);
+    showToast('Connection error. Failed to delete guard.', 'danger');
+  }
+}
+
+// Visitor Logs administration
+async function loadVisitorLogs() {
+  const tbody = document.getElementById('visitors-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4"><div class="spinner"></div></td></tr>';
+
+  try {
+    const res = await api.get('/visitors/');
+    const result = await res.json();
+    if (result.success && result.data) {
+      const visitors = result.data;
+      if (visitors.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No visitor logs found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = visitors.map(v => {
+        let badgeClass = 'secondary';
+        let statusText = v.status;
+        if (v.status === 'pending') { badgeClass = 'warning'; statusText = 'Pending Approval'; }
+        else if (v.status === 'approved') { badgeClass = 'success'; statusText = 'Approved'; }
+        else if (v.status === 'denied') { badgeClass = 'danger'; statusText = 'Denied'; }
+        else if (v.status === 'entered') { badgeClass = 'info'; statusText = 'Inside'; }
+        else if (v.status === 'exited') { badgeClass = 'secondary'; statusText = 'Exited'; }
+
+        const entryTime = v.entry_time ? new Date(v.entry_time).toLocaleString() : '-';
+        const exitTime = v.exit_time ? new Date(v.exit_time).toLocaleString() : '-';
+
+        return `
+          <tr>
+            <td><strong>${v.name}</strong></td>
+            <td>${v.phone}</td>
+            <td>Flat ${v.wing}-${v.flat_no}</td>
+            <td>${v.purpose}</td>
+            <td>${v.resident_name}</td>
+            <td><span class="badge bg-${badgeClass}">${statusText}</span></td>
+            <td>
+              <div class="small">In: ${entryTime}</div>
+              <div class="small text-muted">Out: ${exitTime}</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    } else {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Failed to load visitor logs.</td></tr>';
+    }
+  } catch (err) {
+    console.error('Error loading visitor logs:', err);
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Connection error.</td></tr>';
+  }
+}
+
+// Make them globally available
+window.deleteGuard = deleteGuard;
+window.addGuard = addGuard;
+window.loadVisitorLogs = loadVisitorLogs;
+window.loadGuards = loadGuards;

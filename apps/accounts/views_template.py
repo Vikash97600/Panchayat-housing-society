@@ -14,3 +14,6 @@ def committee_view(request):
 
 def resident_view(request):
     return render(request, 'resident.html')
+
+def security_panel_view(request):
+    return render(request, 'security_panel.html')

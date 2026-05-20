@@ -1712,6 +1712,9 @@ document.addEventListener('DOMContentLoaded', () => {
         initChat();
       }
     }
+    if (tabId === 'visitors') {
+      loadResidentVisitors();
+    }
     // Stop chat polling when leaving chat tab
     if (tabId !== 'chat' && typeof stopPolling === 'function') {
       stopPolling();
@@ -1727,6 +1730,167 @@ document.addEventListener('DOMContentLoaded', () => {
   if (activeTab === 'chat' && typeof initChat === 'function') {
     initChat();
   }
+
+  // Pre-approve guest form handler
+  const preForm = document.getElementById('pre-approve-form');
+  if (preForm) {
+    preForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const submitBtn = document.getElementById('generate-passcard-btn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Generating...';
+      }
+
+      const payload = {
+        name: document.getElementById('pre-guest-name').value.trim(),
+        phone: document.getElementById('pre-guest-phone').value.trim(),
+        purpose: document.getElementById('pre-guest-purpose').value
+      };
+
+      try {
+        const response = await api.post('/visitors/', payload);
+        const result = await response.json();
+
+        if (result.success) {
+          showToast('Pre-approved visitor passcard created!', 'success');
+          
+          document.getElementById('passcode-badge').textContent = result.data.passcode;
+          document.getElementById('passcard-name').textContent = result.data.name;
+          document.getElementById('passcard-code').textContent = result.data.passcode;
+
+          document.getElementById('generated-passcard').classList.remove('d-none');
+          preForm.reset();
+          loadResidentVisitors();
+        } else {
+          showToast(result.message || 'Failed to generate passcard.', 'danger');
+        }
+      } catch (err) {
+        console.error('Error generating pre-approval:', err);
+        showToast('Connection error.', 'danger');
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-key me-2"></i>Generate Entry Pass';
+      }
+    });
+  }
+
+  // Approve/Deny buttons
+  document.getElementById('btn-approve-visitor')?.addEventListener('click', () => respondToVisitor('approve'));
+  document.getElementById('btn-deny-visitor')?.addEventListener('click', () => respondToVisitor('deny'));
+
+  // Start real-time visitor alerts check
+  checkPendingApprovalAlerts();
+  setInterval(checkPendingApprovalAlerts, 5000);
 });
+
+// Visitor Management logic
+let activeVisitorAlertId = null;
+
+async function loadResidentVisitors() {
+  const tbody = document.getElementById('resident-visitors-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm text-secondary"></div></td></tr>';
+
+  try {
+    const res = await api.get('/visitors/');
+    const result = await res.json();
+    if (result.success && result.data) {
+      const visitors = result.data;
+      if (visitors.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No visitors logged yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = visitors.map(v => {
+        let badgeClass = 'secondary';
+        let statusText = v.status;
+        if (v.status === 'pending') { badgeClass = 'warning'; statusText = 'Awaiting Approval'; }
+        else if (v.status === 'approved') { badgeClass = 'success'; statusText = 'Approved'; }
+        else if (v.status === 'denied') { badgeClass = 'danger'; statusText = 'Denied'; }
+        else if (v.status === 'entered') { badgeClass = 'info'; statusText = 'Inside'; }
+        else if (v.status === 'exited') { badgeClass = 'secondary'; statusText = 'Exited'; }
+
+        let timeStr = '-';
+        if (v.is_pre_approved && v.passcode) {
+          timeStr = `<span class="badge bg-success font-monospace">Code: ${v.passcode}</span>`;
+        } else if (v.entry_time) {
+          timeStr = new Date(v.entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } else {
+          timeStr = new Date(v.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        return `
+          <tr>
+            <td><strong>${v.name}</strong></td>
+            <td>${v.purpose}</td>
+            <td><span class="badge bg-${badgeClass}">${statusText}</span></td>
+            <td>${timeStr}</td>
+          </tr>
+        `;
+      }).join('');
+    } else {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-4">Failed to load logs.</td></tr>';
+    }
+  } catch (err) {
+    console.error('Error loading resident visitors:', err);
+    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-4">Connection error.</td></tr>';
+  }
+}
+
+async function checkPendingApprovalAlerts() {
+  try {
+    const res = await api.get('/visitors/');
+    const result = await res.json();
+    if (result.success && result.data) {
+      // Find the first pending visitor request
+      const pendingVisitor = result.data.find(v => v.status === 'pending');
+      const alertCard = document.getElementById('pending-visitor-alert-card');
+
+      if (pendingVisitor) {
+        activeVisitorAlertId = pendingVisitor.id;
+        const nameEl = document.getElementById('alert-guest-name');
+        const purposeEl = document.getElementById('alert-guest-purpose');
+        if (nameEl) nameEl.textContent = pendingVisitor.name;
+        if (purposeEl) purposeEl.textContent = pendingVisitor.purpose;
+        if (alertCard) alertCard.classList.remove('d-none');
+      } else {
+        activeVisitorAlertId = null;
+        if (alertCard) alertCard.classList.add('d-none');
+      }
+    }
+  } catch (err) {
+    console.error('Error checking pending visitor approvals:', err);
+  }
+}
+
+async function respondToVisitor(action) {
+  if (!activeVisitorAlertId) return;
+
+  try {
+    const res = await api.post(`/visitors/${activeVisitorAlertId}/approve/`, { action });
+    const result = await res.json();
+    if (result.success) {
+      showToast(`Visitor request ${action}ed successfully!`, 'success');
+      activeVisitorAlertId = null;
+      const alertCard = document.getElementById('pending-visitor-alert-card');
+      if (alertCard) alertCard.classList.add('d-none');
+      loadResidentVisitors();
+    } else {
+      showToast(result.message || 'Failed to update visitor request.', 'danger');
+    }
+  } catch (err) {
+    console.error('Error responding to visitor:', err);
+    showToast('Connection error. Failed to respond to gate.', 'danger');
+  }
+}
+
+// Make globally available
+window.loadResidentVisitors = loadResidentVisitors;
+window.respondToVisitor = respondToVisitor;
+window.checkPendingApprovalAlerts = checkPendingApprovalAlerts;
 
 log('MAIN', 'Resident.js loaded successfully');

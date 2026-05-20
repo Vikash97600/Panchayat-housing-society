@@ -899,6 +899,11 @@
               <i class="fas fa-bullhorn"></i> Notices
             </a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="visitors">
+              <i class="fas fa-shield-halved"></i> Visitors
+            </a>
+          </li>
         </ul>
       </div>
       
@@ -1381,6 +1386,115 @@
                 </button>
               </div>
               <small class="text-muted d-block mt-2">Press Enter to send, Shift+Enter for new line</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visitors Tab -->
+    <div id="tab-visitors" class="tab-content d-none">
+      <div class="page-header">
+        <h2><i class="fas fa-shield-halved me-2"></i>Visitor Management</h2>
+      </div>
+
+      <div class="row">
+        <!-- Pre-Approval Panel -->
+        <div class="col-md-5 mb-4">
+          <div class="card shadow-sm border-0">
+            <div class="card-header bg-success text-white">
+              <h5 class="mb-0"><i class="fas fa-ticket me-2"></i>Pre-Approve Guest</h5>
+            </div>
+            <div class="card-body">
+              <p class="text-muted small">Pre-registering a guest generates a passcode. Give it to your visitor for instant gate entry without phone calls or approval alerts.</p>
+              <form id="pre-approve-form">
+                <div class="mb-3">
+                  <label for="pre-guest-name" class="form-label">Guest Full Name *</label>
+                  <input type="text" class="form-control" id="pre-guest-name" required placeholder="Enter guest name">
+                </div>
+                <div class="mb-3">
+                  <label for="pre-guest-phone" class="form-label">Phone Number *</label>
+                  <input type="tel" class="form-control" id="pre-guest-phone" pattern="[0-9]{10}" required placeholder="10-digit mobile number">
+                </div>
+                <div class="mb-3">
+                  <label for="pre-guest-purpose" class="form-label">Purpose of Visit</label>
+                  <select class="form-select" id="pre-guest-purpose" required>
+                    <option value="Guest" selected>Guest / Friend</option>
+                    <option value="Delivery">Delivery / Courier</option>
+                    <option value="Maintenance">Home Repair / Electrician</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-success w-100" id="generate-passcard-btn">
+                  <i class="fas fa-key me-2"></i>Generate Entry Pass
+                </button>
+              </form>
+
+              <!-- Generated Passcard -->
+              <div id="generated-passcard" class="d-none mt-4 p-3 border border-success rounded bg-light text-center animate__animated animate__fadeIn">
+                <h6 class="text-success fw-bold"><i class="fas fa-circle-check me-2"></i>Passcard Generated!</h6>
+                <hr class="my-2">
+                <p class="mb-1 text-muted small">SHARE THIS PASSCODE WITH YOUR GUEST</p>
+                <div class="fs-2 fw-bold text-success my-2 tracking-widest" id="passcode-badge" style="letter-spacing: 4px;">000000</div>
+                <div class="text-start mt-3 small">
+                  <div><strong>Guest:</strong> <span id="passcard-name"></span></div>
+                  <div><strong>Gate Info:</strong> Let the guard verify code <span id="passcard-code"></span>.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Approvals & History Panel -->
+        <div class="col-md-7">
+          <!-- Pending Requests Banner -->
+          <div class="card shadow-sm border-0 mb-4 d-none animate__animated animate__pulse animate__infinite" id="pending-visitor-alert-card">
+            <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+              <h5 class="mb-0 fw-bold"><i class="fas fa-bell me-2"></i>Gate Security Alert!</h5>
+              <span class="badge bg-dark">Awaiting Approval</span>
+            </div>
+            <div class="card-body bg-light">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2" id="pending-alert-body">
+                <div>
+                  <h6 class="fw-bold mb-1" id="alert-guest-name">John Doe</h6>
+                  <p class="mb-0 small text-muted">A visitor claims to visit your flat for: <strong id="alert-guest-purpose">Delivery</strong>.</p>
+                </div>
+                <div class="d-flex gap-2">
+                  <button class="btn btn-success" id="btn-approve-visitor"><i class="fas fa-check me-1"></i>Approve</button>
+                  <button class="btn btn-danger" id="btn-deny-visitor"><i class="fas fa-times me-1"></i>Deny</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- History Logs -->
+          <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+              <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Visitor Logs</h5>
+              <button class="btn btn-sm btn-outline-light border-0" onclick="loadResidentVisitors()">
+                <i class="fas fa-rotate"></i>
+              </button>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                  <thead>
+                    <tr>
+                      <th>Visitor Name</th>
+                      <th>Purpose</th>
+                      <th>Status</th>
+                      <th>Time / Passcode</th>
+                    </tr>
+                  </thead>
+                  <tbody id="resident-visitors-tbody">
+                    <tr>
+                      <td colspan="4" class="text-center py-4 text-muted">
+                        <div class="spinner-border spinner-border-sm text-secondary"></div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
