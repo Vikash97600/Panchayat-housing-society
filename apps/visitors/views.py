@@ -1,3 +1,7 @@
+import csv
+import datetime
+from datetime import timedelta
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
@@ -35,13 +39,54 @@ class VisitorListCreateView(generics.ListCreateAPIView):
         queryset = Visitor.objects.all().select_related('society', 'resident', 'created_by')
         
         if user.role == 'admin':
-            return queryset
+            pass
         elif user.role == 'guard' or user.role in ['secretary', 'treasurer', 'committee']:
             # Guards and committee see all visitors in their society
-            return queryset.filter(society=user.society)
+            queryset = queryset.filter(society=user.society)
         else:
             # Residents see visitors linked to their user account
-            return queryset.filter(resident=user)
+            queryset = queryset.filter(resident=user)
+
+        # Apply search and filters
+        name = self.request.query_params.get('name')
+        date = self.request.query_params.get('date')
+        month = self.request.query_params.get('month')
+
+        if name:
+            queryset = queryset.filter(name__icontains=name)
+        if date:
+            try:
+                # Parse date string YYYY-MM-DD
+                parsed_date = datetime.datetime.strptime(date, '%Y-%m-%d').date()
+                start_dt = datetime.datetime.combine(parsed_date, datetime.time.min)
+                end_dt = datetime.datetime.combine(parsed_date, datetime.time.max)
+                if timezone.is_naive(start_dt):
+                    start_dt = timezone.make_aware(start_dt)
+                if timezone.is_naive(end_dt):
+                    end_dt = timezone.make_aware(end_dt)
+                queryset = queryset.filter(created_at__range=(start_dt, end_dt))
+            except ValueError:
+                pass
+        if month:
+            # Format expected: YYYY-MM
+            try:
+                year, month_num = map(int, month.split('-'))
+                start_date = datetime.date(year, month_num, 1)
+                if month_num == 12:
+                    end_date = datetime.date(year + 1, 1, 1) - timedelta(days=1)
+                else:
+                    end_date = datetime.date(year, month_num + 1, 1) - timedelta(days=1)
+                start_dt = datetime.datetime.combine(start_date, datetime.time.min)
+                end_dt = datetime.datetime.combine(end_date, datetime.time.max)
+                if timezone.is_naive(start_dt):
+                    start_dt = timezone.make_aware(start_dt)
+                if timezone.is_naive(end_dt):
+                    end_dt = timezone.make_aware(end_dt)
+                queryset = queryset.filter(created_at__range=(start_dt, end_dt))
+            except ValueError:
+                pass
+
+        return queryset
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
@@ -302,3 +347,77 @@ class GuardDeleteView(generics.DestroyAPIView):
             'success': True,
             'message': f"Security Guard '{name}' deleted successfully"
         })
+
+
+class VisitorDeleteOldView(generics.GenericAPIView):
+    permission_classes = [IsGuardOrCommittee]
+
+    def delete(self, request):
+        user = request.user
+        one_month_ago = timezone.now() - timedelta(days=30)
+        
+        old_visitors = Visitor.objects.filter(
+            society=user.society,
+            created_at__lt=one_month_ago
+        )
+        count = old_visitors.count()
+        old_visitors.delete()
+        
+        return Response({
+            'success': True,
+            'message': f"Deleted {count} visitor logs older than a month."
+        })
+
+
+class VisitorExportView(generics.GenericAPIView):
+    permission_classes = [IsGuardOrCommittee]
+
+    def get(self, request):
+        user = request.user
+        date_str = request.query_params.get('date')
+        if not date_str:
+            return Response({
+                'success': False,
+                'message': 'Date parameter is required'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Filter by date and society (range-based)
+        try:
+            parsed_date = datetime.datetime.strptime(date_str, '%Y-%m-%d').date()
+            start_dt = datetime.datetime.combine(parsed_date, datetime.time.min)
+            end_dt = datetime.datetime.combine(parsed_date, datetime.time.max)
+            if timezone.is_naive(start_dt):
+                start_dt = timezone.make_aware(start_dt)
+            if timezone.is_naive(end_dt):
+                end_dt = timezone.make_aware(end_dt)
+            queryset = Visitor.objects.filter(
+                society=user.society,
+                created_at__range=(start_dt, end_dt)
+            ).select_related('resident')
+        except ValueError:
+            return Response({
+                'success': False,
+                'message': 'Invalid date format. Expected YYYY-MM-DD'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = f'attachment; filename="visitor_logs_{date_str}.csv"'
+
+        writer = csv.writer(response)
+        writer.writerow(['Visitor Name', 'Phone', 'Wing', 'Flat No', 'Purpose', 'Status', 'Host Resident', 'Entry Time', 'Exit Time', 'Created At'])
+
+        for v in queryset:
+            writer.writerow([
+                v.name,
+                v.phone,
+                v.wing,
+                v.flat_no,
+                v.purpose,
+                v.status,
+                v.resident.get_full_name() if v.resident else 'N/A',
+                v.entry_time.isoformat() if v.entry_time else '-',
+                v.exit_time.isoformat() if v.exit_time else '-',
+                v.created_at.isoformat()
+            ])
+
+        return response

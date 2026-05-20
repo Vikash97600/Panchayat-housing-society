@@ -379,11 +379,41 @@
       <!-- Logs/History Tab -->
       <div class="tab-pane fade" id="tab-history" role="tabpanel">
         <div class="card security-card">
-          <div class="card-header-security">
+          <div class="card-header-security d-flex flex-wrap align-items-center justify-content-between gap-3">
             <span>Visitor History Logs</span>
             <button class="btn btn-sm btn-outline-secondary" onclick="fetchVisitorLogs()">
               <i class="fas fa-rotate me-1"></i> Refresh
             </button>
+          </div>
+          <div class="p-3 border-bottom bg-light">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-3 col-sm-6">
+                <label class="form-label small mb-1 fw-bold text-secondary">Search Name</label>
+                <input type="text" id="log-filter-name" class="form-control form-control-sm" placeholder="Visitor Name">
+              </div>
+              <div class="col-md-2 col-sm-6">
+                <label class="form-label small mb-1 fw-bold text-secondary">Filter Date</label>
+                <input type="date" id="log-filter-date" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-2 col-sm-6">
+                <label class="form-label small mb-1 fw-bold text-secondary">Filter Month</label>
+                <input type="month" id="log-filter-month" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-5 col-sm-6 d-flex gap-1 justify-content-md-end flex-wrap mt-2 mt-md-0">
+                <button class="btn btn-sm btn-success text-white" onclick="fetchVisitorLogs()">
+                  <i class="fas fa-filter me-1"></i>Apply
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" onclick="resetLogsFilter()">
+                  <i class="fas fa-eraser me-1"></i>Reset
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="deleteOldLogs()">
+                  <i class="fas fa-trash me-1"></i>Delete >30 Days
+                </button>
+                <button class="btn btn-sm btn-primary" onclick="exportLogs()">
+                  <i class="fas fa-file-export me-1"></i>Export
+                </button>
+              </div>
+            </div>
           </div>
           <div class="card-body p-0" id="historical-visitors-list">
             <div class="text-center py-5 text-muted">
@@ -607,8 +637,18 @@
     const listEl = document.getElementById('historical-visitors-list');
     listEl.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border text-success spinner-border-sm mb-2"></div><p class="mb-0">Loading historical logs...</p></div>';
 
+    // Get filter values
+    const nameVal = document.getElementById('log-filter-name') ? document.getElementById('log-filter-name').value.trim() : '';
+    const dateVal = document.getElementById('log-filter-date') ? document.getElementById('log-filter-date').value : '';
+    const monthVal = document.getElementById('log-filter-month') ? document.getElementById('log-filter-month').value : '';
+
+    let url = '/visitors/?';
+    if (nameVal) url += `name=${encodeURIComponent(nameVal)}&`;
+    if (dateVal) url += `date=${encodeURIComponent(dateVal)}&`;
+    if (monthVal) url += `month=${encodeURIComponent(monthVal)}&`;
+
     try {
-      const response = await api.get('/visitors/');
+      const response = await api.get(url);
       const result = await response.json();
 
       if (result.success) {
@@ -742,6 +782,67 @@
     } catch (err) {
       console.error('Passcode verification error:', err);
       showToast('Connection error. Failed to verify passcode.', 'danger');
+    }
+  }
+
+  // Action: Reset filter inputs
+  function resetLogsFilter() {
+    if (document.getElementById('log-filter-name')) document.getElementById('log-filter-name').value = '';
+    if (document.getElementById('log-filter-date')) document.getElementById('log-filter-date').value = '';
+    if (document.getElementById('log-filter-month')) document.getElementById('log-filter-month').value = '';
+    fetchVisitorLogs();
+  }
+
+  // Action: Delete logs older than 30 days
+  async function deleteOldLogs() {
+    if (!confirm("Are you sure you want to permanently delete all visitor logs older than a month?")) {
+      return;
+    }
+    
+    try {
+      const response = await api.delete('/visitors/delete-old/');
+      const result = await response.json();
+      if (result.success) {
+        showToast(result.message, 'success');
+        fetchVisitorLogs();
+        fetchStatusCounts();
+      } else {
+        showToast(result.message || 'Failed to delete old logs', 'danger');
+      }
+    } catch(err) {
+      console.error(err);
+      showToast('Connection error. Failed to delete old logs.', 'danger');
+    }
+  }
+
+  // Action: Export logs for a specific date
+  async function exportLogs() {
+    let exportDate = document.getElementById('log-filter-date') ? document.getElementById('log-filter-date').value : '';
+    if (!exportDate) {
+      exportDate = prompt("Please enter the specific date to export (YYYY-MM-DD):", new Date().toISOString().split('T')[0]);
+      if (!exportDate) return;
+    }
+    
+    try {
+      const response = await api.get(`/visitors/export/?date=${exportDate}`);
+      if (response.status === 200) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `visitor_logs_${exportDate}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        showToast('Export successful!', 'success');
+      } else {
+        const result = await response.json();
+        showToast(result.message || 'Export failed.', 'danger');
+      }
+    } catch (err) {
+      console.error('Export error:', err);
+      showToast('Failed to download export file.', 'danger');
     }
   }
 

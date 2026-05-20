@@ -191,3 +191,86 @@ class VisitorManagementTests(APITestCase):
         url_checkin = reverse('visitor-check-in', kwargs={'pk': visitor_a.pk})
         response_ci = self.client.post(url_checkin)
         self.assertEqual(response_ci.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_logs_filtering(self):
+        """Test filtering by name, date, and month."""
+        from django.utils import timezone
+        import datetime
+        
+        # Create a visitor with specific date
+        v1 = Visitor.objects.create(
+            name="Alice Smith", phone="1234567890", purpose="Meeting",
+            society=self.society_a, resident=self.resident_a, status="entered"
+        )
+        # We manually change the created_at using update
+        Visitor.objects.filter(pk=v1.pk).update(created_at=datetime.datetime(2025, 4, 15, tzinfo=datetime.timezone.utc))
+
+        self.client.force_authenticate(user=self.committee_a)
+        
+        # Filter by name
+        url = reverse('visitor-list-create')
+        response = self.client.get(url, {'name': 'Alice'})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data['data']), 1)
+        self.assertEqual(response.data['data'][0]['name'], "Alice Smith")
+
+        # Filter by date
+        response_date = self.client.get(url, {'date': '2025-04-15'})
+        self.assertEqual(response_date.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response_date.data['data']), 1)
+
+        # Filter by month
+        response_month = self.client.get(url, {'month': '2025-04'})
+        self.assertEqual(response_month.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response_month.data['data']), 1)
+
+    def test_delete_old_logs(self):
+        """Test deleting logs older than a month."""
+        from django.utils import timezone
+        import datetime
+        
+        # Create a visitor older than 30 days
+        v1 = Visitor.objects.create(
+            name="Old Guest", phone="1234567890", purpose="Meeting",
+            society=self.society_a, resident=self.resident_a, status="exited"
+        )
+        Visitor.objects.filter(pk=v1.pk).update(created_at=timezone.now() - datetime.timedelta(days=32))
+
+        # Create a new visitor (recent)
+        v2 = Visitor.objects.create(
+            name="Recent Guest", phone="1234567890", purpose="Meeting",
+            society=self.society_a, resident=self.resident_a, status="entered"
+        )
+
+        self.client.force_authenticate(user=self.committee_a)
+        url = reverse('visitor-delete-old')
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data['success'])
+
+        # Verify old visitor is deleted, recent one remains
+        self.assertFalse(Visitor.objects.filter(pk=v1.pk).exists())
+        self.assertTrue(Visitor.objects.filter(pk=v2.pk).exists())
+
+    def test_export_visitor_logs(self):
+        """Test exporting logs to CSV."""
+        from django.utils import timezone
+        import datetime
+        
+        # Create a visitor for a specific date
+        v1 = Visitor.objects.create(
+            name="Export Guest", phone="1234567890", purpose="Meeting",
+            society=self.society_a, resident=self.resident_a, status="entered"
+        )
+        target_date_str = timezone.now().date().isoformat()
+
+        self.client.force_authenticate(user=self.committee_a)
+        url = reverse('visitor-export')
+        response = self.client.get(url, {'date': target_date_str})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response['Content-Type'], 'text/csv')
+        self.assertIn(f'attachment; filename="visitor_logs_{target_date_str}.csv"', response['Content-Disposition'])
+        
+        content = response.content.decode('utf-8')
+        self.assertIn("Export Guest", content)
+        self.assertIn("Meeting", content)

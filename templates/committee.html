@@ -1281,6 +1281,37 @@
         </button>
       </div>
 
+      <div class="p-3 bg-light border rounded mb-3">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3 col-sm-6">
+            <label class="form-label small mb-1 fw-bold text-secondary">Search Name</label>
+            <input type="text" id="comm-log-filter-name" class="form-control form-control-sm" placeholder="Visitor Name">
+          </div>
+          <div class="col-md-2 col-sm-6">
+            <label class="form-label small mb-1 fw-bold text-secondary">Filter Date</label>
+            <input type="date" id="comm-log-filter-date" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-2 col-sm-6">
+            <label class="form-label small mb-1 fw-bold text-secondary">Filter Month</label>
+            <input type="month" id="comm-log-filter-month" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-5 col-sm-6 d-flex gap-1 justify-content-md-end flex-wrap mt-2 mt-md-0">
+            <button class="btn btn-sm btn-success text-white" onclick="loadVisitorLogs()">
+              <i class="fas fa-filter me-1"></i>Apply
+            </button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="resetCommLogsFilter()">
+              <i class="fas fa-eraser me-1"></i>Reset
+            </button>
+            <button class="btn btn-sm btn-danger" onclick="deleteCommOldLogs()">
+              <i class="fas fa-trash me-1"></i>Delete >30 Days
+            </button>
+            <button class="btn btn-sm btn-primary" onclick="exportCommLogs()">
+              <i class="fas fa-file-export me-1"></i>Export
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-body p-0">
           <div class="table-responsive">

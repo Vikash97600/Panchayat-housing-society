@@ -2416,8 +2416,17 @@ async function loadVisitorLogs() {
   if (!tbody) return;
   tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4"><div class="spinner"></div></td></tr>';
 
+  const nameVal = document.getElementById('comm-log-filter-name') ? document.getElementById('comm-log-filter-name').value.trim() : '';
+  const dateVal = document.getElementById('comm-log-filter-date') ? document.getElementById('comm-log-filter-date').value : '';
+  const monthVal = document.getElementById('comm-log-filter-month') ? document.getElementById('comm-log-filter-month').value : '';
+
+  let url = '/visitors/?';
+  if (nameVal) url += `name=${encodeURIComponent(nameVal)}&`;
+  if (dateVal) url += `date=${encodeURIComponent(dateVal)}&`;
+  if (monthVal) url += `month=${encodeURIComponent(monthVal)}&`;
+
   try {
-    const res = await api.get('/visitors/');
+    const res = await api.get(url);
     const result = await res.json();
     if (result.success && result.data) {
       const visitors = result.data;
@@ -2462,8 +2471,67 @@ async function loadVisitorLogs() {
   }
 }
 
+function resetCommLogsFilter() {
+  if (document.getElementById('comm-log-filter-name')) document.getElementById('comm-log-filter-name').value = '';
+  if (document.getElementById('comm-log-filter-date')) document.getElementById('comm-log-filter-date').value = '';
+  if (document.getElementById('comm-log-filter-month')) document.getElementById('comm-log-filter-month').value = '';
+  loadVisitorLogs();
+}
+
+async function deleteCommOldLogs() {
+  if (!confirm("Are you sure you want to permanently delete all visitor logs older than a month?")) {
+    return;
+  }
+  try {
+    const response = await api.delete('/visitors/delete-old/');
+    const result = await response.json();
+    if (result.success) {
+      showToast(result.message, 'success');
+      loadVisitorLogs();
+    } else {
+      showToast(result.message || 'Failed to delete old logs', 'danger');
+    }
+  } catch(err) {
+    console.error(err);
+    showToast('Connection error. Failed to delete old logs.', 'danger');
+  }
+}
+
+async function exportCommLogs() {
+  let exportDate = document.getElementById('comm-log-filter-date') ? document.getElementById('comm-log-filter-date').value : '';
+  if (!exportDate) {
+    exportDate = prompt("Please enter the specific date to export (YYYY-MM-DD):", new Date().toISOString().split('T')[0]);
+    if (!exportDate) return;
+  }
+  
+  try {
+    const response = await api.get(`/visitors/export/?date=${exportDate}`);
+    if (response.status === 200) {
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `visitor_logs_${exportDate}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      showToast('Export successful!', 'success');
+    } else {
+      const result = await response.json();
+      showToast(result.message || 'Export failed.', 'danger');
+    }
+  } catch (err) {
+    console.error('Export error:', err);
+    showToast('Failed to download export file.', 'danger');
+  }
+}
+
 // Make them globally available
 window.deleteGuard = deleteGuard;
 window.addGuard = addGuard;
 window.loadVisitorLogs = loadVisitorLogs;
 window.loadGuards = loadGuards;
+window.resetCommLogsFilter = resetCommLogsFilter;
+window.deleteCommOldLogs = deleteCommOldLogs;
+window.exportCommLogs = exportCommLogs;
