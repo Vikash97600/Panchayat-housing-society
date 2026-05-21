@@ -210,6 +210,82 @@
   #securityTabsContent {
     display: block !important;
   }
+
+  /* Photo Capture Styles */
+  .camera-container {
+    position: relative;
+    width: 100%;
+    max-width: 320px;
+    height: 240px;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 0 auto 15px auto;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    border: 3px solid #dee2e6;
+  }
+  .camera-container video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .camera-placeholder {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #6c757d;
+    background: #e9ecef;
+    font-size: 0.9rem;
+    z-index: 1;
+    transition: opacity 0.3s ease;
+  }
+  .camera-placeholder i {
+    font-size: 2.5rem;
+    color: #adb5bd;
+    margin-bottom: 8px;
+  }
+  .photo-preview-img {
+    width: 100%;
+    max-width: 320px;
+    height: 240px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 3px solid var(--security-primary);
+    box-shadow: 0 4px 10px rgba(25, 135, 84, 0.2);
+    margin: 0 auto 15px auto;
+    display: block;
+  }
+  .visitor-photo-thumbnail {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #dee2e6;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .visitor-photo-thumbnail:hover {
+    transform: scale(1.1);
+    border-color: var(--security-primary);
+  }
+  .visitor-photo-placeholder {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #e9ecef;
+    color: #6c757d;
+    border: 2px solid #dee2e6;
+    font-size: 0.85rem;
+  }
 </style>
 {% endblock %}
 
@@ -307,6 +383,49 @@
                     <option value="Other">Other</option>
                   </select>
                 </div>
+                
+                <!-- Visitor Photo Section -->
+                <div class="mb-4 border-top pt-3">
+                  <label class="form-label fw-bold text-success d-flex align-items-center gap-2">
+                    <i class="fas fa-camera"></i> Visitor Photo (Optional)
+                  </label>
+                  
+                  <div class="row align-items-center g-3">
+                    <div class="col-md-6 text-center">
+                      <!-- Live Camera Stream -->
+                      <div class="camera-container" id="camera-container">
+                        <div class="camera-placeholder" id="camera-placeholder">
+                          <i class="fas fa-video-slash"></i>
+                          <span>Camera is off</span>
+                        </div>
+                        <video id="video-stream" autoplay playsinline class="d-none"></video>
+                      </div>
+                      
+                      <!-- Captured Photo Preview -->
+                      <img id="visitor-photo-preview" class="photo-preview-img d-none" alt="Captured Photo Preview">
+                      <canvas id="photo-canvas" class="d-none" width="640" height="480"></canvas>
+                      <input type="hidden" id="visitor-photo-base64" name="photo">
+                    </div>
+                    
+                    <div class="col-md-6 text-center text-md-start">
+                      <div class="d-flex flex-column gap-2" style="max-width: 250px; margin: 0 auto;">
+                        <button type="button" class="btn btn-outline-success" id="btn-start-camera">
+                          <i class="fas fa-power-off me-2"></i>Start Camera
+                        </button>
+                        <button type="button" class="btn btn-success d-none" id="btn-capture-photo">
+                          <i class="fas fa-camera me-2"></i>Capture Photo
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary d-none" id="btn-retake-photo">
+                          <i class="fas fa-rotate me-2"></i>Retake Photo
+                        </button>
+                        <span class="text-muted small mt-1">
+                          Ensure visitor's face is clearly visible in the preview frame.
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <button type="submit" class="btn btn-security w-100 btn-lg shadow-sm" id="submit-visitor-btn">
                   <i class="fas fa-paper-plane me-2"></i>Send Approval Request to Resident
                 </button>
@@ -506,6 +625,133 @@
 {% block extra_js %}
 <script>
   let activeTab = 'entry';
+  let cameraStream = null;
+
+  // Camera Management Functions
+  async function startCamera() {
+    const video = document.getElementById('video-stream');
+    const placeholder = document.getElementById('camera-placeholder');
+    const startBtn = document.getElementById('btn-start-camera');
+    const captureBtn = document.getElementById('btn-capture-photo');
+    const retakeBtn = document.getElementById('btn-retake-photo');
+    const previewImg = document.getElementById('visitor-photo-preview');
+    
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+        audio: false
+      });
+      
+      video.srcObject = cameraStream;
+      video.classList.remove('d-none');
+      placeholder.classList.add('d-none');
+      
+      startBtn.classList.add('d-none');
+      captureBtn.classList.remove('d-none');
+      retakeBtn.classList.add('d-none');
+      previewImg.classList.add('d-none');
+      
+      document.getElementById('visitor-photo-base64').value = '';
+    } catch (err) {
+      console.error("Camera access error:", err);
+      showToast("Could not access camera. Please grant camera permissions in your browser.", "danger");
+    }
+  }
+
+  function stopCamera() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+    }
+    const video = document.getElementById('video-stream');
+    if (video) {
+      video.srcObject = null;
+    }
+  }
+
+  function capturePhoto() {
+    const video = document.getElementById('video-stream');
+    const canvas = document.getElementById('photo-canvas');
+    const context = canvas.getContext('2d');
+    const previewImg = document.getElementById('visitor-photo-preview');
+    const captureBtn = document.getElementById('btn-capture-photo');
+    const retakeBtn = document.getElementById('btn-retake-photo');
+    
+    if (!cameraStream) return;
+    
+    // Draw current video frame to canvas
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    // Convert canvas content to Base64 (JPEG, quality 0.85)
+    const base64Data = canvas.toDataURL('image/jpeg', 0.85);
+    
+    // Store in hidden input
+    document.getElementById('visitor-photo-base64').value = base64Data;
+    
+    // Show preview, hide video stream
+    previewImg.src = base64Data;
+    previewImg.classList.remove('d-none');
+    video.classList.add('d-none');
+    
+    // Stop camera
+    stopCamera();
+    
+    // Update buttons
+    captureBtn.classList.add('d-none');
+    retakeBtn.classList.remove('d-none');
+  }
+
+  function retakePhoto() {
+    document.getElementById('visitor-photo-preview').classList.add('d-none');
+    document.getElementById('visitor-photo-base64').value = '';
+    startCamera();
+  }
+
+  function resetPhotoForm() {
+    stopCamera();
+    document.getElementById('visitor-photo-base64').value = '';
+    const previewImg = document.getElementById('visitor-photo-preview');
+    const video = document.getElementById('video-stream');
+    const placeholder = document.getElementById('camera-placeholder');
+    
+    if (previewImg) previewImg.classList.add('d-none');
+    if (video) video.classList.add('d-none');
+    if (placeholder) placeholder.classList.remove('d-none');
+    
+    const startBtn = document.getElementById('btn-start-camera');
+    const captureBtn = document.getElementById('btn-capture-photo');
+    const retakeBtn = document.getElementById('btn-retake-photo');
+    
+    if (startBtn) startBtn.classList.remove('d-none');
+    if (captureBtn) captureBtn.classList.add('d-none');
+    if (retakeBtn) retakeBtn.classList.add('d-none');
+  }
+
+  // Global modal viewer for photos
+  window.showPhotoModal = function(photoUrl, name) {
+    let modalHtml = `
+      <div class="modal fade animate__animated animate__fadeIn" id="visitorPhotoModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content shadow-lg border-0" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header bg-success text-white border-0">
+              <h5 class="modal-title fw-bold"><i class="fas fa-camera me-2"></i>Photo of ${name}</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center bg-dark p-2">
+              <img src="${photoUrl}" class="img-fluid rounded" alt="Visitor Photo" style="max-height: 80vh; object-fit: contain; width: 100%;">
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    const existing = document.getElementById('visitorPhotoModal');
+    if (existing) {
+      existing.remove();
+    }
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    const myModal = new bootstrap.Modal(document.getElementById('visitorPhotoModal'));
+    myModal.show();
+  };
 
   document.addEventListener('DOMContentLoaded', function() {
     // Check authentication and role
@@ -522,6 +768,11 @@
     const user = JSON.parse(userStr);
     document.getElementById('guard-name-display').textContent = user.full_name || user.email;
 
+    // Camera action listeners
+    document.getElementById('btn-start-camera').addEventListener('click', startCamera);
+    document.getElementById('btn-capture-photo').addEventListener('click', capturePhoto);
+    document.getElementById('btn-retake-photo').addEventListener('click', retakePhoto);
+
     // Fetch initial status counts
     fetchStatusCounts();
     
@@ -537,12 +788,13 @@
 
     // Track active tab clicks
     document.getElementById('entry-tab').addEventListener('click', () => activeTab = 'entry');
-    document.getElementById('preapproved-tab').addEventListener('click', () => activeTab = 'preapproved');
-    document.getElementById('pending-tab').addEventListener('click', () => activeTab = 'pending');
-    document.getElementById('inside-tab').addEventListener('click', () => activeTab = 'inside');
-    document.getElementById('history-tab').addEventListener('click', () => activeTab = 'history');
+    document.getElementById('preapproved-tab').addEventListener('click', () => { activeTab = 'preapproved'; stopCamera(); });
+    document.getElementById('pending-tab').addEventListener('click', () => { activeTab = 'pending'; stopCamera(); });
+    document.getElementById('inside-tab').addEventListener('click', () => { activeTab = 'inside'; stopCamera(); });
+    document.getElementById('history-tab').addEventListener('click', () => { activeTab = 'history'; stopCamera(); });
     document.getElementById('profile-tab').addEventListener('click', () => {
       activeTab = 'profile';
+      stopCamera();
       loadGuardProfile();
     });
 
@@ -559,7 +811,8 @@
         phone: document.getElementById('visitor-phone').value.trim(),
         wing: document.getElementById('visitor-wing').value.trim(),
         flat_no: document.getElementById('visitor-flat').value.trim(),
-        purpose: document.getElementById('visitor-purpose').value
+        purpose: document.getElementById('visitor-purpose').value,
+        photo: document.getElementById('visitor-photo-base64').value || null
       };
 
       try {
@@ -569,6 +822,7 @@
         if (result.success) {
           showToast('Approval request sent to Resident successfully!', 'success');
           document.getElementById('new-visitor-form').reset();
+          resetPhotoForm();
           fetchStatusCounts();
           // Switch to pending tab automatically
           document.getElementById('pending-tab').click();
@@ -680,9 +934,14 @@
             actionBtnHtml = `<span class="text-muted small">Resident notified...</span>`;
           }
 
+          const photoHtml = visitor.photo ?
+            `<img src="${visitor.photo}" class="visitor-photo-thumbnail" onclick="showPhotoModal('${visitor.photo}', '${visitor.name.replace(/'/g, "\\'")}')">` :
+            `<div class="visitor-photo-placeholder"><i class="fas fa-user text-secondary"></i></div>`;
+
           html += `
-            <div class="visitor-item">
-              <div class="visitor-info">
+            <div class="visitor-item d-flex align-items-center gap-3">
+              ${photoHtml}
+              <div class="visitor-info flex-grow-1">
                 <h6>${visitor.name}</h6>
                 <p><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} &nbsp;|&nbsp; <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
                 <p class="text-muted text-small mt-1">Purpose: <strong>${visitor.purpose}</strong> &nbsp;|&nbsp; Host: ${visitor.resident_name}</p>
@@ -727,9 +986,14 @@
         let html = '';
         inside.forEach(visitor => {
           const entryTimeStr = new Date(visitor.entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const photoHtml = visitor.photo ?
+            `<img src="${visitor.photo}" class="visitor-photo-thumbnail" onclick="showPhotoModal('${visitor.photo}', '${visitor.name.replace(/'/g, "\\'")}')">` :
+            `<div class="visitor-photo-placeholder"><i class="fas fa-user text-secondary"></i></div>`;
+
           html += `
-            <div class="visitor-item">
-              <div class="visitor-info">
+            <div class="visitor-item d-flex align-items-center gap-3">
+              ${photoHtml}
+              <div class="visitor-info flex-grow-1">
                 <h6>${visitor.name}</h6>
                 <p><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} &nbsp;|&nbsp; <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
                 <p class="text-muted text-small mt-1">Entered at: <strong>${entryTimeStr}</strong> &nbsp;|&nbsp; Host: ${visitor.resident_name}</p>
@@ -797,10 +1061,14 @@
           }
 
           const dateStr = new Date(visitor.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+          const photoHtml = visitor.photo ?
+            `<img src="${visitor.photo}" class="visitor-photo-thumbnail" onclick="showPhotoModal('${visitor.photo}', '${visitor.name.replace(/'/g, "\\'")}')">` :
+            `<div class="visitor-photo-placeholder"><i class="fas fa-user text-secondary"></i></div>`;
 
           html += `
-            <div class="visitor-item">
-              <div class="visitor-info">
+            <div class="visitor-item d-flex align-items-center gap-3">
+              ${photoHtml}
+              <div class="visitor-info flex-grow-1">
                 <div class="d-flex align-items-center gap-2">
                   <h6 class="mb-0">${visitor.name}</h6>
                   <small class="text-muted">(${dateStr})</small>

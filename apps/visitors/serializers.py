@@ -19,7 +19,7 @@ class VisitorSerializer(serializers.ModelSerializer):
             'id', 'name', 'phone', 'wing', 'flat_no', 'purpose', 'status',
             'resident', 'resident_name', 'created_by', 'created_by_name',
             'society', 'society_name', 'entry_time', 'exit_time', 'passcode',
-            'is_pre_approved', 'created_at', 'updated_at'
+            'is_pre_approved', 'photo', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'status', 'entry_time', 'exit_time', 'passcode', 'created_at', 'updated_at']
 
@@ -33,10 +33,11 @@ class VisitorSerializer(serializers.ModelSerializer):
 class VisitorCreateSerializer(serializers.ModelSerializer):
     wing = serializers.CharField(required=False, allow_blank=True)
     flat_no = serializers.CharField(required=False, allow_blank=True)
+    photo = serializers.CharField(required=False, allow_blank=True, allow_null=True)
 
     class Meta:
         model = Visitor
-        fields = ['name', 'phone', 'wing', 'flat_no', 'purpose']
+        fields = ['name', 'phone', 'wing', 'flat_no', 'purpose', 'photo']
 
     def validate(self, data):
         request = self.context.get('request')
@@ -87,7 +88,8 @@ class VisitorCreateSerializer(serializers.ModelSerializer):
                 status='pending',
                 resident=resident_user,
                 created_by=user,
-                is_pre_approved=False
+                is_pre_approved=False,
+                photo=validated_data.get('photo')
             )
             return visitor
         

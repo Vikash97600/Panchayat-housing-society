@@ -1394,12 +1394,12 @@
                             <div class="card-body">
                                 <p>For unplanned visitors, delivery executives, or vendors:</p>
                                 <ol class="small">
-                                    <li>The Security Guard registers the visitor by entering their name, phone, wing, flat number, and purpose in the **New Entry** tab.</li>
+                                    <li>The Security Guard registers the visitor by entering their name, phone, wing, flat number, and purpose in the **New Entry** tab. The guard can also optionally click <strong>Take Photo of Visitor</strong> to capture an image using the webcam.</li>
                                     <li>The entry status is initially set to <code>Pending Approval</code>.</li>
                                     <li>The host resident instantly sees the request under **Pending Approvals** on their resident dashboard.</li>
                                     <li>The resident reviews details and clicks **Approve** or **Deny**.</li>
                                     <li>The guard receives the live decision on the Security dashboard under **Pending Approvals**.</li>
-                                    <li>If approved, the guard clicks **Check-In** to let them inside. If denied, the entry is canceled.</li>
+                                    <li>If approved, the guard clicks **Check-In** to let them inside. If denied, the entry is canceled. The captured photo (if any) will be visible in the logs for guards and committee members.</li>
                                 </ol>
                             </div>
                         </div>
@@ -1707,7 +1707,7 @@
                         <tr>
                             <td><code>/api/visitors/</code></td>
                             <td><span class="method-badge method-post">POST</span></td>
-                            <td>Create a visitor entry (Ad-hoc by Guard / Pre-approved by Resident)</td>
+                            <td>Create a visitor entry (Ad-hoc by Guard / Pre-approved by Resident). Accepts <code>name</code>, <code>phone</code>, <code>wing</code>, <code>flat_no</code>, <code>purpose</code>, and optional Base64 encoded <code>photo</code>.</td>
                         </tr>
                         <tr>
                             <td><code>/api/visitors/&lt;id&gt;/approve/</code></td>
@@ -1897,6 +1897,7 @@
                         <tr><td>exit_time</td><td>DATETIME</td><td>NULL</td><td>Check-out timestamp</td></tr>
                         <tr><td>passcode</td><td>VARCHAR(6)</td><td>NULL</td><td>6-digit pre-approval code</td></tr>
                         <tr><td>is_pre_approved</td><td>BOOLEAN</td><td>DEFAULT FALSE</td><td>Pre-approved flag</td></tr>
+                        <tr><td>photo</td><td>TEXT</td><td>NULL</td><td>Base64 encoded visitor photograph</td></tr>
                         <tr><td>created_at</td><td>DATETIME</td><td>NOT NULL</td><td>Log creation time</td></tr>
                         <tr><td>updated_at</td><td>DATETIME</td><td>NOT NULL</td><td>Last update time</td></tr>
                     </tbody>

@@ -2414,6 +2414,33 @@ async function deleteGuard(guardId) {
   }
 }
 
+// Global modal viewer for photos
+function showPhotoModal(photoUrl, name) {
+  let modalHtml = `
+    <div class="modal fade animate__animated animate__fadeIn" id="visitorPhotoModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0" style="border-radius: 16px; overflow: hidden;">
+          <div class="modal-header bg-success text-white border-0">
+            <h5 class="modal-title fw-bold"><i class="fas fa-camera me-2"></i>Photo of ${name}</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body text-center bg-dark p-2">
+            <img src="${photoUrl}" class="img-fluid rounded" alt="Visitor Photo" style="max-height: 80vh; object-fit: contain; width: 100%;">
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  const existing = document.getElementById('visitorPhotoModal');
+  if (existing) {
+    existing.remove();
+  }
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+  const myModal = new bootstrap.Modal(document.getElementById('visitorPhotoModal'));
+  myModal.show();
+}
+window.showPhotoModal = showPhotoModal;
+
 // Visitor Logs administration
 async function loadVisitorLogs() {
   const tbody = document.getElementById('visitors-tbody');
@@ -2451,9 +2478,18 @@ async function loadVisitorLogs() {
         const entryTime = v.entry_time ? new Date(v.entry_time).toLocaleString() : '-';
         const exitTime = v.exit_time ? new Date(v.exit_time).toLocaleString() : '-';
 
+        const photoHtml = v.photo ?
+          `<img src="${v.photo}" class="visitor-photo-thumbnail" onclick="showPhotoModal('${v.photo}', '${v.name.replace(/'/g, "\\'")}')" title="View Visitor Photo" style="width: 32px; height: 32px;">` :
+          `<div class="visitor-photo-placeholder" style="width: 32px; height: 32px; font-size: 0.7rem;"><i class="fas fa-user text-muted"></i></div>`;
+
         return `
           <tr>
-            <td><strong>${v.name}</strong></td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                ${photoHtml}
+                <strong>${v.name}</strong>
+              </div>
+            </td>
             <td>${v.phone}</td>
             <td>Flat ${v.wing}-${v.flat_no}</td>
             <td>${v.purpose}</td>

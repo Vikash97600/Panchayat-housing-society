@@ -311,3 +311,26 @@ class VisitorManagementTests(APITestCase):
         self.assertEqual(guard.email, "guard_edited@test.com")
         self.assertEqual(guard.phone, "9876543210")
         self.assertTrue(guard.check_password("newpassword123"))
+
+    def test_visitor_photo_upload_by_guard(self):
+        """Guard registers ad-hoc visitor with a photo."""
+        self.client.force_authenticate(user=self.guard_a)
+        url_create = reverse('visitor-list-create')
+        dummy_base64_photo = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA="
+        data = {
+            'name': 'Visitor With Photo',
+            'phone': '9998887776',
+            'purpose': 'Delivery',
+            'flat_no': '101',
+            'wing': 'A',
+            'photo': dummy_base64_photo
+        }
+        response = self.client.post(url_create, data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        visitor_id = response.data['data']['id']
+        
+        # Verify stored photo in DB
+        visitor = Visitor.objects.get(pk=visitor_id)
+        self.assertEqual(visitor.photo, dummy_base64_photo)
+        self.assertEqual(response.data['data']['photo'], dummy_base64_photo)
+

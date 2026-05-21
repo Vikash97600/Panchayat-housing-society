@@ -2776,3 +2776,30 @@ a:hover {
   background: var(--success);
   border-color: var(--success);
 }
+
+/* Visitor Photo Thumbnail & Placeholders */
+.visitor-photo-thumbnail {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #dee2e6;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.visitor-photo-thumbnail:hover {
+  transform: scale(1.1);
+  border-color: var(--brand-primary);
+}
+.visitor-photo-placeholder {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #e9ecef;
+  color: #6c757d;
+  border: 2px solid #dee2e6;
+  font-size: 0.85rem;
+}

@@ -1823,9 +1823,18 @@ async function loadResidentVisitors() {
           timeStr = new Date(v.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         }
 
+        const photoHtml = v.photo ?
+          `<img src="${v.photo}" class="visitor-photo-thumbnail" onclick="showPhotoModal('${v.photo}', '${v.name.replace(/'/g, "\\'")}')" title="View Visitor Photo" style="width: 32px; height: 32px;">` :
+          `<div class="visitor-photo-placeholder" style="width: 32px; height: 32px; font-size: 0.7rem;"><i class="fas fa-user text-muted"></i></div>`;
+
         return `
           <tr>
-            <td><strong>${v.name}</strong></td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                ${photoHtml}
+                <strong>${v.name}</strong>
+              </div>
+            </td>
             <td>${v.purpose}</td>
             <td><span class="badge bg-${badgeClass}">${statusText}</span></td>
             <td>${timeStr}</td>
@@ -1854,8 +1863,14 @@ async function checkPendingApprovalAlerts() {
         activeVisitorAlertId = pendingVisitor.id;
         const nameEl = document.getElementById('alert-guest-name');
         const purposeEl = document.getElementById('alert-guest-purpose');
+        const photoContainer = document.getElementById('alert-guest-photo-container');
         if (nameEl) nameEl.textContent = pendingVisitor.name;
         if (purposeEl) purposeEl.textContent = pendingVisitor.purpose;
+        if (photoContainer) {
+          photoContainer.innerHTML = pendingVisitor.photo ?
+            `<img src="${pendingVisitor.photo}" class="visitor-photo-thumbnail" onclick="showPhotoModal('${pendingVisitor.photo}', '${pendingVisitor.name.replace(/'/g, "\\'")}')" style="width: 48px; height: 48px;" title="Click to view full photo">` :
+            `<div class="visitor-photo-placeholder" style="width: 48px; height: 48px; font-size: 1.1rem;"><i class="fas fa-user text-muted"></i></div>`;
+        }
         if (alertCard) alertCard.classList.remove('d-none');
       } else {
         activeVisitorAlertId = null;
@@ -1888,7 +1903,33 @@ async function respondToVisitor(action) {
   }
 }
 
+function showPhotoModal(photoUrl, name) {
+  let modalHtml = `
+    <div class="modal fade animate__animated animate__fadeIn" id="visitorPhotoModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0" style="border-radius: 16px; overflow: hidden;">
+          <div class="modal-header bg-success text-white border-0">
+            <h5 class="modal-title fw-bold"><i class="fas fa-camera me-2"></i>Photo of ${name}</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body text-center bg-dark p-2">
+            <img src="${photoUrl}" class="img-fluid rounded" alt="Visitor Photo" style="max-height: 80vh; object-fit: contain; width: 100%;">
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  const existing = document.getElementById('visitorPhotoModal');
+  if (existing) {
+    existing.remove();
+  }
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+  const myModal = new bootstrap.Modal(document.getElementById('visitorPhotoModal'));
+  myModal.show();
+}
+
 // Make globally available
+window.showPhotoModal = showPhotoModal;
 window.loadResidentVisitors = loadResidentVisitors;
 window.respondToVisitor = respondToVisitor;
 window.checkPendingApprovalAlerts = checkPendingApprovalAlerts;
