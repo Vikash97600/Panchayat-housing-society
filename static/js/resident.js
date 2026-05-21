@@ -201,6 +201,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initialize all data modules
   initializeData();
 
+  // Complaint Camera Listeners
+  document.getElementById('btn-start-complaint-camera')?.addEventListener('click', startComplaintCamera);
+  document.getElementById('btn-capture-complaint-photo')?.addEventListener('click', captureComplaintPhoto);
+  document.getElementById('btn-retake-complaint-photo')?.addEventListener('click', retakeComplaintPhoto);
+  document.getElementById('complaint-form')?.addEventListener('reset', resetComplaintPhotoForm);
+
   document.getElementById('edit-profile-form')?.addEventListener('submit', saveProfile);
   
   log('INIT', 'Initialization complete');
@@ -241,6 +247,9 @@ function setupComplaintTabs() {
       e.preventDefault();
       const subtab = link.dataset.subtab;
       log('COMPLAINT', 'Switching to subtab:', subtab);
+      if (subtab !== 'text') {
+        stopComplaintCamera();
+      }
       
       // Update active state
       subtabLinks.forEach(l => l.classList.remove('active'));
@@ -299,6 +308,9 @@ function initializeData() {
 // ============================================
 function switchTab(tabId) {
   log('TAB', 'Switching to tab:', tabId);
+  if (tabId !== 'complaints') {
+    stopComplaintCamera();
+  }
   
   // Hide all tab contents
   const allTabs = document.querySelectorAll('.tab-content');
@@ -490,6 +502,134 @@ async function loadProfileData() {
 }
 
 // ============================================
+// Complaint Camera Capture
+// ============================================
+let complaintStream = null;
+
+async function startComplaintCamera() {
+  log('CAMERA', 'Starting camera...');
+  try {
+    complaintStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+    const video = document.getElementById('complaint-video-stream');
+    const placeholder = document.getElementById('complaint-camera-placeholder');
+    const startBtn = document.getElementById('btn-start-complaint-camera');
+    const captureBtn = document.getElementById('btn-capture-complaint-photo');
+    const retakeBtn = document.getElementById('btn-retake-complaint-photo');
+    
+    if (video) {
+      video.srcObject = complaintStream;
+      video.classList.remove('d-none');
+    }
+    if (placeholder) {
+      placeholder.classList.add('d-none');
+    }
+    if (startBtn) startBtn.classList.add('d-none');
+    if (captureBtn) captureBtn.classList.remove('d-none');
+    if (retakeBtn) retakeBtn.classList.add('d-none');
+  } catch (err) {
+    console.error('Camera access error:', err);
+    showToast('Failed to access camera. Please check permissions.', 'error');
+  }
+}
+
+function captureComplaintPhoto() {
+  log('CAMERA', 'Capturing photo...');
+  const video = document.getElementById('complaint-video-stream');
+  const canvas = document.getElementById('complaint-photo-canvas');
+  const preview = document.getElementById('complaint-photo-preview');
+  const captureBtn = document.getElementById('btn-capture-complaint-photo');
+  const retakeBtn = document.getElementById('btn-retake-complaint-photo');
+  const input = document.getElementById('complaint-photo-base64');
+  const container = document.getElementById('complaint-camera-container');
+  
+  if (video && canvas && preview) {
+    const context = canvas.getContext('2d');
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    const base64Data = canvas.toDataURL('image/jpeg', 0.85);
+    if (input) {
+      input.value = base64Data;
+    }
+    
+    preview.src = base64Data;
+    preview.classList.remove('d-none');
+    if (container) container.classList.add('d-none');
+    
+    if (captureBtn) captureBtn.classList.add('d-none');
+    if (retakeBtn) retakeBtn.classList.remove('d-none');
+    
+    stopComplaintCamera();
+  }
+}
+
+function retakeComplaintPhoto() {
+  log('CAMERA', 'Retaking photo...');
+  const preview = document.getElementById('complaint-photo-preview');
+  const container = document.getElementById('complaint-camera-container');
+  const captureBtn = document.getElementById('btn-capture-complaint-photo');
+  const retakeBtn = document.getElementById('btn-retake-complaint-photo');
+  const input = document.getElementById('complaint-photo-base64');
+  
+  if (preview) {
+    preview.src = '';
+    preview.classList.add('d-none');
+  }
+  if (container) {
+    container.classList.remove('d-none');
+  }
+  if (input) {
+    input.value = '';
+  }
+  if (retakeBtn) {
+    retakeBtn.classList.add('d-none');
+  }
+  
+  startComplaintCamera();
+}
+
+function stopComplaintCamera() {
+  log('CAMERA', 'Stopping camera...');
+  if (complaintStream) {
+    complaintStream.getTracks().forEach(track => track.stop());
+    complaintStream = null;
+  }
+  const video = document.getElementById('complaint-video-stream');
+  if (video) {
+    video.srcObject = null;
+    video.classList.add('d-none');
+  }
+  const placeholder = document.getElementById('complaint-camera-placeholder');
+  if (placeholder) {
+    placeholder.classList.remove('d-none');
+  }
+  const startBtn = document.getElementById('btn-start-complaint-camera');
+  const captureBtn = document.getElementById('btn-capture-complaint-photo');
+  const retakeBtn = document.getElementById('btn-retake-complaint-photo');
+  if (startBtn) startBtn.classList.remove('d-none');
+  if (captureBtn) captureBtn.classList.add('d-none');
+  if (retakeBtn) retakeBtn.classList.add('d-none');
+}
+
+function resetComplaintPhotoForm() {
+  stopComplaintCamera();
+  const preview = document.getElementById('complaint-photo-preview');
+  if (preview) {
+    preview.src = '';
+    preview.classList.add('d-none');
+  }
+  const container = document.getElementById('complaint-camera-container');
+  if (container) {
+    container.classList.remove('d-none');
+  }
+  const input = document.getElementById('complaint-photo-base64');
+  if (input) {
+    input.value = '';
+  }
+}
+
+// ============================================
 // Complaint Form Handling
 // ============================================
 document.getElementById('complaint-form')?.addEventListener('submit', async (e) => {
@@ -500,12 +640,14 @@ document.getElementById('complaint-form')?.addEventListener('submit', async (e) 
   const categoryInput = document.getElementById('complaint-category');
   const priorityInput = document.getElementById('complaint-priority');
   const descInput = document.getElementById('complaint-desc');
+  const photoInput = document.getElementById('complaint-photo-base64');
   
   const data = {
     title: titleInput?.value?.trim() || '',
     category: categoryInput?.value || 'other',
     priority: priorityInput?.value || 'medium',
-    description: descInput?.value?.trim() || ''
+    description: descInput?.value?.trim() || '',
+    proof_image: photoInput?.value || null
   };
   
   log('COMPLAINT', 'Form data:', data);
@@ -531,6 +673,7 @@ document.getElementById('complaint-form')?.addEventListener('submit', async (e) 
     if (result.success) {
       showToast('Complaint submitted successfully', 'success');
       e.target.reset();
+      resetComplaintPhotoForm();
       await Promise.all([loadMyComplaints(), loadDashboard()]);
       // Switch to list view
       const listLink = document.querySelector('[data-subtab="list"]');
@@ -799,6 +942,13 @@ async function loadMyComplaints(filter = 'all') {
           <span style="padding:3px 8px;border-radius:12px;font-size:12px;background:${c.priority==='urgent'?'#dc3545':c.priority==='medium'?'#ffc107':'#6c757d'};color:white;">${c.priority || 'medium'}</span>
         </div>
         ${c.description ? `<p style="color:#6c757d;font-size:14px;margin:8px 0;">${(c.description || '').substring(0,80)}${c.description.length > 80 ? '...' : ''}</p>` : ''}
+        ${c.proof_image ? `
+        <div style="margin: 8px 0;">
+          <span class="badge bg-primary text-white cursor-pointer" onclick="showComplaintPhotoModal('${c.proof_image}', '${c.title.replace(/'/g, "\\'")}')" style="font-size:11px; padding: 4px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
+            <i class="fas fa-image"></i> View Proof
+          </span>
+        </div>
+        ` : ''}
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#6c757d;">
           <span>${categoryLabels[c.category] || 'Other'}</span>
           <span>${formatDate(c.created_at)}</span>
@@ -1928,8 +2078,34 @@ function showPhotoModal(photoUrl, name) {
   myModal.show();
 }
 
+function showComplaintPhotoModal(photoUrl, title) {
+  let modalHtml = `
+    <div class="modal fade animate__animated animate__fadeIn" id="complaintPhotoModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0" style="border-radius: 16px; overflow: hidden;">
+          <div class="modal-header bg-primary text-white border-0">
+            <h5 class="modal-title fw-bold"><i class="fas fa-camera me-2"></i>Proof: ${title}</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body text-center bg-dark p-2">
+            <img src="${photoUrl}" class="img-fluid rounded" alt="Complaint Proof" style="max-height: 80vh; object-fit: contain; width: 100%;">
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  const existing = document.getElementById('complaintPhotoModal');
+  if (existing) {
+    existing.remove();
+  }
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+  const myModal = new bootstrap.Modal(document.getElementById('complaintPhotoModal'));
+  myModal.show();
+}
+
 // Make globally available
 window.showPhotoModal = showPhotoModal;
+window.showComplaintPhotoModal = showComplaintPhotoModal;
 window.loadResidentVisitors = loadResidentVisitors;
 window.respondToVisitor = respondToVisitor;
 window.checkPendingApprovalAlerts = checkPendingApprovalAlerts;

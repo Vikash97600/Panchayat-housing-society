@@ -330,6 +330,57 @@
     border-color: var(--brand-primary);
   }
 
+  /* Complaint Photo Capture Styles */
+  .camera-container {
+    position: relative;
+    width: 100%;
+    max-width: 320px;
+    height: 240px;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 0 auto 15px auto;
+    box-shadow: var(--shadow-sm);
+    border: 3px solid var(--border);
+  }
+  .camera-container video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .camera-placeholder {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    background: var(--bg-light);
+    font-size: 0.9rem;
+    z-index: 1;
+    transition: opacity 0.3s ease;
+  }
+  .camera-placeholder i {
+    font-size: 2.5rem;
+    color: var(--border);
+    margin-bottom: 8px;
+  }
+  .photo-preview-img {
+    width: 100%;
+    max-width: 320px;
+    height: 240px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 3px solid var(--brand-primary);
+    box-shadow: 0 4px 10px rgba(99, 102, 241, 0.15);
+    margin: 0 auto 15px auto;
+    display: block;
+  }
+
   /* Service cards */
   .service-grid {
     display: grid;
@@ -1142,6 +1193,46 @@
             <div class="form-group">
               <label class="form-label"><i class="fas fa-align-left me-2"></i>Description</label>
               <textarea class="form-control" id="complaint-desc" rows="4" placeholder="Please provide details about the issue..."></textarea>
+            </div>
+
+            <!-- Proof of Complaint Section -->
+            <div class="form-group border-top pt-4 mt-4">
+              <label class="form-label"><i class="fas fa-camera me-2"></i>Proof of Complaint (Optional)</label>
+              
+              <div class="row align-items-center g-3">
+                <div class="col-md-6 text-center">
+                  <!-- Live Camera Stream -->
+                  <div class="camera-container" id="complaint-camera-container">
+                    <div class="camera-placeholder" id="complaint-camera-placeholder">
+                      <i class="fas fa-video-slash"></i>
+                      <span>Camera is off</span>
+                    </div>
+                    <video id="complaint-video-stream" autoplay playsinline class="d-none"></video>
+                  </div>
+                  
+                  <!-- Captured Photo Preview -->
+                  <img id="complaint-photo-preview" class="photo-preview-img d-none" alt="Captured Photo Preview">
+                  <canvas id="complaint-photo-canvas" class="d-none" width="640" height="480"></canvas>
+                  <input type="hidden" id="complaint-photo-base64" name="proof_image">
+                </div>
+                
+                <div class="col-md-6 text-center text-md-start">
+                  <div class="d-flex flex-column gap-2" style="max-width: 250px; margin: 0 auto;">
+                    <button type="button" class="btn btn-outline-primary" id="btn-start-complaint-camera">
+                      <i class="fas fa-power-off me-2"></i>Start Camera
+                    </button>
+                    <button type="button" class="btn btn-primary d-none" id="btn-capture-complaint-photo">
+                      <i class="fas fa-camera me-2"></i>Capture Photo
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary d-none" id="btn-retake-complaint-photo">
+                      <i class="fas fa-rotate me-2"></i>Retake Photo
+                    </button>
+                    <span class="text-muted small mt-1">
+                      Capture a photo showing the issue clearly (optional).
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
             
             <div class="d-flex gap-3">

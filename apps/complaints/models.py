@@ -33,6 +33,7 @@ class Complaint(models.Model):
     description = models.TextField(blank=True, null=True)
     audio_file_path = models.CharField(max_length=500, blank=True, null=True)
     ai_transcript = models.TextField(blank=True, null=True)
+    proof_image = models.TextField(blank=True, null=True)
     language = models.CharField(max_length=20, default='en')
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='other')
     priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='medium')

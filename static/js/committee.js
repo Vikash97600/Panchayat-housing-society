@@ -416,10 +416,17 @@ async function loadComplaintDetails(complaintId) {
           
           ${c.audio_file_path ? `
           <h6 class="fw-bold mt-3">Voice Complaint</h6>
-          <audio controls class="w-100">
+          <audio controls class="w-100 mb-3">
             <source src="${c.audio_file_path}" type="audio/mpeg">
             Your browser does not support audio.
           </audio>
+          ` : ''}
+
+          ${c.proof_image ? `
+          <h6 class="fw-bold mt-3">Proof of Complaint</h6>
+          <div class="mb-3">
+            <img src="${c.proof_image}" class="img-fluid rounded border cursor-pointer" style="max-height: 200px; object-fit: contain; display: block;" onclick="showComplaintPhotoModal('${c.proof_image}', '${(c.title || 'Complaint Photo').replace(/'/g, "\\'")}')" title="Click to view full size">
+          </div>
           ` : ''}
           
           <h6 class="fw-bold mt-3">Notes</h6>
@@ -2440,6 +2447,32 @@ function showPhotoModal(photoUrl, name) {
   myModal.show();
 }
 window.showPhotoModal = showPhotoModal;
+
+function showComplaintPhotoModal(photoUrl, title) {
+  let modalHtml = `
+    <div class="modal fade animate__animated animate__fadeIn" id="complaintPhotoModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0" style="border-radius: 16px; overflow: hidden;">
+          <div class="modal-header bg-primary text-white border-0">
+            <h5 class="modal-title fw-bold"><i class="fas fa-camera me-2"></i>Proof: ${title}</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body text-center bg-dark p-2">
+            <img src="${photoUrl}" class="img-fluid rounded" alt="Complaint Proof" style="max-height: 80vh; object-fit: contain; width: 100%;">
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  const existing = document.getElementById('complaintPhotoModal');
+  if (existing) {
+    existing.remove();
+  }
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+  const myModal = new bootstrap.Modal(document.getElementById('complaintPhotoModal'));
+  myModal.show();
+}
+window.showComplaintPhotoModal = showComplaintPhotoModal;
 
 // Visitor Logs administration
 async function loadVisitorLogs() {

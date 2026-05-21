@@ -23,7 +23,7 @@ class ComplaintListSerializer(serializers.ModelSerializer):
         model = Complaint
         fields = ['id', 'title', 'description', 'category', 'priority', 'status', 'submitted_by', 
                   'submitted_by_name', 'assigned_to', 'assigned_to_name', 'created_at', 'updated_at',
-                  'flat_no', 'wing', 'can_edit', 'can_delete']
+                  'flat_no', 'wing', 'can_edit', 'can_delete', 'proof_image']
 
     def get_assigned_to_name(self, obj):
         if obj.assigned_to:
@@ -66,7 +66,7 @@ class ComplaintListSerializer(serializers.ModelSerializer):
 class ComplaintCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Complaint
-        fields = ['title', 'description', 'category', 'priority', 'audio_file_path', 'ai_transcript', 'language']
+        fields = ['title', 'description', 'category', 'priority', 'audio_file_path', 'ai_transcript', 'language', 'proof_image']
 
     def create(self, validated_data):
         validated_data['society'] = self.context['request'].user.society
@@ -88,7 +88,7 @@ class ComplaintDetailSerializer(serializers.ModelSerializer):
         fields = ['id', 'society', 'submitted_by', 'submitted_by_name', 'title', 'description',
                   'audio_file_path', 'ai_transcript', 'language', 'category', 'priority', 
                   'status', 'assigned_to', 'assigned_to_name', 'created_at', 'updated_at', 
-                  'resolved_at', 'notes', 'flat_no', 'wing', 'can_edit', 'can_delete']
+                  'resolved_at', 'notes', 'flat_no', 'wing', 'can_edit', 'can_delete', 'proof_image']
         read_only_fields = ['created_at', 'updated_at', 'resolved_at']
 
     def get_assigned_to_name(self, obj):
@@ -132,7 +132,7 @@ class ComplaintDetailSerializer(serializers.ModelSerializer):
 class ComplaintUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Complaint
-        fields = ['title', 'description', 'category', 'priority', 'status', 'assigned_to']
+        fields = ['title', 'description', 'category', 'priority', 'status', 'assigned_to', 'proof_image']
 
     def update(self, instance, validated_data):
         old_status = instance.status
