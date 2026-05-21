@@ -117,6 +117,7 @@ urlpatterns = [
     path('api/notices/', include('apps.notices.urls')),
     path('api/ai/', include('apps.ai_engine.urls')),
     path('api/chat/', include('apps.chat.urls')),
+    path('api/alerts/', include('apps.alerts.urls')),
 ]
 
 if settings.DEBUG:

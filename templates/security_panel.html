@@ -286,10 +286,65 @@
     border: 2px solid #dee2e6;
     font-size: 0.85rem;
   }
+
+  /* Emergency Alert Styles */
+  .alert-card-fire {
+    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    animation: flash-red-card 1.2s infinite alternate;
+  }
+  .alert-card-medical {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    animation: flash-orange-card 1.5s infinite alternate;
+  }
+  .alert-card-theft {
+    background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%) !important;
+    color: #000000 !important;
+    border: none !important;
+    animation: flash-yellow-card 1.8s infinite alternate;
+  }
+  @keyframes flash-red-card {
+    0% { box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+    100% { box-shadow: 0 0 24px rgba(239, 68, 68, 1); }
+  }
+  @keyframes flash-orange-card {
+    0% { box-shadow: 0 0 8px rgba(249, 115, 22, 0.6); }
+    100% { box-shadow: 0 0 20px rgba(249, 115, 22, 1); }
+  }
+  @keyframes flash-yellow-card {
+    0% { box-shadow: 0 0 8px rgba(234, 179, 8, 0.4); }
+    100% { box-shadow: 0 0 16px rgba(234, 179, 8, 0.8); }
+  }
+  @keyframes flash-red-banner {
+    0% { background-color: #dc3545; }
+    100% { background-color: #721c24; }
+  }
+  .emergency-glow {
+    box-shadow: inset 0 0 40px rgba(220, 53, 69, 0.6);
+    border: 5px solid #dc3545;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 10000;
+    animation: pulse-glow 1s infinite alternate;
+  }
+  @keyframes pulse-glow {
+    0% { opacity: 0.3; }
+    100% { opacity: 1; }
+  }
 </style>
 {% endblock %}
 
 {% block content %}
+<!-- Viewport Emergency Glow Border -->
+<div id="emergency-viewport-glow" class="emergency-glow d-none"></div>
+
 <div class="container-fluid px-0">
   <!-- Security Header -->
   <div class="security-header d-flex justify-content-between align-items-center">
@@ -308,7 +363,25 @@
     </div>
   </div>
 
+  <!-- Active Emergency Mode Banner -->
+  <div id="security-emergency-banner" class="bg-danger text-white text-center py-3 fw-bold d-none" style="font-size: 1.25rem; z-index: 1050; animation: flash-red-banner 1s infinite alternate;">
+    <i class="fas fa-exclamation-triangle me-2"></i>Emergency Active — Entry Restricted
+  </div>
+
   <div class="container pb-5">
+    <!-- Guard Emergency Response Center -->
+    <div class="card border-danger mb-4 d-none" id="guard-emergency-panel">
+      <div class="card-header bg-danger text-white d-flex align-items-center justify-content-between">
+        <h5 class="mb-0"><i class="fas fa-bullhorn me-2"></i>Emergency Response Center</h5>
+        <span class="badge bg-white text-danger pulse-badge">ACTIVE</span>
+      </div>
+      <div class="card-body">
+        <div id="guard-active-alerts-list" class="d-flex flex-column gap-3">
+          <!-- Active alerts will be rendered here dynamically -->
+        </div>
+      </div>
+    </div>
+
     <!-- Dashboard Tabs -->
     <ul class="nav nav-tabs nav-tabs-security" id="securityTabs" role="tablist">
       <li class="nav-item" role="presentation">
@@ -626,6 +699,12 @@
 <script>
   let activeTab = 'entry';
   let cameraStream = null;
+  let emergencySocket = null;
+  let activeEmergencies = [];
+  let currentSirenType = null;
+  let currentSirenInterval = null;
+  let currentSirenAudioCtx = null;
+  let currentSirenOsc = null;
 
   // Camera Management Functions
   async function startCamera() {
@@ -775,6 +854,7 @@
 
     // Fetch initial status counts
     fetchStatusCounts();
+    connectEmergencyWebSocket();
     
     // Set up real-time status polling (every 5 seconds)
     setInterval(function() {
@@ -955,6 +1035,7 @@
         });
 
         listEl.innerHTML = html;
+        updateVisitorControlsState();
       }
     } catch (err) {
       console.error('Error fetching pending approvals:', err);
@@ -1164,6 +1245,7 @@
         };
 
         detailsDiv.classList.remove('d-none');
+        updateVisitorControlsState();
         showToast('Guest pass verified!', 'success');
       } else {
         showToast(result.message || 'Invalid passcode or expired guest pass.', 'danger');
@@ -1265,5 +1347,333 @@
       window.location.href = '/login/';
     }, 500);
   }
+
+  // ==========================================
+  // EMERGENCY ALERT SYSTEM ACTIONS & LISTENERS
+  // ==========================================
+
+  function connectEmergencyWebSocket() {
+    const token = localStorage.getItem('panchayat_token');
+    if (!token) return;
+
+    const loc = window.location;
+    const wsStart = loc.protocol === 'https:' ? 'wss://' : 'ws://';
+    const wsUrl = `${wsStart}${loc.host}/ws/alerts/?token=${token}`;
+
+    console.log('[EMERGENCY-WS] Connecting to:', wsUrl);
+    emergencySocket = new WebSocket(wsUrl);
+
+    emergencySocket.onmessage = function(e) {
+      try {
+        const data = JSON.parse(e.data);
+        console.log('[EMERGENCY-WS] Received event:', data);
+
+        if (data.type === 'initial_alerts') {
+          activeEmergencies = data.alerts;
+          sortActiveEmergencies();
+          renderActiveEmergencies();
+          updateVisitorControlsState();
+          updateSirenState();
+        } else if (data.action === 'triggered') {
+          handleNewEmergencyAlert(data.alert);
+        } else if (data.action === 'cancelled' || data.action === 'resolved') {
+          // Remove from active list
+          activeEmergencies = activeEmergencies.filter(a => a.id !== data.alert.id);
+          sortActiveEmergencies();
+          renderActiveEmergencies();
+          updateVisitorControlsState();
+          updateSirenState();
+          showEmergencyToast(data.alert, data.action);
+        }
+      } catch(err) {
+        console.error('[EMERGENCY-WS] Message parsing error:', err);
+      }
+    };
+
+    emergencySocket.onclose = function(e) {
+      console.log('[EMERGENCY-WS] Connection closed. Reconnecting in 5s...', e);
+      setTimeout(connectEmergencyWebSocket, 5000);
+    };
+
+    emergencySocket.onerror = function(err) {
+      console.error('[EMERGENCY-WS] WebSocket error:', err);
+    };
+  }
+
+  function handleNewEmergencyAlert(alert) {
+    if (!activeEmergencies.some(a => a.id === alert.id)) {
+      activeEmergencies.push(alert);
+    }
+    sortActiveEmergencies();
+    renderActiveEmergencies();
+    updateVisitorControlsState();
+    updateSirenState();
+    showEmergencyToast(alert, 'triggered');
+  }
+
+  function showEmergencyToast(alert, action) {
+    let message = "";
+    let style = "info";
+    if (action === 'triggered') {
+      message = `🚨 ACTIVE EMERGENCY: ${alert.alert_type_display.toUpperCase()} at ${alert.location} triggered by ${alert.user_name}!`;
+      style = "danger";
+    } else {
+      message = `Emergency alert at ${alert.location} has been marked ${action}.`;
+      style = "success";
+    }
+    showToast(message, style);
+  }
+
+  function sortActiveEmergencies() {
+    activeEmergencies.sort((a, b) => {
+      if (a.priority !== b.priority) {
+        return a.priority - b.priority;
+      }
+      return new Date(b.created_at) - new Date(a.created_at);
+    });
+  }
+
+  function renderActiveEmergencies() {
+    const listEl = document.getElementById('guard-active-alerts-list');
+    if (!listEl) return;
+
+    if (activeEmergencies.length === 0) {
+      listEl.innerHTML = `
+        <div class="text-center py-4 text-muted">
+          <i class="fas fa-shield-alt fs-3 mb-2 text-secondary"></i>
+          <p class="mb-0">No active emergencies in the society.</p>
+        </div>
+      `;
+      return;
+    }
+
+    let html = '';
+    activeEmergencies.forEach(a => {
+      let cardClass = '';
+      let icon = '';
+      if (a.alert_type === 'fire') {
+        cardClass = 'alert-card-fire';
+        icon = '🔥';
+      } else if (a.alert_type === 'medical') {
+        cardClass = 'alert-card-medical';
+        icon = '🚑';
+      } else if (a.alert_type === 'theft') {
+        cardClass = 'alert-card-theft';
+        icon = '🚨';
+      }
+
+      const createdTime = new Date(a.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      html += `
+        <div class="card ${cardClass} p-3 mb-2 shadow-sm rounded-3">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <h5 class="fw-bold mb-1">${icon} ${a.alert_type_display.toUpperCase()} EMERGENCY</h5>
+              <p class="mb-1 fw-semibold"><i class="fas fa-map-marker-alt me-1"></i> Location: ${a.location}</p>
+              <p class="mb-0 small opacity-90">Triggered by: ${a.user_name} (${a.user_role}) at ${createdTime}</p>
+            </div>
+            <div>
+              <button class="btn btn-light text-danger fw-bold btn-sm shadow-sm" onclick="resolveEmergencyAlert(${a.id})">
+                <i class="fas fa-check-circle me-1"></i>Resolve Alert
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+
+    listEl.innerHTML = html;
+  }
+
+  async function resolveEmergencyAlert(alertId) {
+    if (!confirm("Are you sure this emergency alert has been addressed and you want to resolve it?")) {
+      return;
+    }
+
+    try {
+      const response = await api.post(`/alerts/${alertId}/resolve/`, {});
+      const result = await response.json();
+      if (result.success) {
+        showToast('Emergency alert resolved.', 'success');
+        activeEmergencies = activeEmergencies.filter(a => a.id !== alertId);
+        sortActiveEmergencies();
+        renderActiveEmergencies();
+        updateVisitorControlsState();
+        updateSirenState();
+      } else {
+        showToast(result.message || 'Failed to resolve emergency.', 'danger');
+      }
+    } catch (err) {
+      console.error('Resolve emergency error:', err);
+      showToast('Network error resolving emergency.', 'danger');
+    }
+  }
+
+  function updateVisitorControlsState() {
+    const hasEmergency = activeEmergencies.length > 0;
+    
+    // 1. Submit Visitor Button
+    const submitBtn = document.getElementById('submit-visitor-btn');
+    if (submitBtn) {
+      submitBtn.disabled = hasEmergency;
+      if (hasEmergency) {
+        submitBtn.title = "Emergency Active — Entry Restricted";
+      } else {
+        submitBtn.title = "";
+      }
+    }
+    
+    // 2. Passcard check-in button (if visible)
+    const passcardCheckinBtn = document.getElementById('passcard-checkin-btn');
+    if (passcardCheckinBtn) {
+      passcardCheckinBtn.disabled = hasEmergency;
+      if (hasEmergency) {
+        passcardCheckinBtn.title = "Emergency Active — Entry Restricted";
+      } else {
+        passcardCheckinBtn.title = "";
+      }
+    }
+
+    // 3. Verify Passcode button/input in Passcode verify tab
+    const verifyPasscodeBtn = document.querySelector('button[onclick="verifyPasscode()"]');
+    if (verifyPasscodeBtn) {
+      verifyPasscodeBtn.disabled = hasEmergency;
+    }
+    const passcodeInput = document.getElementById('passcode-input');
+    if (passcodeInput) {
+      passcodeInput.disabled = hasEmergency;
+    }
+
+    // 4. "Let In" buttons (btn-check-in) in lists
+    document.querySelectorAll('.btn-check-in').forEach(btn => {
+      btn.disabled = hasEmergency;
+      if (hasEmergency) {
+        btn.classList.add('disabled');
+        btn.setAttribute('disabled', 'true');
+        btn.title = "Emergency Active — Entry Restricted";
+      } else {
+        btn.classList.remove('disabled');
+        btn.removeAttribute('disabled');
+        btn.title = "";
+      }
+    });
+
+    // Toggle emergency banner & viewport glow
+    const emergencyBanner = document.getElementById('security-emergency-banner');
+    const viewportGlow = document.getElementById('emergency-viewport-glow');
+    const emergencyPanel = document.getElementById('guard-emergency-panel');
+
+    if (hasEmergency) {
+      if (emergencyBanner) emergencyBanner.classList.remove('d-none');
+      if (viewportGlow) viewportGlow.classList.remove('d-none');
+      if (emergencyPanel) emergencyPanel.classList.remove('d-none');
+    } else {
+      if (emergencyBanner) emergencyBanner.classList.add('d-none');
+      if (viewportGlow) viewportGlow.classList.add('d-none');
+      if (emergencyPanel) emergencyPanel.classList.add('d-none');
+    }
+  }
+
+  function startSiren(type) {
+    if (currentSirenInterval) {
+      clearInterval(currentSirenInterval);
+      currentSirenInterval = null;
+    }
+    if (currentSirenOsc) {
+      try { currentSirenOsc.stop(); } catch(e){}
+      currentSirenOsc = null;
+    }
+    if (!currentSirenAudioCtx) {
+      currentSirenAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    
+    const osc = currentSirenAudioCtx.createOscillator();
+    const gain = currentSirenAudioCtx.createGain();
+    
+    osc.connect(gain);
+    gain.connect(currentSirenAudioCtx.destination);
+    
+    gain.gain.setValueAtTime(0.2, currentSirenAudioCtx.currentTime);
+    
+    let frequency = 440;
+    let direction = 1;
+    
+    if (type === 'fire') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(600, currentSirenAudioCtx.currentTime);
+      currentSirenInterval = setInterval(() => {
+        if (direction === 1) {
+          frequency += 50;
+          if (frequency >= 1000) direction = -1;
+        } else {
+          frequency -= 50;
+          if (frequency <= 600) direction = 1;
+        }
+        if (currentSirenAudioCtx && currentSirenAudioCtx.state !== 'suspended') {
+          osc.frequency.setValueAtTime(frequency, currentSirenAudioCtx.currentTime);
+        }
+      }, 30);
+    } else if (type === 'medical') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(440, currentSirenAudioCtx.currentTime);
+      let isHigh = false;
+      currentSirenInterval = setInterval(() => {
+        isHigh = !isHigh;
+        const targetFreq = isHigh ? 660 : 440;
+        if (currentSirenAudioCtx && currentSirenAudioCtx.state !== 'suspended') {
+          osc.frequency.setValueAtTime(targetFreq, currentSirenAudioCtx.currentTime);
+        }
+      }, 500);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(300, currentSirenAudioCtx.currentTime);
+      currentSirenInterval = setInterval(() => {
+        if (direction === 1) {
+          frequency += 20;
+          if (frequency >= 800) direction = -1;
+        } else {
+          frequency -= 20;
+          if (frequency <= 300) direction = 1;
+        }
+        if (currentSirenAudioCtx && currentSirenAudioCtx.state !== 'suspended') {
+          osc.frequency.setValueAtTime(frequency, currentSirenAudioCtx.currentTime);
+        }
+      }, 40);
+    }
+    
+    osc.start();
+    currentSirenOsc = osc;
+    currentSirenType = type;
+  }
+
+  function stopSiren() {
+    if (currentSirenInterval) {
+      clearInterval(currentSirenInterval);
+      currentSirenInterval = null;
+    }
+    if (currentSirenOsc) {
+      try { currentSirenOsc.stop(); } catch(e){}
+      currentSirenOsc = null;
+    }
+    currentSirenType = null;
+  }
+
+  function updateSirenState() {
+    if (activeEmergencies.length > 0) {
+      const highestPriorityAlert = activeEmergencies[0];
+      if (currentSirenType !== highestPriorityAlert.alert_type) {
+        startSiren(highestPriorityAlert.alert_type);
+      }
+    } else {
+      stopSiren();
+    }
+  }
+
+  // Attempt to resume audio context on click
+  document.addEventListener('click', () => {
+    if (currentSirenAudioCtx && currentSirenAudioCtx.state === 'suspended') {
+      currentSirenAudioCtx.resume();
+    }
+  });
 </script>
 {% endblock %}

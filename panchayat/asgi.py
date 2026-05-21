@@ -12,7 +12,10 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'panchayat.settings')
 
 django_asgi_app = get_asgi_application()
 
-from apps.chat.routing import websocket_urlpatterns
+from apps.chat.routing import websocket_urlpatterns as chat_websocket_urlpatterns
+from apps.alerts.routing import websocket_urlpatterns as alerts_websocket_urlpatterns
+
+combined_websocket_urlpatterns = chat_websocket_urlpatterns + alerts_websocket_urlpatterns
 
 
 class JWTAuthMiddleware:
@@ -27,17 +30,15 @@ class JWTAuthMiddleware:
             
             if token:
                 from rest_framework_simplejwt.authentication import JWTAuthentication
-                from rest_framework.exceptions import AuthenticationFailed
+                from django.contrib.auth.models import AnonymousUser
                 
                 try:
                     auth = JWTAuthentication()
                     validated_token = auth.get_validated_token(token)
-                    user = auth.get_user(validated_token)
+                    user = await database_sync_to_async(auth.get_user)(validated_token)
                     scope['user'] = user
                 except Exception:
-                    scope['user'] = None
-            else:
-                scope['user'] = None
+                    scope['user'] = AnonymousUser()
         
         return await self.app(scope, receive, send)
 
@@ -45,9 +46,9 @@ class JWTAuthMiddleware:
 application = ProtocolTypeRouter({
     'http': django_asgi_app,
     'websocket': AllowedHostsOriginValidator(
-        JWTAuthMiddleware(
-            AuthMiddlewareStack(
-                URLRouter(websocket_urlpatterns)
+        AuthMiddlewareStack(
+            JWTAuthMiddleware(
+                URLRouter(combined_websocket_urlpatterns)
             )
         ),
     ),

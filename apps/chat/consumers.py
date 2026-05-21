@@ -33,13 +33,15 @@ class ChatConsumer(AsyncWebsocketConsumer):
         self.room_group_name = f'chat_{self.room_id}'
         self.user = self.scope['user']
 
-        logger.info(f'[CHAT] User {self.user.id} ({self.user.email}) connecting to room {self.room_id}')
-
         # Validate authentication
-        if not self.user.is_authenticated:
+        if not self.user or not self.user.is_authenticated:
             logger.warning(f'[CHAT] Unauthenticated user attempted to connect')
             await self.close(code=4001, reason='Unauthorized')
             return
+
+        user_id = getattr(self.user, 'id', None)
+        user_email = getattr(self.user, 'email', None)
+        logger.info(f'[CHAT] User {user_id} ({user_email}) connecting to room {self.room_id}')
 
         # Validate room access
         has_access = await self.validate_room_access()

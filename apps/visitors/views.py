@@ -98,6 +98,18 @@ class VisitorListCreateView(generics.ListCreateAPIView):
         })
 
     def create(self, request, *args, **kwargs):
+        # Check for active emergency in the same society
+        from apps.alerts.models import EmergencyAlert
+        active_emergency = EmergencyAlert.objects.filter(
+            society=request.user.society,
+            status='active'
+        ).exists()
+        if active_emergency:
+            return Response({
+                'success': False,
+                'message': 'Emergency Active — Entry Restricted'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         visitor = serializer.save()
@@ -192,6 +204,18 @@ class VisitorCheckInView(generics.GenericAPIView):
     permission_classes = [IsGuard]
 
     def post(self, request, pk):
+        # Check for active emergency in the same society
+        from apps.alerts.models import EmergencyAlert
+        active_emergency = EmergencyAlert.objects.filter(
+            society=request.user.society,
+            status='active'
+        ).exists()
+        if active_emergency:
+            return Response({
+                'success': False,
+                'message': 'Emergency Active — Entry Restricted'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
         try:
             visitor = Visitor.objects.get(id=pk, society=request.user.society)
         except Visitor.DoesNotExist:
@@ -250,6 +274,18 @@ class VisitorVerifyPasscodeView(generics.GenericAPIView):
     permission_classes = [IsGuard]
 
     def post(self, request):
+        # Check for active emergency in the same society
+        from apps.alerts.models import EmergencyAlert
+        active_emergency = EmergencyAlert.objects.filter(
+            society=request.user.society,
+            status='active'
+        ).exists()
+        if active_emergency:
+            return Response({
+                'success': False,
+                'message': 'Emergency Active — Entry Restricted'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
         passcode = request.data.get('passcode')
         if not passcode:
             return Response({

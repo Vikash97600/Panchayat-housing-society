@@ -137,58 +137,6 @@
   <script src="/static/js/bylaw-chat.js"></script>
   
   <script>
-    // Auth utilities
-    const auth = {
-      login: async (email, password) => {
-        const res = await api.post('/auth/login/', { email, password });
-        const data = await res.json();
-        if (data.success) {
-          localStorage.setItem('panchayat_token', data.data.access);
-          localStorage.setItem('panchayat_user', JSON.stringify(data.data.user));
-          localStorage.setItem('panchayat_role', data.data.user.role);
-        }
-        return data;
-      },
-      
-      logout: () => {
-        localStorage.removeItem('panchayat_token');
-        localStorage.removeItem('panchayat_user');
-        localStorage.removeItem('panchayat_role');
-        window.location.href = '/login/';
-      },
-      
-      getUser: () => {
-        try {
-          return JSON.parse(localStorage.getItem('panchayat_user') || 'null');
-        } catch {
-          return null;
-        }
-      },
-      
-      getRole: () => localStorage.getItem('panchayat_role'),
-      
-      isAuthenticated: () => !!localStorage.getItem('panchayat_token')
-    };
-
-    // Auth guard
-    function requireAuth() {
-      if (!auth.isAuthenticated()) {
-        window.location.href = '/login/';
-        return false;
-      }
-      return true;
-    }
-
-    // Role-based redirect
-    function handleRoleRedirect(role) {
-      localStorage.setItem('panchayat_role', role);
-      const routes = {
-        admin: '/admin-panel/',
-        committee: '/committee/',
-        resident: '/resident/'
-      };
-      window.location.href = routes[role] || '/login/';
-    }
     
     // Global functions (mobile drawer)
     function toggleSidebarDrawer(force) {

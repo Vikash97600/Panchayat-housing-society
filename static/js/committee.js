@@ -143,6 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadMaintenance();
   loadDues();
   loadBookings();
+  connectEmergencyWebSocket();
 
   document.getElementById('edit-profile-form')?.addEventListener('submit', saveProfile);
 });
@@ -1698,6 +1699,8 @@ async function loadProfile() {
     const wingEl = document.getElementById('profile-wing');
     const userAvatar = document.getElementById('profile-avatar');
     const roleBadge = document.getElementById('profile-role-badge');
+    const societyEl = document.getElementById('profile-society');
+    const residentsCountEl = document.getElementById('profile-residents-count');
     
     console.log('[COMMITTEE-PROFILE] DOM Elements found:', {
       nameEl: !!nameEl,
@@ -1707,7 +1710,9 @@ async function loadProfile() {
       flatEl: !!flatEl,
       wingEl: !!wingEl,
       userAvatar: !!userAvatar,
-      roleBadge: !!roleBadge
+      roleBadge: !!roleBadge,
+      societyEl: !!societyEl,
+      residentsCountEl: !!residentsCountEl
     });
     
     // Format full name
@@ -1728,6 +1733,26 @@ async function loadProfile() {
     if (wingEl) wingEl.textContent = user.wing || 'N/A';
     if (userAvatar) userAvatar.textContent = avatarInitial;
     if (roleBadge) roleBadge.textContent = roleDisplay;
+    if (societyEl) societyEl.textContent = user.society_name || 'N/A';
+
+    if (residentsCountEl) {
+      try {
+        const resRes = await api.get('/auth/resident/list/');
+        if (resRes.ok) {
+          const resResult = await resRes.json();
+          if (resResult.success && resResult.data) {
+            residentsCountEl.textContent = resResult.data.length;
+          } else {
+            residentsCountEl.textContent = '0';
+          }
+        } else {
+          residentsCountEl.textContent = '0';
+        }
+      } catch (err) {
+        console.error('Error fetching residents count for profile:', err);
+        residentsCountEl.textContent = '0';
+      }
+    }
     
     console.log('[COMMITTEE-PROFILE] Profile loaded successfully');
   } catch (e) {
@@ -1740,6 +1765,7 @@ async function loadProfile() {
       const emailEl = document.getElementById('profile-email');
       const phoneEl = document.getElementById('profile-phone');
       const userAvatar = document.getElementById('profile-avatar');
+      const societyEl = document.getElementById('profile-society');
       
       const nameValue = user.full_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || user.email || 'User';
       const avatarInitial = (user.full_name || user.first_name || user.last_name || user.username || user.email || 'U')[0].toUpperCase();
@@ -1748,6 +1774,7 @@ async function loadProfile() {
       if (emailEl) emailEl.textContent = user.email || 'N/A';
       if (phoneEl) phoneEl.textContent = user.phone || 'N/A';
       if (userAvatar) userAvatar.textContent = avatarInitial;
+      if (societyEl) societyEl.textContent = user.society_name || 'N/A';
     }
   }
 }
@@ -2683,3 +2710,341 @@ window.loadGuards = loadGuards;
 window.resetCommLogsFilter = resetCommLogsFilter;
 window.deleteCommOldLogs = deleteCommOldLogs;
 window.exportCommLogs = exportCommLogs;
+
+// ==========================================
+// EMERGENCY ALERT SYSTEM ACTIONS & LISTENERS
+// ==========================================
+
+let emergencySocket = null;
+let activeEmergencies = [];
+let currentSirenType = null;
+let currentSirenInterval = null;
+let currentSirenAudioCtx = null;
+let currentSirenOsc = null;
+
+function connectEmergencyWebSocket() {
+  const token = localStorage.getItem('panchayat_token');
+  if (!token) return;
+
+  const loc = window.location;
+  const wsStart = loc.protocol === 'https:' ? 'wss://' : 'ws://';
+  const wsUrl = `${wsStart}${loc.host}/ws/alerts/?token=${token}`;
+
+  console.log('[COMMITTEE-WS] Connecting to:', wsUrl);
+  emergencySocket = new WebSocket(wsUrl);
+
+  emergencySocket.onmessage = function(e) {
+    try {
+      const data = JSON.parse(e.data);
+      console.log('[COMMITTEE-WS] Received event:', data);
+
+      if (data.type === 'initial_alerts') {
+        activeEmergencies = data.alerts;
+        sortActiveEmergencies();
+        renderActiveEmergencies();
+        updateFireModalState();
+        updateSirenState();
+        updateEmergencyPanelVisibility();
+      } else if (data.action === 'triggered') {
+        handleNewEmergencyAlert(data.alert);
+      } else if (data.action === 'cancelled' || data.action === 'resolved') {
+        activeEmergencies = activeEmergencies.filter(a => a.id !== data.alert.id);
+        sortActiveEmergencies();
+        renderActiveEmergencies();
+        updateFireModalState();
+        updateSirenState();
+        updateEmergencyPanelVisibility();
+        showEmergencyToast(data.alert, data.action);
+      }
+    } catch(err) {
+      console.error('[COMMITTEE-WS] Message parsing error:', err);
+    }
+  };
+
+  emergencySocket.onclose = function(e) {
+    console.log('[COMMITTEE-WS] Connection closed. Reconnecting in 5s...', e);
+    setTimeout(connectEmergencyWebSocket, 5000);
+  };
+
+  emergencySocket.onerror = function(err) {
+    console.error('[COMMITTEE-WS] WebSocket error:', err);
+  };
+}
+
+function handleNewEmergencyAlert(alert) {
+  if (!activeEmergencies.some(a => a.id === alert.id)) {
+    activeEmergencies.push(alert);
+  }
+  sortActiveEmergencies();
+  renderActiveEmergencies();
+  updateFireModalState();
+  updateSirenState();
+  updateEmergencyPanelVisibility();
+  showEmergencyToast(alert, 'triggered');
+}
+
+function showEmergencyToast(alert, action) {
+  let message = "";
+  let style = "info";
+  if (action === 'triggered') {
+    message = `🚨 ACTIVE EMERGENCY: ${alert.alert_type_display.toUpperCase()} at ${alert.location} triggered by ${alert.user_name}!`;
+    style = "danger";
+  } else {
+    message = `Emergency alert at ${alert.location} has been marked ${action}.`;
+    style = "success";
+  }
+  showToast(message, style);
+}
+
+function sortActiveEmergencies() {
+  activeEmergencies.sort((a, b) => {
+    if (a.priority !== b.priority) {
+      return a.priority - b.priority;
+    }
+    return new Date(b.created_at) - new Date(a.created_at);
+  });
+}
+
+function renderActiveEmergencies() {
+  const listEl = document.getElementById('committee-active-alerts-list');
+  if (!listEl) return;
+
+  if (activeEmergencies.length === 0) {
+    listEl.innerHTML = `
+      <div class="text-center py-4 text-muted">
+        <i class="fas fa-shield-alt fs-3 mb-2 text-secondary"></i>
+        <p class="mb-0">No active emergencies in the society.</p>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+  activeEmergencies.forEach(a => {
+    let cardClass = '';
+    let icon = '';
+    if (a.alert_type === 'fire') {
+      cardClass = 'alert-card-fire';
+      icon = '🔥';
+    } else if (a.alert_type === 'medical') {
+      cardClass = 'alert-card-medical';
+      icon = '🚑';
+    } else if (a.alert_type === 'theft') {
+      cardClass = 'alert-card-theft';
+      icon = '🚨';
+    }
+
+    const createdTime = new Date(a.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    html += `
+      <div class="card ${cardClass} p-3 mb-2 shadow-sm rounded-3">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h5 class="fw-bold mb-1">${icon} ${a.alert_type_display.toUpperCase()} EMERGENCY</h5>
+            <p class="mb-1 fw-semibold"><i class="fas fa-map-marker-alt me-1"></i> Location: ${a.location}</p>
+            <p class="mb-0 small opacity-90">Triggered by: ${a.user_name} (${a.user_role}) at ${createdTime}</p>
+          </div>
+          <div>
+            <button class="btn btn-light text-danger fw-bold btn-sm shadow-sm" onclick="resolveEmergencyAlert(${a.id})">
+              <i class="fas fa-check-circle me-1"></i>Resolve Alert
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+
+  listEl.innerHTML = html;
+}
+
+async function resolveEmergencyAlert(alertId) {
+  if (!confirm("Are you sure this emergency alert has been addressed and you want to resolve it?")) {
+    return;
+  }
+
+  try {
+    const response = await api.post(`/alerts/${alertId}/resolve/`, {});
+    const result = await response.json();
+    if (result.success) {
+      showToast('Emergency alert resolved.', 'success');
+      activeEmergencies = activeEmergencies.filter(a => a.id !== alertId);
+      sortActiveEmergencies();
+      renderActiveEmergencies();
+      updateFireModalState();
+      updateSirenState();
+      updateEmergencyPanelVisibility();
+    } else {
+      showToast(result.message || 'Failed to resolve emergency.', 'danger');
+    }
+  } catch (err) {
+    console.error('Resolve emergency error:', err);
+    showToast('Network error resolving emergency.', 'danger');
+  }
+}
+
+function updateFireModalState() {
+  const activeFireAlert = activeEmergencies.find(a => a.alert_type === 'fire');
+  const fireModalEl = document.getElementById('fireAlertModal');
+  if (!fireModalEl) return;
+  
+  const modalInstance = bootstrap.Modal.getInstance(fireModalEl) || new bootstrap.Modal(fireModalEl);
+  
+  if (activeFireAlert) {
+    document.getElementById('fire-modal-location').textContent = activeFireAlert.location;
+    document.getElementById('fire-modal-user').textContent = `${activeFireAlert.user_name} (${activeFireAlert.user_role})`;
+    
+    const resolveBtn = document.getElementById('btn-resolve-fire-modal');
+    if (resolveBtn) {
+      resolveBtn.onclick = function() {
+        resolveFireFromModal(activeFireAlert.id);
+      };
+    }
+    
+    if (!fireModalEl.classList.contains('show')) {
+      modalInstance.show();
+    }
+  } else {
+    if (fireModalEl.classList.contains('show')) {
+      modalInstance.hide();
+    }
+  }
+}
+
+async function resolveFireFromModal(alertId) {
+  try {
+    const response = await api.post(`/alerts/${alertId}/resolve/`, {});
+    const result = await response.json();
+    if (result.success) {
+      showToast('Fire emergency resolved.', 'success');
+      activeEmergencies = activeEmergencies.filter(a => a.id !== alertId);
+      sortActiveEmergencies();
+      renderActiveEmergencies();
+      updateFireModalState();
+      updateSirenState();
+      updateEmergencyPanelVisibility();
+    } else {
+      showToast(result.message || 'Failed to resolve fire emergency.', 'danger');
+    }
+  } catch (err) {
+    console.error('Resolve fire error:', err);
+    showToast('Network error resolving fire emergency.', 'danger');
+  }
+}
+
+function updateEmergencyPanelVisibility() {
+  const panel = document.getElementById('committee-emergency-panel');
+  const glow = document.getElementById('emergency-viewport-glow');
+  if (activeEmergencies.length > 0) {
+    if (panel) panel.classList.remove('d-none');
+    if (glow) glow.classList.remove('d-none');
+  } else {
+    if (panel) panel.classList.add('d-none');
+    if (glow) glow.classList.add('d-none');
+  }
+}
+
+function startSiren(type) {
+  if (currentSirenInterval) {
+    clearInterval(currentSirenInterval);
+    currentSirenInterval = null;
+  }
+  if (currentSirenOsc) {
+    try { currentSirenOsc.stop(); } catch(e){}
+    currentSirenOsc = null;
+  }
+  if (!currentSirenAudioCtx) {
+    currentSirenAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  
+  const osc = currentSirenAudioCtx.createOscillator();
+  const gain = currentSirenAudioCtx.createGain();
+  
+  osc.connect(gain);
+  gain.connect(currentSirenAudioCtx.destination);
+  
+  gain.gain.setValueAtTime(0.2, currentSirenAudioCtx.currentTime);
+  
+  let frequency = 440;
+  let direction = 1;
+  
+  if (type === 'fire') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(600, currentSirenAudioCtx.currentTime);
+    currentSirenInterval = setInterval(() => {
+      if (direction === 1) {
+        frequency += 50;
+        if (frequency >= 1000) direction = -1;
+      } else {
+        frequency -= 50;
+        if (frequency <= 600) direction = 1;
+      }
+      if (currentSirenAudioCtx && currentSirenAudioCtx.state !== 'suspended') {
+        osc.frequency.setValueAtTime(frequency, currentSirenAudioCtx.currentTime);
+      }
+    }, 30);
+  } else if (type === 'medical') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(440, currentSirenAudioCtx.currentTime);
+    let isHigh = false;
+    currentSirenInterval = setInterval(() => {
+      isHigh = !isHigh;
+      const targetFreq = isHigh ? 660 : 440;
+      if (currentSirenAudioCtx && currentSirenAudioCtx.state !== 'suspended') {
+        osc.frequency.setValueAtTime(targetFreq, currentSirenAudioCtx.currentTime);
+      }
+    }, 500);
+  } else {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(300, currentSirenAudioCtx.currentTime);
+    currentSirenInterval = setInterval(() => {
+      if (direction === 1) {
+        frequency += 20;
+        if (frequency >= 800) direction = -1;
+      } else {
+        frequency -= 20;
+        if (frequency <= 300) direction = 1;
+      }
+      if (currentSirenAudioCtx && currentSirenAudioCtx.state !== 'suspended') {
+        osc.frequency.setValueAtTime(frequency, currentSirenAudioCtx.currentTime);
+      }
+    }, 40);
+  }
+  
+  osc.start();
+  currentSirenOsc = osc;
+  currentSirenType = type;
+}
+
+function stopSiren() {
+  if (currentSirenInterval) {
+    clearInterval(currentSirenInterval);
+    currentSirenInterval = null;
+  }
+  if (currentSirenOsc) {
+    try { currentSirenOsc.stop(); } catch(e){}
+    currentSirenOsc = null;
+  }
+  currentSirenType = null;
+}
+
+function updateSirenState() {
+  if (activeEmergencies.length > 0) {
+    const highestPriorityAlert = activeEmergencies[0];
+    if (currentSirenType !== highestPriorityAlert.alert_type) {
+      startSiren(highestPriorityAlert.alert_type);
+    }
+  } else {
+    stopSiren();
+  }
+}
+
+// Resume audio context on click
+document.addEventListener('click', () => {
+  if (currentSirenAudioCtx && currentSirenAudioCtx.state === 'suspended') {
+    currentSirenAudioCtx.resume();
+  }
+});
+
+// Export functions to window
+window.resolveEmergencyAlert = resolveEmergencyAlert;
+window.resolveFireFromModal = resolveFireFromModal;

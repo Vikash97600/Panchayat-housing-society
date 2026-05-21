@@ -4,6 +4,13 @@
 
 {% block extra_css %}
 <style>
+  .hover-pulse {
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .hover-pulse:hover {
+    transform: scale(1.05);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
+  }
   .sidebar-resident {
     background: linear-gradient(180deg, #065f46 0%, #064e3b 100%);
   }
@@ -955,6 +962,11 @@
               <i class="fas fa-shield-halved"></i> Visitors
             </a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link text-danger fw-bold" href="#" data-tab="emergency">
+              <i class="fas fa-exclamation-triangle text-danger"></i> Emergency Trigger
+            </a>
+          </li>
         </ul>
       </div>
       
@@ -1712,6 +1724,95 @@
                <p class="text-muted small" id="profile-next-booking">No upcoming bookings</p>
              </div>
            </div>
+         </div>
+       </div>
+     </div>
+
+     <!-- Emergency Tab -->
+     <div id="tab-emergency" class="tab-content d-none">
+       <div class="page-header">
+         <h2><i class="fas fa-exclamation-triangle text-danger me-2"></i>Emergency Alert Center</h2>
+       </div>
+
+       <div class="row">
+         <div class="col-lg-8 mx-auto">
+           <div class="card border-danger shadow-lg mb-4">
+             <div class="card-header bg-danger text-white d-flex align-items-center justify-content-between">
+               <h5 class="mb-0 fw-bold"><i class="fas fa-radiation-alt me-2"></i>ONE-TAP EMERGENCY TRIGGER</h5>
+               <span class="badge bg-white text-danger fw-bold">Instant Broadcast</span>
+             </div>
+             <div class="card-body text-center p-4">
+               <p class="lead text-muted mb-4">Click one of the buttons below to trigger an immediate emergency alert. This will notify security, committee members, and all residents instantly.</p>
+               
+               <!-- Emergency Selection Buttons -->
+               <div class="row g-3 mb-4" id="emergency-trigger-buttons">
+                 <div class="col-md-4">
+                   <button class="btn btn-danger w-100 p-4 rounded-4 shadow-sm hover-pulse" onclick="triggerEmergency('fire')">
+                     <div class="fs-1 mb-2">🔥</div>
+                     <h4 class="fw-bold mb-0">FIRE</h4>
+                     <small class="opacity-75">Highest Priority</small>
+                   </button>
+                 </div>
+                 <div class="col-md-4">
+                   <button class="btn btn-warning w-100 p-4 rounded-4 shadow-sm text-dark hover-pulse" onclick="triggerEmergency('medical')">
+                     <div class="fs-1 mb-2">🚑</div>
+                     <h4 class="fw-bold mb-0">MEDICAL</h4>
+                     <small class="text-dark opacity-75">Medium Priority</small>
+                   </button>
+                 </div>
+                 <div class="col-md-4">
+                   <button class="btn btn-warning w-100 p-4 rounded-4 shadow-sm hover-pulse text-dark border-warning bg-warning" onclick="triggerEmergency('theft')">
+                     <div class="fs-1 mb-2">🚨</div>
+                     <h4 class="fw-bold mb-0">THEFT</h4>
+                     <small class="text-dark opacity-75">Lowest Priority</small>
+                   </button>
+                 </div>
+               </div>
+
+               <!-- Active Alert Section -->
+               <div id="active-alert-status" class="alert alert-danger d-none p-4 border-3" role="alert">
+                 <h3 class="alert-heading fw-bold mb-2">🚨 <span id="active-alert-type">FIRE</span> EMERGENCY ACTIVE</h3>
+                 <p class="mb-3 lead">All guards, committee members, and residents have been alerted. Your location (<strong id="active-alert-location">Flat B101</strong>) was automatically broadcasted.</p>
+                 <hr>
+                 
+                 <!-- Cancel Timer and button -->
+                 <div id="cancel-timer-container" class="mb-0">
+                   <p class="mb-2 text-dark font-semibold">False alarm? You can cancel within the next <span id="cancel-seconds" class="fw-bold text-danger fs-5">10</span> seconds:</p>
+                   <div class="progress mb-3" style="height: 10px;">
+                     <div id="cancel-progress" class="progress-bar progress-bar-striped progress-bar-animated bg-danger" role="progressbar" style="width: 100%"></div>
+                   </div>
+                   <button id="btn-cancel-emergency" class="btn btn-dark btn-lg px-5 fw-bold" onclick="cancelEmergency()">
+                     <i class="fas fa-times-circle me-2 text-danger"></i>Cancel Alert (False Alarm)
+                   </button>
+                 </div>
+                 
+                 <div id="cancel-expired-message" class="d-none">
+                   <p class="mb-0 small text-muted"><i class="fas fa-lock me-1"></i>Cancellation window expired. Please contact Security or the Committee to resolve this alert.</p>
+                 </div>
+               </div>
+
+               <div id="alert-cooldown-message" class="alert alert-warning d-none animate__animated animate__shakeX" role="alert">
+                 <i class="fas fa-hourglass-half me-2"></i>You triggered an alert recently. Cooldown is active.
+               </div>
+
+             </div>
+           </div>
+
+           <!-- Trigger Logs / Active List -->
+           <div class="card shadow-sm">
+             <div class="card-header bg-light">
+               <h5 class="mb-0"><i class="fas fa-history me-2"></i>Active / Recent Emergencies</h5>
+             </div>
+             <div class="card-body p-0">
+               <div class="list-group list-group-flush" id="resident-emergency-logs">
+                 <div class="text-center py-4 text-muted">
+                   <i class="fas fa-shield-alt fs-3 mb-2 text-secondary"></i>
+                   <p class="mb-0">No active emergencies in your society.</p>
+                 </div>
+               </div>
+             </div>
+           </div>
+
          </div>
        </div>
      </div>

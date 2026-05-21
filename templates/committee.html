@@ -510,10 +510,117 @@
   .theme-dot.gov { background: linear-gradient(135deg, #ff9933, #138808); }
   .theme-dot.neon { background: linear-gradient(135deg, #ff00ff, #00ffff); }
   .theme-dot.earth { background: linear-gradient(135deg, #b45309, #92400e); }
+
+  /* Emergency Alert Styles */
+  .alert-card-fire {
+    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    animation: flash-red-card 1.2s infinite alternate;
+  }
+  .alert-card-medical {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    animation: flash-orange-card 1.5s infinite alternate;
+  }
+  .alert-card-theft {
+    background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%) !important;
+    color: #000000 !important;
+    border: none !important;
+    animation: flash-yellow-card 1.8s infinite alternate;
+  }
+  @keyframes flash-red-card {
+    0% { box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+    100% { box-shadow: 0 0 24px rgba(239, 68, 68, 1); }
+  }
+  @keyframes flash-orange-card {
+    0% { box-shadow: 0 0 8px rgba(249, 115, 22, 0.6); }
+    100% { box-shadow: 0 0 20px rgba(249, 115, 22, 1); }
+  }
+  @keyframes flash-yellow-card {
+    0% { box-shadow: 0 0 8px rgba(234, 179, 8, 0.4); }
+    100% { box-shadow: 0 0 16px rgba(234, 179, 8, 0.8); }
+  }
+  .emergency-glow {
+    box-shadow: inset 0 0 40px rgba(220, 53, 69, 0.6);
+    border: 5px solid #dc3545;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 10000;
+    animation: pulse-glow 1s infinite alternate;
+  }
+  @keyframes pulse-glow {
+    0% { opacity: 0.3; }
+    100% { opacity: 1; }
+  }
+
+  /* Fullscreen Fire Emergency Modal Styling Override */
+  #fireAlertModal {
+    padding: 0 !important;
+  }
+  #fireAlertModal .modal-dialog {
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100vw !important;
+    height: 100vh !important;
+  }
+  #fireAlertModal .modal-content {
+    max-width: 100% !important;
+    max-height: 100vh !important;
+    height: 100vh !important;
+    width: 100vw !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    margin: 0 !important;
+    border: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    padding: 3rem !important;
+    overflow-y: auto !important;
+  }
+  @keyframes flash-red-banner {
+    0% { background-color: #dc3545; }
+    100% { background-color: #721c24; }
+  }
 </style>
 {% endblock %}
 
 {% block content %}
+<!-- Viewport Emergency Glow Border -->
+<div id="emergency-viewport-glow" class="emergency-glow d-none"></div>
+
+<!-- Fullscreen Fire Emergency Modal Override -->
+<div class="modal fade" id="fireAlertModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true" style="z-index: 99999;">
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content bg-danger text-white text-center d-flex flex-column justify-content-center align-items-center p-5" style="animation: flash-red-banner 1s infinite alternate;">
+      <div class="mb-4">
+        <i class="fas fa-fire-alt fa-10x animate__animated animate__pulse animate__infinite"></i>
+      </div>
+      <h1 class="display-1 fw-bold mb-3">🔥 FIRE EMERGENCY 🔥</h1>
+      <h3 class="mb-4">An active fire emergency alert has been triggered in the society!</h3>
+      <div class="card bg-white text-dark p-4 mb-4 shadow-lg" style="max-width: 600px; border-radius: 16px; width: 100%;">
+        <div class="card-body">
+          <h4 class="card-title fw-bold text-danger mb-3"><i class="fas fa-map-marker-alt me-2"></i>Location: <span id="fire-modal-location">Unknown</span></h4>
+          <p class="card-text fs-5">Triggered by: <strong id="fire-modal-user">Resident</strong></p>
+          <p class="card-text text-muted">Please evacuate safely and coordinate with emergency response services immediately.</p>
+        </div>
+      </div>
+      <div>
+        <button type="button" class="btn btn-light btn-lg text-danger fw-bold px-5 py-3 shadow-lg rounded-pill" id="btn-resolve-fire-modal" onclick="resolveFireFromModal()">
+          <i class="fas fa-check-circle me-2"></i>RESOLVE EMERGENCY & SILENCE ALARM
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="page-wrapper">
   <!-- Sidebar -->
   <aside class="sidebar sidebar-committee" role="navigation" aria-label="Committee navigation">
@@ -664,6 +771,19 @@
          <span class="text-muted" id="dashboard-date"></span>
        </div>
        
+       <!-- Emergency Response Center -->
+       <div id="committee-emergency-panel" class="card border-danger mb-4 d-none">
+         <div class="card-header bg-danger text-white d-flex align-items-center justify-content-between">
+           <h5 class="mb-0"><i class="fas fa-bullhorn me-2"></i>Emergency Response Center</h5>
+           <span class="badge bg-white text-danger">ACTIVE</span>
+         </div>
+         <div class="card-body">
+           <div id="committee-active-alerts-list" class="d-flex flex-column gap-3">
+             <!-- Active alerts will be rendered here dynamically -->
+           </div>
+         </div>
+       </div>
+
        <!-- AI Summary -->
        <div class="ai-card mb-4">
          <div class="ai-header">

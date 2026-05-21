@@ -201,6 +201,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initialize all data modules
   initializeData();
 
+  // Initialize Emergency Alert System
+  connectEmergencyWebSocket();
+
   // Complaint Camera Listeners
   document.getElementById('btn-start-complaint-camera')?.addEventListener('click', startComplaintCamera);
   document.getElementById('btn-capture-complaint-photo')?.addEventListener('click', captureComplaintPhoto);
@@ -2110,4 +2113,273 @@ window.loadResidentVisitors = loadResidentVisitors;
 window.respondToVisitor = respondToVisitor;
 window.checkPendingApprovalAlerts = checkPendingApprovalAlerts;
 
-log('MAIN', 'Resident.js loaded successfully');
+// ============================================
+// Emergency Alert System Integration
+// ============================================
+let emergencySocket = null;
+let activeAlertTimer = null;
+let currentEmergencyAlertId = null;
+
+function connectEmergencyWebSocket() {
+  const token = localStorage.getItem('panchayat_token');
+  if (!token) return;
+
+  const loc = window.location;
+  const wsStart = loc.protocol === 'https:' ? 'wss://' : 'ws://';
+  const wsUrl = `${wsStart}${loc.host}/ws/alerts/?token=${token}`;
+
+  log('EMERGENCY-WS', 'Connecting to:', wsUrl);
+  emergencySocket = new WebSocket(wsUrl);
+
+  emergencySocket.onmessage = function(e) {
+    try {
+      const data = JSON.parse(e.data);
+      log('EMERGENCY-WS', 'Received event:', data);
+
+      if (data.type === 'initial_alerts') {
+        renderEmergencyLogs(data.alerts);
+        // Check if there is an active alert by the current user
+        const currentUser = auth.getUser();
+        if (currentUser) {
+          const activeByMe = data.alerts.find(a => a.status === 'active' && String(a.user) === String(currentUser.id));
+          if (activeByMe) {
+            showActiveAlertState(activeByMe);
+          }
+        }
+      } else if (data.action === 'triggered') {
+        fetchActiveEmergencies();
+        showEmergencyNotification(data.alert);
+      } else if (data.action === 'cancelled' || data.action === 'resolved') {
+        fetchActiveEmergencies();
+        if (data.alert.id === currentEmergencyAlertId) {
+          resetEmergencyUI();
+        }
+        showEmergencyToast(data.alert, data.action);
+      }
+    } catch(err) {
+      console.error('[EMERGENCY-WS] Message parsing error:', err);
+    }
+  };
+
+  emergencySocket.onclose = function(e) {
+    log('EMERGENCY-WS', 'Connection closed. Reconnecting in 5s...', e);
+    setTimeout(connectEmergencyWebSocket, 5000);
+  };
+
+  emergencySocket.onerror = function(err) {
+    console.error('[EMERGENCY-WS] WebSocket error:', err);
+  };
+}
+
+async function fetchActiveEmergencies() {
+  try {
+    const res = await api.get('/alerts/');
+    const result = await res.json();
+    if (result.success) {
+      renderEmergencyLogs(result.data);
+    }
+  } catch (err) {
+    console.error('[EMERGENCY] Error fetching alerts:', err);
+  }
+}
+
+function renderEmergencyLogs(alerts) {
+  const logContainer = document.getElementById('resident-emergency-logs');
+  if (!logContainer) return;
+
+  if (alerts.length === 0) {
+    logContainer.innerHTML = `
+      <div class="text-center py-4 text-muted">
+        <i class="fas fa-shield-alt fs-3 mb-2 text-secondary"></i>
+        <p class="mb-0">No active emergencies in your society.</p>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+  alerts.forEach(a => {
+    let alertClass = 'list-group-item-light';
+    let icon = '🚨';
+    if (a.alert_type === 'fire') {
+      alertClass = 'list-group-item-danger';
+      icon = '🔥';
+    } else if (a.alert_type === 'medical') {
+      alertClass = 'list-group-item-warning text-dark';
+      icon = '🚑';
+    } else if (a.alert_type === 'theft') {
+      alertClass = 'list-group-item-warning text-dark';
+      icon = '🚨';
+    }
+
+    const createdTime = new Date(a.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    
+    html += `
+      <div class="list-group-item ${alertClass} d-flex align-items-center justify-content-between p-3 border-bottom border-danger-subtle">
+        <div>
+          <h6 class="mb-1 fw-bold">${icon} ${a.alert_type_display.toUpperCase()} EMERGENCY</h6>
+          <p class="mb-0 small opacity-90"><i class="fas fa-map-marker-alt me-1"></i> Location: <strong>${a.location}</strong> &nbsp;|&nbsp; Triggered by: ${a.user_name}</p>
+        </div>
+        <div class="text-end">
+          <span class="badge bg-danger mb-1">ACTIVE</span>
+          <div class="text-small opacity-75">${createdTime}</div>
+        </div>
+      </div>
+    `;
+  });
+
+  logContainer.innerHTML = html;
+}
+
+async function triggerEmergency(alertType) {
+  const cooldownMsg = document.getElementById('alert-cooldown-message');
+  if (cooldownMsg) cooldownMsg.classList.add('d-none');
+
+  try {
+    const res = await api.post('/alerts/', { alert_type: alertType });
+    const result = await res.json();
+
+    if (result.success) {
+      showToast(`${alertType.toUpperCase()} Emergency Alert triggered successfully!`, 'success');
+      showActiveAlertState(result.data);
+    } else {
+      if (result.non_field_errors || result.message) {
+        const errorMsg = result.non_field_errors ? result.non_field_errors[0] : result.message;
+        showToast(errorMsg, 'danger');
+        if (cooldownMsg && (errorMsg.includes("cooldown") || errorMsg.includes("recently"))) {
+          cooldownMsg.classList.remove('d-none');
+          setTimeout(() => cooldownMsg.classList.add('d-none'), 5000);
+        }
+      } else {
+        showToast('Failed to trigger emergency alert.', 'danger');
+      }
+    }
+  } catch (err) {
+    console.error('Trigger emergency error:', err);
+    showToast('Network error triggering alert.', 'danger');
+  }
+}
+
+function showActiveAlertState(alert) {
+  currentEmergencyAlertId = alert.id;
+  
+  const triggerBtns = document.getElementById('emergency-trigger-buttons');
+  if (triggerBtns) triggerBtns.classList.add('d-none');
+  
+  const activePanel = document.getElementById('active-alert-status');
+  if (activePanel) activePanel.classList.remove('d-none');
+  
+  const typeSpan = document.getElementById('active-alert-type');
+  if (typeSpan) typeSpan.textContent = alert.alert_type_display.toUpperCase();
+  
+  const locStrong = document.getElementById('active-alert-location');
+  if (locStrong) locStrong.textContent = alert.location;
+
+  // Start 10-second countdown for cancel
+  startCancelCountdown(alert);
+}
+
+function startCancelCountdown(alert) {
+  if (activeAlertTimer) clearInterval(activeAlertTimer);
+  
+  const timerContainer = document.getElementById('cancel-timer-container');
+  const expiredContainer = document.getElementById('cancel-expired-message');
+  const secondsSpan = document.getElementById('cancel-seconds');
+  const progressBar = document.getElementById('cancel-progress');
+
+  if (timerContainer) timerContainer.classList.remove('d-none');
+  if (expiredContainer) expiredContainer.classList.add('d-none');
+
+  const createdTime = new Date(alert.created_at).getTime();
+  
+  activeAlertTimer = setInterval(() => {
+    const now = new Date().getTime();
+    const elapsedSeconds = (now - createdTime) / 1000;
+    const remainingSeconds = Math.max(0, 10 - elapsedSeconds);
+    
+    if (secondsSpan) secondsSpan.textContent = Math.ceil(remainingSeconds);
+    if (progressBar) progressBar.style.width = `${(remainingSeconds / 10) * 100}%`;
+
+    if (remainingSeconds <= 0) {
+      clearInterval(activeAlertTimer);
+      if (timerContainer) timerContainer.classList.add('d-none');
+      if (expiredContainer) expiredContainer.classList.remove('d-none');
+    }
+  }, 100);
+}
+
+async function cancelEmergency() {
+  if (!currentEmergencyAlertId) return;
+
+  try {
+    const res = await api.post(`/alerts/${currentEmergencyAlertId}/cancel/`, {});
+    const result = await res.json();
+    if (result.success) {
+      showToast('Emergency alert cancelled (marked resolved).', 'success');
+      resetEmergencyUI();
+    } else {
+      showToast(result.message || 'Failed to cancel emergency.', 'danger');
+    }
+  } catch (err) {
+    console.error('Cancel emergency error:', err);
+    showToast('Network error canceling alert.', 'danger');
+  }
+}
+
+function resetEmergencyUI() {
+  if (activeAlertTimer) {
+    clearInterval(activeAlertTimer);
+    activeAlertTimer = null;
+  }
+  currentEmergencyAlertId = null;
+
+  const triggerBtns = document.getElementById('emergency-trigger-buttons');
+  if (triggerBtns) triggerBtns.classList.remove('d-none');
+  
+  const activePanel = document.getElementById('active-alert-status');
+  if (activePanel) activePanel.classList.add('d-none');
+}
+
+function loadEmergencyTab() {
+  fetchActiveEmergencies();
+}
+
+function showEmergencyNotification(alert) {
+  if (alert.alert_type === 'fire') {
+    playBeepSound(660, 0.15, 3);
+  }
+  showToast(`🚨 Active Emergency: ${alert.alert_type_display.toUpperCase()} at ${alert.location}`, 'danger');
+}
+
+function showEmergencyToast(alert, action) {
+  showToast(`Emergency alert at ${alert.location} has been marked ${action}.`, 'info');
+}
+
+function playBeepSound(frequency = 440, duration = 0.1, count = 1) {
+  try {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let currentDelay = 0;
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        osc.start(audioCtx.currentTime);
+        osc.stop(audioCtx.currentTime + duration);
+      }, currentDelay * 1000);
+      currentDelay += (duration + 0.1);
+    }
+  } catch(e) {
+    console.warn('Audio Context blocked or unsupported:', e);
+  }
+}
+
+window.triggerEmergency = triggerEmergency;
+window.cancelEmergency = cancelEmergency;
+window.loadEmergencyTab = loadEmergencyTab;
+
+log('MAIN', 'Resident.js loaded successfully with Emergency Alert System');
