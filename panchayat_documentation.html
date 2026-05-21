@@ -882,9 +882,12 @@
             <a href="#authentication"><i class="fas fa-lock"></i> Authentication</a>
             <a href="#society-workflow"><i class="fas fa-user-shield"></i> Society Setup</a>
             <a href="#complaints"><i class="fas fa-ticket-alt"></i> Complaints</a>
+            <a href="#complaint-proof"><i class="fas fa-camera"></i> Proof of Complaint</a>
             <a href="#bylaws"><i class="fas fa-gavel"></i> Bylaw Bot</a>
             <a href="#services"><i class="fas fa-tools"></i> Services</a>
             <a href="#visitors"><i class="fas fa-users-viewfinder"></i> Visitors</a>
+            <a href="#security-guard"><i class="fas fa-shield-halved"></i> Security Guard</a>
+            <a href="#emergency-alerts"><i class="fas fa-bell"></i> Emergency Alerts</a>
             <a href="#finance"><i class="fas fa-money-bill-wave"></i> Finance</a>
             <a href="#notices"><i class="fas fa-bullhorn"></i> Notices</a>
             <a href="#admin"><i class="fas fa-user-shield"></i> Admin Panel</a>
@@ -909,9 +912,11 @@
                 </h1>
                 <p class="lead text-muted">Complete documentation for the Housing Society Management System</p>
                 <div class="mt-4">
-                    <span class="badge bg-secondary me-2">v1.0</span>
+                    <span class="badge bg-secondary me-2">v2.0</span>
                     <span class="badge bg-secondary me-2">Django 4.2</span>
-                    <span class="badge bg-secondary">Bootstrap 5</span>
+                    <span class="badge bg-secondary me-2">Bootstrap 5</span>
+                    <span class="badge bg-danger me-2">Emergency Alerts</span>
+                    <span class="badge bg-primary">Django Channels</span>
                 </div>
             </div>
             
@@ -963,7 +968,7 @@
                         <tr>
                             <td class="tech-name">Frontend</td>
                             <td>HTML5, CSS3, JavaScript, Bootstrap 5</td>
-                            <td class="tech-desc">Responsive UI with purple brand theme</td>
+                            <td class="tech-desc">Responsive UI with purple brand theme &amp; 6 themes</td>
                         </tr>
                         <tr>
                             <td class="tech-name">Backend</td>
@@ -976,6 +981,16 @@
                             <td class="tech-desc">Token-based API authentication</td>
                         </tr>
                         <tr>
+                            <td class="tech-name">Real-Time</td>
+                            <td>Django Channels 4.x + WebSockets</td>
+                            <td class="tech-desc">Emergency alerts, live chat broadcasting</td>
+                        </tr>
+                        <tr>
+                            <td class="tech-name">Channel Layer</td>
+                            <td>InMemoryChannelLayer (Dev) / Redis (Prod)</td>
+                            <td class="tech-desc">WebSocket group message routing</td>
+                        </tr>
+                        <tr>
                             <td class="tech-name">Database</td>
                             <td>MySQL 8</td>
                             <td class="tech-desc">Relational data storage</td>
@@ -983,12 +998,17 @@
                         <tr>
                             <td class="tech-name">AI - Text</td>
                             <td>Google Gemini 1.5 Flash</td>
-                            <td class="tech-desc">Free tier for bylaw Q&A and summaries</td>
+                            <td class="tech-desc">Free tier for bylaw Q&amp;A and summaries</td>
                         </tr>
                         <tr>
                             <td class="tech-name">AI - Voice</td>
                             <td>Groq Whisper Large V3</td>
                             <td class="tech-desc">Free tier for transcription</td>
+                        </tr>
+                        <tr>
+                            <td class="tech-name">Audio Engine</td>
+                            <td>Web Audio API</td>
+                            <td class="tech-desc">Programmatic emergency sirens (no audio files)</td>
                         </tr>
                         <tr>
                             <td class="tech-name">File Storage</td>
@@ -1106,8 +1126,13 @@
                         <tr><td>Register gate entry</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td></tr>
                         <tr><td>Approve ad-hoc visitor</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-own">OWN ONLY</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>Visitor exit checkout</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td></tr>
-                        <tr><td>Prune/export logs</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td></tr>
+                        <tr><td>Prune/export visitor logs</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td></tr>
                         <tr><td>Manage guard accounts</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
+                        <!-- Emergency alert rows -->
+                        <tr><td>Trigger emergency alert</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td></tr>
+                        <tr><td>Resolve emergency alert</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td></tr>
+                        <tr><td>Submit complaint with proof photo</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td></tr>
+                        <tr><td>View complaint proof photo</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-own">OWN ONLY</span></td><td><span class="badge badge-no">NO</span></td></tr>
                     </tbody>
                 </table>
             </section>
@@ -1285,6 +1310,57 @@
                     <li>Refresh button available</li>
                 </ul>
             </section>
+
+            <!-- SECTION 4B: PROOF OF COMPLAINT -->
+            <section id="complaint-proof">
+                <div class="section-header">
+                    <h2><i class="fas fa-camera me-2"></i>4B. Proof of Complaint — Photo Evidence</h2>
+                </div>
+
+                <h3>Overview</h3>
+                <p>Residents can attach a live webcam photo as visual evidence when submitting a complaint. This helps committee members understand the physical condition of the problem without needing an on-site visit.</p>
+
+                <div class="callout callout-success">
+                    <div class="callout-title"><i class="fas fa-check-circle"></i> Multi-Society Isolated</div>
+                    <div>Proof images are strictly isolated per society. Cross-society users receive a 404 Not Found when attempting to access complaint details outside their society.</div>
+                </div>
+
+                <h3>How It Works (Resident)</h3>
+                <ol class="step-list">
+                    <li>Navigate to the <strong>Complaints</strong> tab in the Resident Dashboard and click <strong>New Complaint</strong>.</li>
+                    <li>Fill in the complaint title, description, category, and priority.</li>
+                    <li>In the <strong>Add Proof of Complaint</strong> section, click <strong>Start Camera</strong> to activate the webcam.</li>
+                    <li>Preview the live feed, then click <strong>Capture Photo</strong> to snapshot the evidence.</li>
+                    <li>If unsatisfactory, click <strong>Retake Photo</strong> to reset and recapture.</li>
+                    <li>Submit the complaint — the photo is encoded as Base64 and stored in the <code>proof_image</code> field.</li>
+                </ol>
+
+                <h3>How It Works (Committee)</h3>
+                <p>When a committee member expands a complaint card in the <strong>Complaints</strong> tab:</p>
+                <ul>
+                    <li>A <strong>Proof of Complaint</strong> section renders the uploaded photo thumbnail.</li>
+                    <li>Clicking the thumbnail opens a large full-screen Bootstrap modal displaying the image.</li>
+                    <li>If no proof was submitted, the section is hidden automatically.</li>
+                </ul>
+
+                <h3>How It Works (Resident — Viewing Own Proof)</h3>
+                <p>In the <strong>My Complaints</strong> list, a <span class="badge bg-warning text-dark">View Proof</span> badge appears next to complaints that have a proof image. Clicking the badge opens the image in a centered preview modal.</p>
+
+                <h3>Technical Details</h3>
+                <ul>
+                    <li><strong>Camera Lifecycle:</strong> The webcam stream is released automatically when switching subtabs, resetting the form, or after successful submission to prevent hardware locks.</li>
+                    <li><strong>Storage:</strong> <code>proof_image = models.TextField(blank=True, null=True)</code> on the <code>Complaint</code> model.</li>
+                    <li><strong>Transmission:</strong> Captured as JPEG via <code>&lt;canvas&gt;</code>, encoded as <code>data:image/jpeg;base64,...</code>, sent in JSON payload.</li>
+                </ul>
+
+                <h3>API Support</h3>
+                <table class="table table-bordered">
+                    <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>proof_image</code></td><td>string (Base64)</td><td>Optional. Included in <code>POST /api/complaints/</code> and returned in <code>GET /api/complaints/&lt;id&gt;/</code></td></tr>
+                    </tbody>
+                </table>
+            </section>
             
             <section id="bylaws">
                 <div class="section-header">
@@ -1423,6 +1499,173 @@
                     <li><strong>Pruning (Delete Old Logs)</strong>: Authorized users can prune visitor records older than 30 days.</li>
                     <li><strong>Secure CSV Export</strong>: Exports visitor logs for any specific date into a CSV spreadsheet. Downloads are initiated via secure AJAX token handling to avoid exposure of credentials in standard links.</li>
                 </ul>
+            </section>
+
+            <!-- SECTION 6C: SECURITY GUARD DASHBOARD -->
+            <section id="security-guard">
+                <div class="section-header">
+                    <h2><i class="fas fa-shield-halved me-2"></i>6C. Security Guard Dashboard</h2>
+                </div>
+
+                <h3>Overview</h3>
+                <p>The Security Guard Dashboard (<code>/security-panel/</code>) is a dedicated, full-featured interface for society security personnel. Guards are created and managed exclusively by committee members, ensuring only authorized personnel gain gate-level access.</p>
+
+                <div class="callout callout-info">
+                    <div class="callout-title"><i class="fas fa-info-circle"></i> Access</div>
+                    <div>Guards log in at <code>/login/</code> and are automatically redirected to <code>/security-panel/</code>.</div>
+                </div>
+
+                <h3>Dashboard Tabs</h3>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-header"><i class="fas fa-user-plus me-2"></i>New Entry</div>
+                            <div class="card-body">
+                                <p>Register an ad-hoc visitor by entering their name, phone, wing, flat number, and purpose.</p>
+                                <p><strong>Photo Capture:</strong> Click <strong>Start Camera</strong> to activate the webcam. After previewing the live feed, click <strong>Capture Photo</strong> to snapshot the visitor's image. Click <strong>Retake Photo</strong> to recapture if needed. The photo is transmitted as Base64 and stored against the visitor log.</p>
+                                <p>Entry status is initially set to <code>Pending Approval</code>. The host resident is notified instantly.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-header"><i class="fas fa-key me-2"></i>Verify Passcode</div>
+                            <div class="card-body">
+                                <p>For pre-approved visitors: the guard enters the 6-digit passcode the resident shared in advance. On verification, the visitor is immediately checked in without waiting for resident approval.</p>
+                                <p class="mb-0"><strong>Blocked during emergencies</strong> — entry and passcode verification are locked when an active emergency alert exists in the society.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-header"><i class="fas fa-clock me-2"></i>Pending Approvals</div>
+                            <div class="card-body">
+                                <p>Shows all ad-hoc visitor entries awaiting resident approval. Displays visitor photo thumbnail (if captured). Guards can click <strong>Check-In</strong> once a resident approves, or see it auto-update when the resident denies.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-header"><i class="fas fa-door-open me-2"></i>Currently Inside</div>
+                            <div class="card-body">
+                                <p>Lists all visitors currently inside the society (checked-in). Guards can click <strong>Check-Out</strong> to log their exit. Visitor photo thumbnails are displayed for quick visual identification.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3>Visitor Photo Thumbnails in Logs</h3>
+                <p>In all log views (Pending, Inside, History), visitor rows display a small circular avatar thumbnail:</p>
+                <ul>
+                    <li>If a photo was captured: displays the Base64-encoded JPEG as a circular preview.</li>
+                    <li>If no photo: displays a fallback initial-letter avatar (styled with the visitor's name initial).</li>
+                    <li>Clicking the thumbnail opens a dark-themed full-screen photo preview modal.</li>
+                </ul>
+
+                <h3>Emergency Alert Panel</h3>
+                <p>When an active emergency exists in the society, the Guard Dashboard displays a high-priority panel:</p>
+                <ul>
+                    <li>Blinking red banner at the top of the screen with the alert type and location.</li>
+                    <li>Priority-sorted list of all active alerts (Fire first, then Medical, then Theft).</li>
+                    <li>Entry-blocking: <strong>New Entry</strong> and <strong>Verify Passcode</strong> tabs show a lock overlay — new check-ins are blocked.</li>
+                    <li>A <strong>Resolve</strong> button on each alert card lets the guard mark the emergency as resolved.</li>
+                    <li>Web Audio API sirens play automatically (different frequencies per alert type).</li>
+                </ul>
+
+                <h3>My Profile Tab</h3>
+                <p>Guards can access their own profile via the <strong>My Profile</strong> tab:</p>
+                <ul>
+                    <li>Premium glassmorphism-styled profile card displaying name, role, society, and contact details.</li>
+                    <li>Quick status badges and a self-service password change drawer.</li>
+                    <li>On successful password update, an automatic logout and redirect to <code>/login/</code> is triggered for clean re-authentication.</li>
+                </ul>
+
+                <h3>Guard Management (Committee Side)</h3>
+                <p>Guards are managed from the Committee Dashboard under the <strong>Security Guards</strong> tab:</p>
+                <ul>
+                    <li>View all guards currently active for the society.</li>
+                    <li>Add new guard accounts (name, email/login, phone, password).</li>
+                    <li>Edit guard details and reset passwords via an <strong>Edit Guard</strong> modal.</li>
+                    <li>Permanently remove guard access with one click.</li>
+                    <li>Guards are auto-assigned to the committee member's society — no cross-society access possible.</li>
+                </ul>
+            </section>
+
+            <!-- SECTION 6D: EMERGENCY ALERT SYSTEM -->
+            <section id="emergency-alerts">
+                <div class="section-header">
+                    <h2><i class="fas fa-bell me-2"></i>6D. Real-Time Emergency Alert System 🚨</h2>
+                </div>
+
+                <h3>Overview</h3>
+                <p>The Emergency Alert System enables residents to trigger one-tap alerts for critical situations — Fire, Medical emergencies, or Theft. Alerts are instantly broadcast to all society members via WebSockets (Django Channels), with strict per-society isolation.</p>
+
+                <div class="callout callout-danger">
+                    <div class="callout-title"><i class="fas fa-exclamation-triangle"></i> Production-Level Design</div>
+                    <div>This is not a basic notification feature. It uses real-time WebSocket broadcasting, priority ordering, spam protection, emergency visitor lockout, and programmatic audio sirens — all scoped strictly to each society.</div>
+                </div>
+
+                <h3>Alert Types &amp; Priority</h3>
+                <table class="table table-bordered">
+                    <thead><tr><th>Alert Type</th><th>Priority</th><th>Siren</th></tr></thead>
+                    <tbody>
+                        <tr><td>🔥 Fire</td><td>1 (Highest)</td><td>High-frequency sweep</td></tr>
+                        <tr><td>🚑 Medical</td><td>2</td><td>Mid-frequency alternating tone</td></tr>
+                        <tr><td>🚨 Theft</td><td>3</td><td>Low-frequency warning</td></tr>
+                    </tbody>
+                </table>
+
+                <h3>How It Works — Resident (Triggering)</h3>
+                <ol class="step-list">
+                    <li>Resident navigates to the <strong>Emergency</strong> tab in their dashboard.</li>
+                    <li>Clicks one of three large buttons: <strong>🔥 Fire</strong>, <strong>🚑 Medical</strong>, or <strong>🚨 Theft</strong>.</li>
+                    <li>A 10-second visual countdown bar appears — the resident can cancel within this window.</li>
+                    <li>If not cancelled, the alert is broadcast in real-time to all connected guards, committee members, and residents of the same society.</li>
+                    <li>A 60-second cooldown prevents the same resident from triggering back-to-back alerts.</li>
+                </ol>
+
+                <h3>How It Works — Committee Member (Receiving)</h3>
+                <ul>
+                    <li>A priority-sorted <strong>Active Emergencies</strong> panel appears on the Committee Dashboard.</li>
+                    <li>For Fire alerts specifically: a full-screen <strong>Fire Emergency Modal</strong> overlays the entire screen with a blinking red background.</li>
+                    <li>A <strong>RESOLVE EMERGENCY &amp; SILENCE ALARM</strong> button dismisses the modal and broadcasts the resolution to all society members.</li>
+                    <li>An animated viewport glow border pulses around the screen during any active emergency.</li>
+                </ul>
+
+                <h3>How It Works — Security Guard (Receiving)</h3>
+                <ul>
+                    <li>A blinking red banner appears at the top of the Security Panel.</li>
+                    <li>Active alerts are shown in a priority-sorted list with Resolve buttons.</li>
+                    <li>New visitor registrations and passcode verifications are blocked — preventing unauthorized entry during emergencies.</li>
+                    <li>Checkout remains fully functional so residents can leave safely.</li>
+                </ul>
+
+                <h3>WebSocket Architecture</h3>
+                <table class="table table-bordered">
+                    <thead><tr><th>Detail</th><th>Value</th></tr></thead>
+                    <tbody>
+                        <tr><td>WebSocket URL</td><td><code>ws://127.0.0.1:8000/ws/alerts/?token=&lt;jwt&gt;</code></td></tr>
+                        <tr><td>Channel Group</td><td><code>society_&lt;id&gt;_alerts</code></td></tr>
+                        <tr><td>Auth Middleware</td><td>JWT via query param → <code>JWTAuthMiddleware</code> wrapping <code>AuthMiddlewareStack</code></td></tr>
+                        <tr><td>Broadcast Events</td><td><code>triggered</code>, <code>cancelled</code>, <code>resolved</code></td></tr>
+                        <tr><td>Channel Layer (Dev)</td><td><code>InMemoryChannelLayer</code> when <code>DEBUG=True</code></td></tr>
+                        <tr><td>Channel Layer (Prod)</td><td>Redis via <code>channels_redis</code></td></tr>
+                    </tbody>
+                </table>
+
+                <h3>Business Rules</h3>
+                <ul>
+                    <li><strong>Cooldown:</strong> 60 seconds between triggers per resident (returns HTTP 429).</li>
+                    <li><strong>Cancel Window:</strong> 10 seconds after triggering (resident can cancel their own alert only).</li>
+                    <li><strong>Resolve Authority:</strong> Guards and Committee members only — residents cannot resolve.</li>
+                    <li><strong>Visitor Lockout:</strong> New entry, check-in, and passcode verification return <code>"Emergency Active — Entry Restricted"</code> during active alerts.</li>
+                    <li><strong>Society Isolation:</strong> An alert in Society A has zero effect on Society B dashboards or entry points.</li>
+                </ul>
+
+                <div class="callout callout-success">
+                    <div class="callout-title"><i class="fas fa-vial"></i> Test Coverage</div>
+                    <div>9 automated tests verify: trigger success, cooldown enforcement, cancel window, unauthorized cancellation, resolve authorization, society isolation, visitor lockout, and cross-society lockout isolation. 3 additional WebSocket auth tests verify JWT-authenticated connection acceptance and rejection.</div>
+                </div>
             </section>
             
             <section id="finance">
@@ -1812,6 +2055,44 @@
                         </tr>
                     </tbody>
                 </table>
+
+                <h3>Emergency Alert APIs</h3>
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Endpoint</th>
+                            <th>Method</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>/api/alerts/</code></td>
+                            <td><span class="method-badge method-post">POST</span></td>
+                            <td>Trigger emergency alert (fire/medical/theft). 60-second cooldown enforced.</td>
+                        </tr>
+                        <tr>
+                            <td><code>/api/alerts/</code></td>
+                            <td><span class="method-badge method-get">GET</span></td>
+                            <td>List all active alerts for the authenticated user's society</td>
+                        </tr>
+                        <tr>
+                            <td><code>/api/alerts/&lt;id&gt;/cancel/</code></td>
+                            <td><span class="method-badge method-post">POST</span></td>
+                            <td>Cancel alert within 10-second window (Resident — own alert only)</td>
+                        </tr>
+                        <tr>
+                            <td><code>/api/alerts/&lt;id&gt;/resolve/</code></td>
+                            <td><span class="method-badge method-post">POST</span></td>
+                            <td>Resolve active alert (Guard/Committee only)</td>
+                        </tr>
+                        <tr>
+                            <td><code>ws://&lt;host&gt;/ws/alerts/?token=&lt;jwt&gt;</code></td>
+                            <td><span class="method-badge" style="background:#EDE9FE;color:#5B21B6">WS</span></td>
+                            <td>WebSocket endpoint. Joins society-isolated group. Receives triggered/cancelled/resolved events.</td>
+                        </tr>
+                    </tbody>
+                </table>
             </section>
             
             <!-- SECTION 5: DATABASE -->
@@ -1903,9 +2184,31 @@
                     </tbody>
                 </table>
 
+                <h4>emergency_alerts</h4>
+                <table class="table table-bordered table-striped">
+                    <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td>id</td><td>BIGINT</td><td>PK, AUTO_INCREMENT</td><td>Primary key</td></tr>
+                        <tr><td>society_id</td><td>BIGINT</td><td>FK → societies.id</td><td>Society isolation key</td></tr>
+                        <tr><td>triggered_by_id</td><td>BIGINT</td><td>FK → users.id</td><td>Resident who triggered the alert</td></tr>
+                        <tr><td>alert_type</td><td>VARCHAR(20)</td><td>DEFAULT 'other'</td><td>fire / medical / theft / other</td></tr>
+                        <tr><td>priority</td><td>INT</td><td>NOT NULL</td><td>1=Fire, 2=Medical, 3=Theft, 4=Other</td></tr>
+                        <tr><td>location</td><td>VARCHAR(100)</td><td>NOT NULL</td><td>Auto-filled: "Wing X, Flat Y"</td></tr>
+                        <tr><td>status</td><td>VARCHAR(20)</td><td>DEFAULT 'active'</td><td>active / resolved / cancelled</td></tr>
+                        <tr><td>resolved_by_id</td><td>BIGINT</td><td>FK → users.id, NULL</td><td>Guard/committee who resolved it</td></tr>
+                        <tr><td>triggered_at</td><td>DATETIME</td><td>NOT NULL</td><td>Alert creation timestamp</td></tr>
+                        <tr><td>resolved_at</td><td>DATETIME</td><td>NULL</td><td>Resolution timestamp</td></tr>
+                    </tbody>
+                </table>
+
+                <div class="callout callout-info">
+                    <div class="callout-title"><i class="fas fa-info-circle"></i> complaint.proof_image field</div>
+                    <div>The <code>complaints</code> table includes a <code>proof_image TEXT NULL</code> column storing a Base64-encoded JPEG image captured by the resident as complaint evidence. This field is <code>blank=True, null=True</code> and fully optional.</div>
+                </div>
+
                 <div class="callout callout-info">
                     <div class="callout-title"><i class="fas fa-info-circle"></i> Additional Tables</div>
-                    <div>Other tables include: bylaws, services, service_slots, bookings, maintenance_categories, maintenance_ledger, dues, notices, audit_logs, complaint_notes</div>
+                    <div>Other tables include: bylaws, services, service_slots, bookings, maintenance_categories, maintenance_ledger, dues, notices, audit_logs, complaint_notes, chat_rooms, chat_messages</div>
                 </div>
             </section>
             
@@ -2013,6 +2316,7 @@ python manage.py runserver 8001</pre>
                         <tr><td>Admin Panel</td><td><code>/admin-panel/</code></td></tr>
                         <tr><td>Committee</td><td><code>/committee/</code></td></tr>
                         <tr><td>Resident</td><td><code>/resident/</code></td></tr>
+                        <tr><td>Security Guard</td><td><code>/security-panel/</code></td></tr>
                     </tbody>
                 </table>
                 
@@ -2102,7 +2406,7 @@ python manage.py runserver 8001</pre>
                     </div>
                 </div>
             </section>
-            
+
             <!-- SECTION 9: FILE STRUCTURE -->
             <section id="files">
                 <div class="section-header">
@@ -2110,57 +2414,75 @@ python manage.py runserver 8001</pre>
                 </div>
                 
                 <pre class="code-wrap">Panchayat-housing-society-main/
-├── .env                          ← Secret keys (never commit)
-├── manage.py                    ← Django management commands
-├── requirements.txt             ← Python dependencies
+├── .env                           ← Secret keys (never commit)
+├── manage.py
+├── requirements.txt
 ├── panchayat/
-│   ├── settings.py              ← Django configuration
+│   ├── settings.py               ← Django + Channels config
 │   ├── urls.py                   ← Master URL routing
-│   └── wsgi.py                  ← Production entry
+│   ├── asgi.py                   ← ASGI entry (Channels + JWT auth middleware)
+│   └── wsgi.py
 ├── apps/
 │   ├── accounts/                 ← Auth, users, societies
 │   │   ├── models.py             ← CustomUser, Society
-│   │   ├── views.py             ← Login, register, approve
-│   │   ├── serializers.py       ← User serialization
-│   │   └── urls.py              ← Auth URL patterns
-│   ├── complaints/              ← Complaint management
-│   │   ├── models.py            ← Complaint, ComplaintNote
-│   │   ├── views.py             ← CRUD + voice APIs
-│   │   └── urls.py             ← Complaint URLs
-│   ├── bylaws/                  ← PDF upload + AI Q&A
-│   ├── services/                ← Service booking
-│   ├── finance/                 ← Maintenance + dues
-│   ├── notices/                 ← Notice board
-│   └── ai_engine/              ← AI integrations
-│       ├── gemini_client.py     ← Gemini API wrapper
-│       ├── groq_client.py     ← Groq Whisper wrapper
-│       └── views.py            ← AI summary endpoint
+│   │   ├── views.py              ← Login, register, approve
+│   │   ├── serializers.py
+│   │   └── urls.py
+│   ├── complaints/               ← Complaint management + proof image
+│   │   ├── models.py             ← Complaint (proof_image), ComplaintNote
+│   │   ├── views.py              ← CRUD + voice + proof APIs
+│   │   ├── tests.py              ← 4 proof image isolation tests
+│   │   └── urls.py
+│   ├── visitors/                 ← Visitor management + guard accounts
+│   │   ├── models.py             ← Visitor (photo), Guard management
+│   │   ├── views.py              ← Entry, approval, check-in/out, export
+│   │   ├── tests.py              ← 7 multi-society isolation tests
+│   │   └── urls.py
+│   ├── alerts/                   ← 🚨 Emergency Alert System
+│   │   ├── models.py             ← EmergencyAlert model
+│   │   ├── views.py              ← Trigger, cancel, resolve APIs
+│   │   ├── consumers.py          ← AlertConsumer WebSocket handler
+│   │   ├── routing.py            ← WebSocket URL routing
+│   │   ├── serializers.py        ← Cooldown + auth validation
+│   │   └── tests.py              ← 9 alert + 3 WebSocket auth tests
+│   ├── bylaws/                   ← PDF upload + AI Q&amp;A
+│   ├── services/                 ← Service booking
+│   ├── finance/                  ← Maintenance + dues + PDF invoices
+│   ├── notices/                  ← Notice board
+│   ├── chat/                     ← Real-time messaging (WebSocket)
+│   └── ai_engine/                ← AI integrations
+│       ├── gemini_client.py
+│       ├── groq_client.py
+│       └── views.py
 ├── templates/
-│   ├── base.html               ← Common layout
-│   ├── login.html             ← Login page
-│   ├── register.html          ← Registration
-│   ├── admin/dashboard.html  ← Admin panel
-│   ├── committee/dashboard.html ← Committee dashboard
-│   └── resident/dashboard.html ← Resident dashboard
+│   ├── base.html
+│   ├── login.html
+│   ├── register.html
+│   ├── admin.html                ← Admin panel
+│   ├── committee.html            ← Committee dashboard (fire modal, emergency panel)
+│   ├── resident.html             ← Resident dashboard (emergency buttons, proof capture)
+│   └── security_panel.html       ← Guard dashboard (photo capture, emergency panel)
 ├── static/
-│   ├── css/panchayat.css    ← Custom styles
+│   ├── css/
+│   │   ├── panchayat.css         ← Core styles
+│   │   └── themes.css            ← 6 theme system
 │   └── js/
-│       ├── api.js            ← Fetch with JWT
-│       ├── voice-recorder.js ← MediaRecorder
-│       ├── bylaw-chat.js   ← Chat UI
-│       ├── admin.js        ← Admin JS
-│       ├── committee.js    ← Committee JS
-│       └── resident.js     ← Resident JS
+│       ├── api.js                ← Fetch with JWT
+│       ├── voice-recorder.js
+│       ├── admin.js
+│       ├── committee.js          ← Emergency alerts, visitor logs, fire modal
+│       ├── resident.js           ← Emergency trigger, proof photo, visitor approval
+│       └── security.js           ← Guard operations, photo capture
 └── media/
-    ├── bylaws/              ← Uploaded PDFs
-    └── audio/              ← Voice recordings</pre>
+    ├── bylaws/                   ← Uploaded PDFs
+    └── audio/                    ← Voice recordings</pre>
             </section>
             
             <!-- Footer -->
             <footer>
-                <p><strong>Panchayat v1.0</strong> | Mahindra Splendour CHS</p>
+                <p><strong>Panchayat v2.0</strong> | Mahindra Splendour CHS</p>
                 <p class="mb-0">Housing Society Management System Documentation</p>
-                <p class="mt-2 text-muted">Built with Django 4.2 + Bootstrap 5 + Google Gemini + Groq Whisper</p>
+                <p class="mt-2 text-muted">Built with Django 4.2 · Django Channels · Bootstrap 5 · Google Gemini · Groq Whisper · Web Audio API</p>
             </footer>
         </div>
     </main>

@@ -1,16 +1,14 @@
-<!-- ## 📄 Documentation
-
-[View Full Documentation](panchayat_documentation.html) -->
 [![License](https://img.shields.io/github/license/Vikash97600/Panchayat-society-app)](LICENSE)
 
 # 🏘️ Panchayat — Housing Society Management System
 
-> A comprehensive web-based Housing Society Management System built for Indian residential societies. Replaces WhatsApp groups, paper registers, and manual processes with an AI-powered platform.
+> A comprehensive, production-level web-based Housing Society Management System built for Indian residential societies. Replaces WhatsApp groups, paper registers, and manual processes with an AI-powered, real-time platform.
 
 ![Django](https://img.shields.io/badge/Django-4.2-092E20?style=flat&logo=django&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat&logo=python&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?style=flat&logo=bootstrap&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat&logo=mysql&logoColor=white)
+![Channels](https://img.shields.io/badge/Django_Channels-4.x-green?style=flat&logo=django&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-1.5_Flash-4285F4?style=flat&logo=google&logoColor=white)
 
 ---
@@ -32,16 +30,17 @@
 
 ## 🏠 Overview
 
-**Panchayat** solves the real everyday problems faced by housing societies:
+**Panchayat** solves real everyday problems faced by housing societies:
 
 | Problem | Solution |
 |---|---|
-| 420 unread WhatsApp messages | Centralized complaint ticketing with voice support |
+| 420 unread WhatsApp messages | Centralized complaint ticketing with voice & photo support |
 | Leaky tap voice notes going untracked | AI reads complaints and gives a 3-point summary |
-| No idea where maintenance money goes | Transparent maintenance ledger with plain-language AI explanation |
+| No idea where maintenance money goes | Transparent maintenance ledger with AI explanation |
 | Parking disputes at 11 PM | Structured complaint system with priority flags |
-| Dusty rule books nobody reads | Bylaw bot — ask "Can I renovate on Sunday?" and get an instant answer |
-| Domestic staff entering unverified | Role-based access with resident-only submission |
+| Dusty rule books nobody reads | Bylaw bot — ask "Can I renovate on Sunday?" instantly |
+| Domestic staff entering unverified | Visitor Management with live photo capture |
+| Emergency with no fast response | One-tap Emergency Alert System with real-time WebSocket push |
 
 **Target Audience:** Societies with 50 to 500+ flats managed by housing society committees in India.
 
@@ -51,9 +50,10 @@
 
 ### 🎫 Complaint Management
 - Submit text or **voice complaints** (Hindi, Marathi, English, Tamil supported)
+- **Proof of Complaint** — residents can capture a live photo as evidence using their webcam and submit it with the complaint
 - AI-powered **Inbox Summary** using Google Gemini — groups similar complaints, flags urgent ones
 - Status timeline: `Open → In Progress → Resolved → Closed`
-- Committee can assign, update status, and add internal notes
+- Committee can assign, update status, add internal notes, and view proof images
 
 ### 🤖 Bylaw Bot (AI)
 - Upload society bylaw PDF → text auto-extracted
@@ -63,7 +63,7 @@
 
 ### 🔧 Service Booking
 - Book Plumber, Electrician, Laundry, Carpenter
-- Date picker + available time slots as radio buttons
+- Interactive calendar date picker + available time slots
 - Cancel up to 2 hours before the slot
 
 ### 💰 Maintenance & Finance
@@ -71,6 +71,7 @@
 - Per-flat dues auto-calculated: `per_flat = total_maintenance / total_flats`
 - AI generates plain-language explanation of the monthly breakdown
 - Committee marks dues as paid with payment reference
+- PDF invoice generation with email delivery
 
 ### 📢 Notice Board
 - Pin important notices (always shown at top)
@@ -85,13 +86,38 @@
 - **Immutable audit logs** — every action logged (who, what, when)
 
 ### 💬 Real-Time Chat
-- Direct messaging between **Committee members** and **Residents**
-- Seamless communication for quick queries, updates, and issue resolution
+- Direct messaging between **Committee members** and **Residents** via WebSockets
 - Chat history preserved for future reference
-- Accessible from the **Chat** tab in both Committee and Resident dashboards
-- Real-time message updates with visual indicators
+- Real-time message delivery with visual indicators
 
-### 🏢 Society Setup Workflow (New)
+### 🚨 Emergency Alert System *(Real-Time)*
+- **One-tap emergency trigger** for Fire 🔥, Medical 🚑, and Theft 🚨
+- Instantly broadcasts to Security Guards, Committee Members, and Residents via **Django Channels WebSockets**
+- **Strict multi-society isolation** — alerts never cross society boundaries
+- **Priority-ordered active alerts panel** (Fire > Medical > Theft)
+- **60-second cooldown** anti-spam protection per resident
+- **10-second cancellation window** after triggering
+- Programmatic **Web Audio API sirens** — no static audio files needed
+- **Fullscreen Fire Emergency Modal** on Committee dashboard with blinking red animation
+- **Visitor entry lockout** during active emergencies (checkout remains functional)
+- Guards and committee members can resolve alerts
+
+### 👮 Security Guard Dashboard
+- Dedicated dashboard at `/security-panel/`
+- Managed by committee members (Secretary/Treasurer only)
+- **Premium profile card** with glassmorphism styling and self-service password reset
+- Tabs: New Entry, Verify Passcode, Pending Approvals, Currently Inside, Logs
+
+### 📷 Visitor Management with Photo Capture
+- **Live webcam photo capture** of visitors during gate registration
+- Base64-encoded photo stored per visitor log
+- Circular avatar thumbnails in all log views (Inside, Pending, History)
+- Photo preview modal on click — available to Guards, Committee, and Residents
+- Ad-hoc visitor registration → resident approval flow with live photo in approval notification
+- Resident Pre-Approval with 6-digit passcode (valid for the day)
+- Multi-society isolated logs with CSV export and pruning (30-day delete)
+
+### 🏢 Society Setup Workflow
 - Society created with `is_active: False` initially
 - Admin assigns Secretary & Treasurer → Society auto-activates
 - Only Secretary can add residents (no public registration)
@@ -106,46 +132,48 @@
 | Frontend | HTML5, CSS3, JavaScript, Bootstrap 5 | Responsive UI with purple brand theme |
 | Backend | Python 3.11, Django 4.2 | Robust web framework |
 | REST API | Django REST Framework + JWT Auth | Token-based API authentication |
+| Real-Time | Django Channels 4.x + WebSockets | Emergency alerts, live chat |
+| Channel Layer | In-Memory (Dev) / Redis (Prod) | WebSocket group messaging |
 | Database | MySQL 8 | Relational data storage |
 | AI — Text | Google Gemini 1.5 Flash | Bylaw Q&A and complaint summaries |
 | AI — Voice | Groq Whisper Large V3 | Voice complaint transcription |
-| Real-Time Chat | JavaScript Polling | Committee-Resident messaging |
+| Audio | Web Audio API | Programmatic emergency sirens |
 | File Storage | Django FileField | Local storage (S3-ready) |
 
 ---
 
 ## 👥 User Roles & Permissions
 
-Three roles: **Admin**, **Committee**, **Resident**
+Four roles: **Admin**, **Committee**, **Resident**, **Guard**
 
-| Feature | Admin | Committee | Resident |
-|---|:---:|:---:|:---:|
-| Login to system | ✅ | ✅ | ✅ |
-| View all complaints | ✅ | ✅ | Own only |
-| Submit complaint | ❌ | ❌ | ✅ |
-| Edit complaint | ❌ | ✅ | Own (Open/In Progress) |
-| Delete complaint | ❌ | ✅ | Own (Open only) |
-| Resolve complaint | ❌ | ✅ | ❌ |
-| Upload bylaw PDF | ✅ | ❌ | ❌ |
-| Ask bylaw bot | ✅ | ✅ | ✅ |
-| Book services | ❌ | ❌ | ✅ |
-| Manage services | ✅ | ❌ | ❌ |
-| Enter maintenance | ❌ | ✅ | ❌ |
-| View dues | ✅ | ✅ | Own only |
-| Mark dues paid | ❌ | ✅ | ❌ |
-| Post notices | ✅ | ✅ | ❌ |
-| View AI summary | ✅ | ✅ | ❌ |
-| Approve users | ✅ | ✅ | ❌ |
-| View audit logs | ✅ | ❌ | ❌ |
-| Chat with residents | ❌ | ✅ | ✅ |
-| Chat with committee | ❌ | ✅ | ✅ |
-| Assign committee | ✅ | ❌ | ❌ |
-| Add residents | ❌ | ✅ (Secretary only) | ❌ |
+| Feature | Admin | Committee | Resident | Guard |
+|---|:---:|:---:|:---:|:---:|
+| Login to system | ✅ | ✅ | ✅ | ✅ |
+| Submit complaint | ❌ | ❌ | ✅ | ❌ |
+| Attach proof photo to complaint | ❌ | ❌ | ✅ | ❌ |
+| View complaint proof photo | ✅ | ✅ | Own only | ❌ |
+| Resolve complaint | ❌ | ✅ | ❌ | ❌ |
+| Ask bylaw bot | ✅ | ✅ | ✅ | ❌ |
+| Book services | ❌ | ❌ | ✅ | ❌ |
+| Enter maintenance | ❌ | ✅ | ❌ | ❌ |
+| Post notices | ✅ | ✅ | ❌ | ❌ |
+| Trigger emergency alert | ❌ | ❌ | ✅ | ❌ |
+| Resolve emergency alert | ❌ | ✅ | ❌ | ✅ |
+| Pre-approve guests | ❌ | ❌ | ✅ | ❌ |
+| Register gate entry (with photo) | ❌ | ❌ | ❌ | ✅ |
+| Verify passcode | ❌ | ❌ | ❌ | ✅ |
+| Approve ad-hoc visitor | ❌ | ❌ | Own only | ❌ |
+| Visitor exit checkout | ❌ | ❌ | ❌ | ✅ |
+| Manage guard accounts | ✅ | ✅ | ❌ | ❌ |
+| Prune/export visitor logs | ❌ | ✅ | ❌ | ✅ |
+| View audit logs | ✅ | ✅ | ❌ | ❌ |
+| Approve users | ✅ | ✅ | ❌ | ❌ |
 
 **Access URLs:**
 - Admin → `/admin-panel/`
 - Committee → `/committee/`
 - Resident → `/resident/`
+- Guard → `/security-panel/`
 
 ---
 
@@ -181,6 +209,8 @@ source venv/bin/activate
 ```bash
 pip install -r requirements.txt
 ```
+
+> This project uses `PyMySQL` for Windows-compatible MySQL access — no C compiler required.
 
 ### Step 4 — Create MySQL Database
 
@@ -230,6 +260,8 @@ python manage.py runserver
 
 Open your browser at: **http://127.0.0.1:8000**
 
+> **Note:** For real-time WebSocket features (Emergency Alerts, Chat), the Django Channels server must be running. `runserver` supports this out of the box in development mode.
+
 ---
 
 ## 🚀 Quick Start Credentials
@@ -239,8 +271,8 @@ After seeding, use these credentials to log in:
 | Role | Email | Password |
 |---|---|---|
 | Admin | `admin@panchayat.com` | `Admin@123` |
-| Committee | `secretary@splendour.com` | `Committee@123` |
-| Committee | `treasurer@splendour.com` | `Committee@123` |
+| Committee (Secretary) | `secretary@splendour.com` | `Committee@123` |
+| Committee (Treasurer) | `treasurer@splendour.com` | `Committee@123` |
 | Resident | `resident1@panchayat.com` | `Resident@123` |
 | Resident | `resident2@panchayat.com` | `Resident@123` |
 
@@ -251,12 +283,13 @@ After seeding, use these credentials to log in:
 | Login | `/login/` |
 | Register | `/register/` |
 | Admin Panel | `/admin-panel/` |
-| Committee | `/committee/` |
-| Resident | `/resident/` |
+| Committee Dashboard | `/committee/` |
+| Resident Dashboard | `/resident/` |
+| Security Guard Dashboard | `/security-panel/` |
 
-> **Note:** New registrations require admin approval before the user can log in. Until approved, login returns *"Account not approved yet"*.
+> **Note:** New registrations require admin approval. Until approved, login returns *"Account not approved yet"*.
 
-> **New Workflow:** After seeding, the society is inactive. Admin must go to Admin Panel → Societies → Assign Committee to add Secretary & Treasurer. Once assigned, the society becomes active and the Secretary can add residents.
+> **New Workflow:** After seeding, the society is inactive. Admin → Admin Panel → Assign Committee. Once Secretary & Treasurer are assigned, society activates and the Secretary can add residents.
 
 ---
 
@@ -282,12 +315,27 @@ All APIs use JWT authentication. Token is stored in `localStorage` after login.
 | Endpoint | Method | Description |
 |---|---|---|
 | `/api/complaints/` | `GET` | List complaints |
-| `/api/complaints/` | `POST` | Create complaint |
-| `/api/complaints/<id>/` | `GET` | Get complaint detail |
+| `/api/complaints/` | `POST` | Create complaint (supports `proof_image` Base64 field) |
+| `/api/complaints/<id>/` | `GET` | Get complaint detail (includes `proof_image`) |
 | `/api/complaints/<id>/` | `PUT` | Update complaint |
 | `/api/complaints/<id>/` | `DELETE` | Delete complaint |
 | `/api/complaints/<id>/notes/` | `POST` | Add note to complaint |
 | `/api/complaints/voice/transcribe/` | `POST` | Transcribe voice complaint |
+
+### 🚨 Emergency Alerts
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/alerts/` | `POST` | Trigger an emergency alert (Fire/Medical/Theft). 60-second cooldown enforced. |
+| `/api/alerts/` | `GET` | List all active alerts for the society |
+| `/api/alerts/<id>/cancel/` | `POST` | Cancel alert within 10-second window (Resident only) |
+| `/api/alerts/<id>/resolve/` | `POST` | Resolve alert (Guard/Committee only) |
+
+**WebSocket Endpoint:**
+```
+ws://127.0.0.1:8000/ws/alerts/?token=<jwt_token>
+```
+Joins `society_<id>_alerts` group. Receives events: `triggered`, `cancelled`, `resolved`.
 
 ### Bylaws
 
@@ -316,6 +364,23 @@ All APIs use JWT authentication. Token is stored in `localStorage` after login.
 | `/api/finance/dues/` | `GET` | List all dues (Admin/Committee) |
 | `/api/finance/dues/me/` | `GET` | Get my dues |
 | `/api/finance/dues/<id>/mark-paid/` | `PUT` | Mark dues as paid |
+| `/api/finance/invoices/<id>/download/` | `GET` | Download PDF invoice |
+
+### Visitors & Guards
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/visitors/` | `GET` | List visitor logs (filter by `name`, `date`, `month`) |
+| `/api/visitors/` | `POST` | Create visitor entry (accepts optional Base64 `photo`) |
+| `/api/visitors/<id>/approve/` | `POST` | Approve or deny ad-hoc visitor (Resident) |
+| `/api/visitors/<id>/check-in/` | `POST` | Check-in approved visitor (Guard) |
+| `/api/visitors/<id>/check-out/` | `POST` | Check-out visitor (Guard) |
+| `/api/visitors/verify-passcode/` | `POST` | Verify 6-digit pre-approval passcode (Guard) |
+| `/api/visitors/delete-old/` | `DELETE` | Delete logs older than 30 days |
+| `/api/visitors/export/` | `GET` | Export logs for a `date` to CSV |
+| `/api/visitors/guards/` | `GET` | List guards in society (Committee) |
+| `/api/visitors/guards/` | `POST` | Add new guard (Committee) |
+| `/api/visitors/guards/<id>/` | `GET/PUT/DELETE` | Manage individual guard (Committee) |
 
 ### Notices
 
@@ -348,13 +413,13 @@ All APIs use JWT authentication. Token is stored in `localStorage` after login.
 
 **`societies`** — `id`, `name`, `address`, `city`, `state`, `wing_count`, `total_flats`, `plan_type`, `is_active`, `created_at`
 
-**`users` (CustomUser)** — `id`, `username`, `email`, `password`, `role` (admin/secretary/treasurer/committee/resident), `flat_no`, `wing`, `phone`, `society_id`, `is_approved`, `is_active`, `created_at`
+**`users` (CustomUser)** — `id`, `username`, `email`, `password`, `role` (admin/secretary/treasurer/committee/resident/guard), `flat_no`, `wing`, `phone`, `society_id`, `is_approved`, `is_active`, `created_at`
 
-**`committee_members`** — `id`, `user_id`, `society_id`, `role` (secretary/treasurer), `created_at`
+**`complaints`** — `id`, `society_id`, `submitted_by_id`, `title`, `description`, `audio_file_path`, `ai_transcript`, `language`, `category`, `priority` (low/medium/urgent), `status` (open/in_progress/resolved/closed), `assigned_to_id`, **`proof_image` (TEXT, Base64)**, `created_at`, `updated_at`
 
-**`residents`** — `id`, `user_id` (OneToOne), `society_id`, `flat_no`, `wing_no`, `mobile_no`, `created_at`
+**`visitors`** — `id`, `society_id`, `name`, `phone`, `wing`, `flat_no`, `purpose`, `status` (pending/approved/denied/entered/exited), `resident_id`, `created_by_id`, `entry_time`, `exit_time`, `passcode`, `is_pre_approved`, **`photo` (TEXT, Base64)**, `created_at`, `updated_at`
 
-**`complaints`** — `id`, `society_id`, `submitted_by_id`, `title`, `description`, `audio_file_path`, `ai_transcript`, `language`, `category`, `priority` (low/medium/urgent), `status` (open/in_progress/resolved/closed), `assigned_to_id`, `created_at`, `updated_at`
+**`emergency_alerts`** — `id`, `society_id`, `triggered_by_id`, `alert_type` (fire/medical/theft/other), `priority` (1=Fire, 2=Medical, 3=Theft), `location`, `status` (active/resolved/cancelled), `resolved_by_id`, `triggered_at`, `resolved_at`
 
 Other tables: `bylaws`, `services`, `service_slots`, `bookings`, `maintenance_categories`, `maintenance_ledger`, `dues`, `notices`, `audit_logs`, `complaint_notes`, `chat_rooms`, `chat_messages`
 
@@ -363,22 +428,34 @@ Other tables: `bylaws`, `services`, `service_slots`, `bookings`, `maintenance_ca
 ## 📁 Project Structure
 
 ```
-Panchayat-society-app/
+Panchayat-housing-society-main/
 ├── .env                          ← Secret keys (never commit)
 ├── manage.py
 ├── requirements.txt
 ├── panchayat/
-│   ├── settings.py
-│   ├── urls.py
+│   ├── settings.py               ← Django + Channels config
+│   ├── urls.py                   ← Master URL routing
+│   ├── asgi.py                   ← ASGI entry (Channels + JWT auth middleware)
 │   └── wsgi.py
 ├── apps/
 │   ├── accounts/                 ← Auth, users, societies
-│   ├── complaints/               ← Complaint management + voice
+│   ├── complaints/               ← Complaint management + voice + proof image
 │   ├── bylaws/                   ← PDF upload + AI Q&A
 │   ├── services/                 ← Service booking
-│   ├── finance/                  ← Maintenance + dues
+│   ├── finance/                  ← Maintenance + dues + PDF invoices
 │   ├── notices/                  ← Notice board
-│   ├── chat/                     ← Real-time messaging
+│   ├── chat/                     ← Real-time messaging (WebSocket)
+│   ├── visitors/                 ← Visitor management + guard accounts
+│   │   ├── models.py             ← Visitor (with photo), guard management
+│   │   ├── views.py              ← Entry, approval, check-in/out, export
+│   │   └── urls.py
+│   ├── alerts/                   ← 🚨 Emergency Alert System (NEW)
+│   │   ├── models.py             ← EmergencyAlert model
+│   │   ├── views.py              ← Trigger, cancel, resolve APIs
+│   │   ├── consumers.py          ← AlertConsumer WebSocket handler
+│   │   ├── routing.py            ← WebSocket URL routing
+│   │   ├── serializers.py        ← Alert serializers with cooldown validation
+│   │   └── tests.py              ← 9 alert + 3 WebSocket auth tests
 │   └── ai_engine/                ← Gemini + Groq integrations
 │       ├── gemini_client.py
 │       ├── groq_client.py
@@ -387,19 +464,21 @@ Panchayat-society-app/
 │   ├── base.html
 │   ├── login.html
 │   ├── register.html
-│   ├── admin/dashboard.html
-│   ├── committee/dashboard.html
-│   └── resident/dashboard.html
+│   ├── admin.html                ← Admin panel
+│   ├── committee.html            ← Committee dashboard (emergency modal, visitor logs)
+│   ├── resident.html             ← Resident dashboard (emergency buttons, proof capture)
+│   └── security_panel.html       ← Guard dashboard (photo capture, emergency panel)
 ├── static/
-│   ├── css/panchayat.css
+│   ├── css/
+│   │   ├── panchayat.css         ← Core styles
+│   │   └── themes.css            ← Theme system (6 themes)
 │   └── js/
 │       ├── api.js                ← Fetch with JWT
 │       ├── voice-recorder.js
-│       ├── bylaw-chat.js
-│       ├── chat.js                ← Chat functionality
 │       ├── admin.js
-│       ├── committee.js
-│       └── resident.js
+│       ├── committee.js          ← Emergency alerts, visitor logs, fire modal
+│       ├── resident.js           ← Emergency trigger, proof photo, visitor approval
+│       └── security.js           ← Guard operations, photo capture
 └── media/
     ├── bylaws/                   ← Uploaded PDFs
     └── audio/                    ← Voice recordings
@@ -411,14 +490,7 @@ Panchayat-society-app/
 
 ### `mysqlclient` not found
 ```bash
-# Windows
-pip install mysqlclient
-
-# Mac
-brew install mysql-client && pip install mysqlclient
-
-# Ubuntu
-sudo apt install python3-dev default-libmysqlclient-dev && pip install mysqlclient
+pip install -r requirements.txt  # uses PyMySQL, no compilation needed
 ```
 
 ### `Unknown database 'panchayat_db'`
@@ -433,12 +505,20 @@ python manage.py seed_panchayat
 ### Redirected to login on every page
 Token expired. Log in again. Check via DevTools → `F12` → Application → Local Storage.
 
-### Microphone permission denied
-Click the lock icon in the browser URL bar → Allow Microphone.
-> Voice recording only works on `localhost` or `HTTPS`.
+### Microphone or Camera permission denied
+Click the lock icon in the browser URL bar → Allow Microphone / Allow Camera.
+> Camera and microphone features only work on `localhost` or `HTTPS`.
+
+### WebSocket connection fails (`ws://` error)
+Ensure `DEBUG=True` in `.env`. Django Channels uses `InMemoryChannelLayer` in dev mode — no Redis required.
 
 ### Bylaw Bot says "Bylaws not found"
 Admin must upload a bylaw PDF first: `/admin-panel/` → Bylaws → Upload PDF.
+
+### Emergency alert not broadcasting in real time
+- Confirm the server is running with `runserver` (Channels-compatible)
+- Open DevTools → Console — check for WebSocket connection errors
+- Ensure JWT token is valid and passed as `?token=<jwt>` in the WS URL
 
 ### Edit / Delete button not showing on complaint
 
@@ -447,7 +527,24 @@ Admin must upload a bylaw PDF first: `/admin-panel/` → Bylaws → Upload PDF.
 | Edit | Open, In Progress |
 | Delete | Open only |
 
-Check via DevTools → Network → `/api/complaints/` → look for `can_edit` / `can_delete` in the response.
+---
+
+## 🧪 Test Suite
+
+All 34 tests pass across the full project:
+
+```bash
+python manage.py test
+# Ran 34 tests in ~22s — OK
+```
+
+Covered modules:
+- **Visitor Management** (7 tests) — isolation, pre-approval, ad-hoc flows
+- **Complaints** (4 tests) — proof image submission, cross-society isolation
+- **Finance** (6 tests) — invoices, dues
+- **Services & Bookings** (5 tests)
+- **Emergency Alerts** (9 tests) — trigger, cooldown, cancel, resolve, lockout, isolation
+- **WebSocket Auth** (3 tests) — valid token, invalid token, no token
 
 ---
 
@@ -457,4 +554,4 @@ This project is for educational/demo purposes. Built for Mahindra Splendour CHS.
 
 ---
 
-*Built with Django 4.2 · Bootstrap 5 · Google Gemini · Groq Whisper*
+*Built with Django 4.2 · Django Channels · Bootstrap 5 · Google Gemini · Groq Whisper · Web Audio API*
