@@ -5,13 +5,14 @@
 {% block extra_css %}
 <style>
   :root {
-    --security-primary: #198754;
-    --security-primary-hover: #146c43;
-    --security-bg: #f8f9fa;
+    --security-primary: var(--brand-primary);
+    --security-primary-hover: var(--brand-dark);
+    --security-bg: var(--bg-light);
   }
   
   body {
-    background-color: var(--security-bg);
+    background: var(--gradient-bg);
+    min-height: 100vh;
   }
 
   .security-header {

@@ -5,11 +5,12 @@
 {% block extra_css %}
 <style>
   .sidebar-admin {
-    background: linear-gradient(180deg, #1f2937 0%, #111827 100%);
+    background: var(--sidebar-bg) !important;
+    border-right: 1px solid var(--sidebar-border) !important;
   }
   
   .sidebar-admin .sidebar-header {
-    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    background: var(--gradient-primary) !important;
     padding: 20px;
   }
   
@@ -18,18 +19,18 @@
   }
   
   .sidebar-admin .nav-link {
-    color: #ffffff !important;
+    color: var(--sidebar-text) !important;
     font-size: 14px;
   }
   
   .sidebar-admin .nav-link:hover {
-    color: #ffffff !important;
-    background: rgba(255, 255, 255, 0.1);
+    color: var(--brand-primary) !important;
+    background: var(--sidebar-hover) !important;
   }
   
   .sidebar-admin .nav-link.active {
-    background: linear-gradient(135deg, #6366f1, #8b5cf6);
-    color: #ffffff !important;
+    background: var(--gradient-primary) !important;
+    color: white !important;
   }
   
   .sidebar-admin .nav-link i {
@@ -37,7 +38,7 @@
   }
   
   .sidebar-admin .sidebar-footer {
-    border-top-color: rgba(255, 255, 255, 0.1);
+    border-top: 1px solid var(--sidebar-border) !important;
   }
   
   /* Sidebar Theme Switcher */

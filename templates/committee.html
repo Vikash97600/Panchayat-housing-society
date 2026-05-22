@@ -5,25 +5,26 @@
 {% block extra_css %}
 <style>
   .sidebar-committee {
-    background: linear-gradient(180deg, #1e3a5f 0%, #0f172a 100%);
+    background: var(--sidebar-bg) !important;
+    border-right: 1px solid var(--sidebar-border) !important;
   }
   
   .sidebar-committee .sidebar-header {
-    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    background: var(--gradient-primary) !important;
   }
   
   .sidebar-committee .nav-link {
-    color: #ffffff !important;
+    color: var(--sidebar-text) !important;
   }
   
   .sidebar-committee .nav-link:hover {
-    color: #ffffff !important;
-    background: rgba(255, 255, 255, 0.1);
+    color: var(--brand-primary) !important;
+    background: var(--sidebar-hover) !important;
   }
   
   .sidebar-committee .nav-link.active {
-    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-    color: #ffffff !important;
+    background: var(--gradient-primary) !important;
+    color: white !important;
   }
   
   .sidebar-committee .role-badge {

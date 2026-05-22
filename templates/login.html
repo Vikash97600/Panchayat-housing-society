@@ -87,62 +87,93 @@
 
 {% block content %}
 <div class="login-page">
-  <div class="login-card animate__animated animate__scaleIn" role="main" aria-labelledby="login-title">
-    <!-- Logo Section -->
-    <div class="login-logo">
-      <div class="login-logo-icon animate__animated animate__pulse animate__infinite">
-        <i class="fas fa-building"></i>
-      </div>
-      <h1 id="login-title">Panchayat</h1>
-      <p>Housing Society Management</p>
+  <!-- Left panel for branding & features (visible on desktop) -->
+  <div class="login-panel-left">
+    <div class="brand-logo">
+      <i class="fas fa-building animate__animated animate__pulse animate__infinite"></i>
     </div>
+    <h2>Panchayat</h2>
+    <p>AI-Powered Housing Society Management for modern communities. Secure, smart, and fully connected.</p>
     
-    <!-- Login Form -->
-    <form id="login-form" role="form" aria-describedby="login-error" novalidate>
-      <div class="form-group">
-        <label for="email" class="form-label">Email Address</label>
-        <div class="form-icon-wrapper">
-          <i class="fas fa-envelope"></i>
-          <input type="email" class="form-control" id="email" placeholder="Enter your email" required aria-required="true">
-        </div>
-        <div class="form-error d-none" id="email-error"></div>
+    <div class="login-features">
+      <div class="login-feature-item">
+        <i class="fas fa-shield-alt"></i>
+        <span>Smart Visitor Management & Gate Security</span>
       </div>
-      
-      <div class="form-group">
-        <label for="password" class="form-label">Password</label>
-        <div class="form-icon-wrapper">
-          <i class="fas fa-lock"></i>
-          <input type="password" class="form-control" id="password" placeholder="Enter your password" required aria-required="true">
-        </div>
-        <div class="form-error d-none" id="password-error"></div>
+      <div class="login-feature-item">
+        <i class="fas fa-bullhorn"></i>
+        <span>One-Click Emergency Alert System</span>
       </div>
-      
-      <div class="remember-forgot">
-        <div class="form-check">
-          <input type="checkbox" class="form-check-input" id="remember">
-          <label for="remember" class="form-check-label">Remember me</label>
-        </div>
-        <a href="#" class="text-small" data-bs-toggle="modal" data-bs-target="#forgotPasswordModal">Forgot password?</a>
+      <div class="login-feature-item">
+        <i class="fas fa-credit-card"></i>
+        <span>Maintenance Billing & Facility Booking</span>
       </div>
-      
-      <button type="submit" class="btn btn-primary w-100 btn-lg" id="login-btn">
-        <i class="fas fa-sign-in-alt"></i> Sign In
-      </button>
-      
-      <div id="login-error" class="alert alert-danger d-none mt-3" role="alert"></div>
-    </form>
-    
-    <!-- Divider -->
-    <div class="divider">
-      <span>or</span>
+      <div class="login-feature-item">
+        <i class="fas fa-robot"></i>
+        <span>AI-Driven Grievances & Smart Bylaws Chat</span>
+      </div>
     </div>
-    
-    <!-- Register Link -->
-    <div class="text-center">
-      <p class="text-muted mb-2">Don't have an account?</p>
-      <a href="/register/" class="btn btn-outline">
-        <i class="fas fa-user-plus"></i> Register as Resident
-      </a>
+  </div>
+
+  <!-- Right panel containing the form card -->
+  <div class="login-panel-right">
+    <div class="login-card animate__animated animate__scaleIn" role="main" aria-labelledby="login-title">
+      <!-- Logo Section -->
+      <div class="login-logo">
+        <div class="login-logo-icon">
+          <i class="fas fa-building"></i>
+        </div>
+        <h1 id="login-title">Panchayat</h1>
+        <p>Housing Society Management</p>
+      </div>
+      
+      <!-- Login Form -->
+      <form id="login-form" role="form" aria-describedby="login-error" novalidate>
+        <div class="form-group mb-3">
+          <label for="email" class="form-label">Email Address</label>
+          <div class="form-icon-wrapper">
+            <i class="fas fa-envelope"></i>
+            <input type="email" class="form-control form-control-lg" id="email" placeholder="Enter your email" required aria-required="true">
+          </div>
+          <div class="form-error d-none" id="email-error"></div>
+        </div>
+        
+        <div class="form-group mb-3">
+          <label for="password" class="form-label">Password</label>
+          <div class="form-icon-wrapper">
+            <i class="fas fa-lock"></i>
+            <input type="password" class="form-control form-control-lg" id="password" placeholder="Enter your password" required aria-required="true">
+          </div>
+          <div class="form-error d-none" id="password-error"></div>
+        </div>
+        
+        <div class="remember-forgot">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="remember">
+            <label for="remember" class="form-check-label text-small">Remember me</label>
+          </div>
+          <a href="#" class="text-small font-semibold text-primary" data-bs-toggle="modal" data-bs-target="#forgotPasswordModal">Forgot password?</a>
+        </div>
+        
+        <button type="submit" class="btn btn-primary w-100 btn-lg btn-modern" id="login-btn">
+          <i class="fas fa-sign-in-alt me-2"></i> Sign In
+        </button>
+        
+        <div id="login-error" class="alert alert-danger d-none mt-3" role="alert"></div>
+      </form>
+      
+      <!-- Divider -->
+      <div class="divider">
+        <span>or</span>
+      </div>
+      
+      <!-- Register Link -->
+      <div class="text-center">
+        <p class="text-muted mb-3">Don't have an account?</p>
+        <a href="/register/" class="btn btn-outline w-100">
+          <i class="fas fa-user-plus me-2"></i> Register as Resident
+        </a>
+      </div>
     </div>
   </div>
 </div>

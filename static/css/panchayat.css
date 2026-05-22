@@ -1,6 +1,6 @@
 /* ==============================================
-   PANCHAYAT - Modern Housing Society Management
-   Comprehensive UI/UX Stylesheet
+   PANCHAYAT - Premium Housing Society Management
+   Comprehensive UI/UX Stylesheet v2.0
    ============================================== */
 
 /* ----- CSS Variables & Theme ----- */
@@ -46,11 +46,12 @@
   
   /* Spacing */
   --sidebar-width: 280px;
-  --header-height: 64px;
+  --header-height: 68px;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-lg: 18px;
+  --radius-xl: 28px;
+  --radius-2xl: 36px;
   
   /* Transitions */
   --transition-fast: 0.15s ease;
@@ -70,13 +71,15 @@ html {
 body {
   margin: 0;
   padding: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--dark);
   background: var(--gradient-bg);
   min-height: 100vh;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* Typography */
@@ -195,46 +198,67 @@ a:hover {
 }
 
 .sidebar-header {
-  padding: 24px;
-  border-bottom: 1px solid var(--border);
+  padding: 22px 24px;
+  border-bottom: 1px solid rgba(255,255,255,0.15);
   background: var(--gradient-primary);
   color: white;
+  position: relative;
+  overflow: hidden;
+}
+
+.sidebar-header::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  right: -30%;
+  width: 180px;
+  height: 180px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 50%;
+  pointer-events: none;
 }
 
 .sidebar-header .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
 }
 
 .sidebar-header .brand-icon {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   background: rgba(255, 255, 255, 0.2);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
-  animation: float 3s ease-in-out infinite;
+  font-size: 22px;
+  border: 1.5px solid rgba(255,255,255,0.3);
+  animation: float 4s ease-in-out infinite;
+  flex-shrink: 0;
 }
 
 .sidebar-header h3 {
   color: white;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
+  font-weight: 700;
   margin: 0;
+  letter-spacing: -0.3px;
 }
 
 .sidebar-header .role-badge {
   display: inline-block;
-  padding: 4px 12px;
-  background: rgba(255, 255, 255, 0.2);
+  padding: 4px 10px;
+  background: rgba(255, 255, 255, 0.22);
   border-radius: 20px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-top: 8px;
+  letter-spacing: 0.8px;
+  margin-top: 6px;
+  border: 1px solid rgba(255,255,255,0.25);
 }
 
 .sidebar-nav {
@@ -364,7 +388,7 @@ a:hover {
 /* ----- Cards ----- */
 .card {
   background: var(--bg-white);
-  border: none;
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   transition: var(--transition);
@@ -374,12 +398,24 @@ a:hover {
 .card:hover {
   box-shadow: var(--shadow-md);
   transform: translateY(-2px);
+  border-color: rgba(99,102,241,0.15);
 }
 
 .card-header {
-  padding: 20px 24px;
+  padding: 18px 24px;
   border-bottom: 1px solid var(--border);
-  background: var(--bg-light);
+  background: var(--bg-white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-header h5,
+.card-header h6 {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1rem;
 }
 
 .card-body {
@@ -401,6 +437,7 @@ a:hover {
   transition: var(--transition);
   position: relative;
   overflow: hidden;
+  border: 1px solid var(--border);
 }
 
 .stat-card::before {
@@ -414,9 +451,29 @@ a:hover {
   border-radius: var(--radius-lg) 0 0 var(--radius-lg);
 }
 
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  right: -10%;
+  width: 120px;
+  height: 120px;
+  background: var(--brand-ultra-light);
+  border-radius: 50%;
+  opacity: 0.6;
+  pointer-events: none;
+  transition: var(--transition);
+}
+
 .stat-card:hover {
   box-shadow: var(--shadow-lg);
-  transform: translateY(-4px);
+  transform: translateY(-5px);
+  border-color: rgba(99,102,241,0.2);
+}
+
+.stat-card:hover::after {
+  transform: scale(1.2);
+  opacity: 0.9;
 }
 
 .stat-card .stat-icon {
@@ -429,38 +486,54 @@ a:hover {
   font-size: 24px;
   margin-bottom: 16px;
   transition: var(--transition);
+  position: relative;
+  z-index: 1;
 }
 
 .stat-card:hover .stat-icon {
-  transform: scale(1.1) rotate(5deg);
+  transform: scale(1.12) rotate(6deg);
 }
 
 .stat-card .stat-value {
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: 2.1rem;
+  font-weight: 800;
   color: var(--dark);
   margin-bottom: 4px;
-  animation: fadeInUp 0.5s ease-out;
+  letter-spacing: -1px;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
 }
 
 .stat-card .stat-label {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--gray);
-  font-weight: 500;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  position: relative;
+  z-index: 1;
 }
 
 .stat-card .stat-change {
   font-size: 12px;
   font-weight: 600;
-  margin-top: 8px;
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 12px;
 }
 
 .stat-card .stat-change.positive {
   color: var(--success);
+  background: var(--success-light);
 }
 
 .stat-card .stat-change.negative {
   color: var(--danger);
+  background: var(--danger-light);
 }
 
 /* ----- Buttons ----- */
@@ -1033,38 +1106,142 @@ a:hover {
 .login-page {
   min-height: 100vh;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
   background: var(--gradient-bg);
-  padding: 20px;
   position: relative;
   overflow: hidden;
 }
 
-.login-page::before {
-  content: '';
-  position: absolute;
-  width: 600px;
-  height: 600px;
+/* Left branding panel */
+.login-panel-left {
+  display: none;
+  flex: 1;
   background: var(--gradient-primary);
-  border-radius: 50%;
-  top: -200px;
-  right: -200px;
-  opacity: 0.1;
+  position: relative;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px;
+  color: white;
+  text-align: center;
 }
 
-.login-page::after {
+@media (min-width: 900px) {
+  .login-panel-left {
+    display: flex;
+  }
+}
+
+.login-panel-left::before {
   content: '';
   position: absolute;
+  top: -15%;
+  left: -15%;
   width: 400px;
   height: 400px;
-  background: var(--brand-secondary);
+  background: rgba(255,255,255,0.08);
   border-radius: 50%;
-  bottom: -150px;
-  left: -150px;
-  opacity: 0.1;
 }
 
+.login-panel-left::after {
+  content: '';
+  position: absolute;
+  bottom: -20%;
+  right: -10%;
+  width: 320px;
+  height: 320px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 50%;
+}
+
+.login-panel-left .brand-logo {
+  width: 90px;
+  height: 90px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  margin: 0 auto 28px;
+  border: 2px solid rgba(255,255,255,0.35);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.2);
+  position: relative;
+  z-index: 1;
+  animation: float 4s ease-in-out infinite;
+}
+
+.login-panel-left h2 {
+  color: white;
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 16px;
+  position: relative;
+  z-index: 1;
+}
+
+.login-panel-left p {
+  color: rgba(255,255,255,0.85);
+  font-size: 16px;
+  line-height: 1.7;
+  max-width: 340px;
+  position: relative;
+  z-index: 1;
+}
+
+.login-features {
+  margin-top: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
+  text-align: left;
+}
+
+.login-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(255,255,255,0.9);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.login-feature-item i {
+  width: 32px;
+  height: 32px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+/* Right form panel */
+.login-panel-right {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 32px;
+  position: relative;
+  background: var(--bg-white);
+}
+
+@media (min-width: 900px) {
+  .login-panel-right {
+    width: 480px;
+    flex-shrink: 0;
+  }
+}
+
+/* Legacy login-card (centered layout for mobile/no-split) */
 .login-card {
   background: var(--bg-white);
   border-radius: var(--radius-xl);
@@ -1083,29 +1260,29 @@ a:hover {
   top: 0;
   left: 0;
   right: 0;
-  height: 6px;
+  height: 5px;
   background: var(--gradient-primary);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
 
 .login-logo {
   text-align: center;
-  margin-bottom: 36px;
+  margin-bottom: 32px;
 }
 
 .login-logo-icon {
-  width: 80px;
-  height: 80px;
-  margin: 0 auto 20px;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 16px;
   background: var(--gradient-primary);
   border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 36px;
+  font-size: 34px;
   color: white;
   box-shadow: var(--shadow-glow);
-  animation: glow 2s ease-in-out infinite;
+  animation: glow 2.5s ease-in-out infinite;
 }
 
 .login-logo h1 {
@@ -1113,13 +1290,15 @@ a:hover {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  font-size: 2rem;
-  margin-bottom: 8px;
+  font-size: 1.9rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+  letter-spacing: -0.5px;
 }
 
 .login-logo p {
   color: var(--gray);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 /* ----- Register Page ----- */
@@ -1788,10 +1967,10 @@ a:hover {
 .welcome-banner {
   background: var(--gradient-primary);
   color: white;
-  padding: 32px;
+  padding: 32px 36px;
   border-radius: var(--radius-lg);
-  margin-bottom: 32px;
-  box-shadow: var(--shadow-md);
+  margin-bottom: 28px;
+  box-shadow: 0 8px 32px rgba(99,102,241,0.25);
   position: relative;
   overflow: hidden;
 }
@@ -1799,24 +1978,43 @@ a:hover {
 .welcome-banner::before {
   content: '';
   position: absolute;
-  top: -50%;
-  right: -20%;
-  width: 300px;
-  height: 300px;
-  background: rgba(255, 255, 255, 0.1);
+  top: -60%;
+  right: -10%;
+  width: 280px;
+  height: 280px;
+  background: rgba(255, 255, 255, 0.08);
   border-radius: 50%;
+  pointer-events: none;
+}
+
+.welcome-banner::after {
+  content: '';
+  position: absolute;
+  bottom: -60%;
+  left: 5%;
+  width: 220px;
+  height: 220px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 50%;
+  pointer-events: none;
 }
 
 .welcome-banner h4 {
   color: white;
-  font-size: 1.75rem;
-  margin-bottom: 8px;
+  font-size: 1.7rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+  letter-spacing: -0.5px;
+  position: relative;
+  z-index: 1;
 }
 
 .welcome-banner p {
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 15px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 14px;
   margin: 0;
+  position: relative;
+  z-index: 1;
 }
 
 /* ----- Quick Actions ----- */

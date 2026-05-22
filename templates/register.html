@@ -3,51 +3,94 @@
 {% block title %}Register - Panchayat{% endblock %}
 
 {% block content %}
-<div class="login-page">
-  <div class="login-card">
+<div class="register-page">
+  <div class="register-card animate__animated animate__scaleIn">
+    <!-- Logo Section -->
     <div class="login-logo">
-      <h1><i class="fas fa-building"></i> Panchayat</h1>
-      <p>Register as Resident</p>
+      <div class="login-logo-icon animate__animated animate__pulse animate__infinite">
+        <i class="fas fa-building"></i>
+      </div>
+      <h1>Panchayat</h1>
+      <p>Create your Resident Account</p>
     </div>
     
-    <form id="register-form">
-      <div class="mb-3">
-        <label class="form-label">Full Name</label>
-        <input type="text" class="form-control" id="full_name" required>
+    <form id="register-form" novalidate>
+      <div class="form-group mb-3">
+        <label class="form-label" for="full_name">Full Name</label>
+        <div class="form-icon-wrapper">
+          <i class="fas fa-user"></i>
+          <input type="text" class="form-control form-control-lg" id="full_name" placeholder="Enter your full name" required>
+        </div>
       </div>
-      <div class="mb-3">
-        <label class="form-label">Email</label>
-        <input type="email" class="form-control" id="email" required>
+      
+      <div class="form-group mb-3">
+        <label class="form-label" for="email">Email Address</label>
+        <div class="form-icon-wrapper">
+          <i class="fas fa-envelope"></i>
+          <input type="email" class="form-control form-control-lg" id="email" placeholder="Enter your email" required>
+        </div>
       </div>
-      <div class="mb-3">
-        <label class="form-label">Phone</label>
-        <input type="text" class="form-control" id="phone" required>
+      
+      <div class="form-group mb-3">
+        <label class="form-label" for="phone">Phone Number</label>
+        <div class="form-icon-wrapper">
+          <i class="fas fa-phone"></i>
+          <input type="tel" class="form-control form-control-lg" id="phone" placeholder="Enter phone number" required>
+        </div>
       </div>
+      
       <div class="row">
         <div class="col-6 mb-3">
-          <label class="form-label">Flat Number</label>
-          <input type="text" class="form-control" id="flat_no" required>
+          <div class="form-group">
+            <label class="form-label" for="flat_no">Flat Number</label>
+            <div class="form-icon-wrapper">
+              <i class="fas fa-door-open"></i>
+              <input type="text" class="form-control form-control-lg" id="flat_no" placeholder="e.g. 402" required>
+            </div>
+          </div>
         </div>
         <div class="col-6 mb-3">
-          <label class="form-label">Wing</label>
-          <input type="text" class="form-control" id="wing" required>
+          <div class="form-group">
+            <label class="form-label" for="wing">Wing / Block</label>
+            <div class="form-icon-wrapper">
+              <i class="fas fa-building"></i>
+              <input type="text" class="form-control form-control-lg" id="wing" placeholder="e.g. A" required>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="mb-3">
-        <label class="form-label">Password</label>
-        <input type="password" class="form-control" id="password" required>
+      
+      <div class="form-group mb-3">
+        <label class="form-label" for="password">Password</label>
+        <div class="form-icon-wrapper">
+          <i class="fas fa-lock"></i>
+          <input type="password" class="form-control form-control-lg" id="password" placeholder="Create strong password" required>
+        </div>
       </div>
-      <div class="mb-3">
-        <label class="form-label">Confirm Password</label>
-        <input type="password" class="form-control" id="password_confirm" required>
+      
+      <div class="form-group mb-4">
+        <label class="form-label" for="password_confirm">Confirm Password</label>
+        <div class="form-icon-wrapper">
+          <i class="fas fa-shield-halved"></i>
+          <input type="password" class="form-control form-control-lg" id="password_confirm" placeholder="Confirm password" required>
+        </div>
       </div>
-      <button type="submit" class="btn btn-primary w-100" id="register-btn">
-        Register
+      
+      <button type="submit" class="btn btn-primary w-100 btn-lg btn-modern" id="register-btn">
+        <i class="fas fa-user-plus me-2"></i> Register Account
       </button>
     </form>
     
-    <div class="text-center mt-3">
-      <a href="/login/" class="text-muted">Already have an account? Sign in</a>
+    <!-- Divider -->
+    <div class="divider">
+      <span>or</span>
+    </div>
+    
+    <div class="text-center">
+      <p class="text-muted mb-3">Already have an account?</p>
+      <a href="/login/" class="btn btn-outline w-100">
+        <i class="fas fa-sign-in-alt me-2"></i> Sign In
+      </a>
     </div>
   </div>
 </div>

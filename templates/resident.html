@@ -12,25 +12,26 @@
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
   }
   .sidebar-resident {
-    background: linear-gradient(180deg, #065f46 0%, #064e3b 100%);
+    background: var(--sidebar-bg) !important;
+    border-right: 1px solid var(--sidebar-border) !important;
   }
   
   .sidebar-resident .sidebar-header {
-    background: linear-gradient(135deg, #10b981, #059669);
+    background: var(--gradient-primary) !important;
   }
   
   .sidebar-resident .nav-link {
-    color: #ffffff !important;
+    color: var(--sidebar-text) !important;
   }
   
   .sidebar-resident .nav-link:hover {
-    color: #ffffff !important;
-    background: rgba(255, 255, 255, 0.1);
+    color: var(--brand-primary) !important;
+    background: var(--sidebar-hover) !important;
   }
   
   .sidebar-resident .nav-link.active {
-    background: linear-gradient(135deg, #10b981, #059669);
-    color: #ffffff !important;
+    background: var(--gradient-primary) !important;
+    color: white !important;
   }
 
   /* Sub-tabs navigation */
@@ -557,7 +558,7 @@
 
   /* Welcome banner enhanced */
   .welcome-banner {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: var(--gradient-primary);
     color: var(--text-inverse, white);
     padding: 32px;
     border-radius: var(--radius-lg);
@@ -645,7 +646,7 @@
   }
   
   .profile-card-header {
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    background: var(--gradient-primary);
     padding: 32px;
     display: flex;
     align-items: center;
@@ -712,7 +713,7 @@
     width: 40px;
     height: 40px;
     border-radius: 10px;
-    background: linear-gradient(135deg, #059669, #047857);
+    background: var(--gradient-primary);
     display: flex;
     align-items: center;
     justify-content: center;
