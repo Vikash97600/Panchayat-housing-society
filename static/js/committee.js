@@ -2505,7 +2505,7 @@ window.showComplaintPhotoModal = showComplaintPhotoModal;
 async function loadVisitorLogs() {
   const tbody = document.getElementById('visitors-tbody');
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4"><div class="spinner"></div></td></tr>';
+  tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4"><div class="spinner"></div></td></tr>';
 
   const nameVal = document.getElementById('comm-log-filter-name') ? document.getElementById('comm-log-filter-name').value.trim() : '';
   const dateVal = document.getElementById('comm-log-filter-date') ? document.getElementById('comm-log-filter-date').value : '';
@@ -2522,7 +2522,7 @@ async function loadVisitorLogs() {
     if (result.success && result.data) {
       const visitors = result.data;
       if (visitors.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No visitor logs found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No visitor logs found.</td></tr>';
         return;
       }
 
@@ -2559,15 +2559,39 @@ async function loadVisitorLogs() {
               <div class="small">In: ${entryTime}</div>
               <div class="small text-muted">Out: ${exitTime}</div>
             </td>
+            <td>
+              <button class="btn btn-sm btn-outline-danger border-0" onclick="deleteVisitorLog(${v.id})" title="Delete Visitor Log">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </td>
           </tr>
         `;
       }).join('');
     } else {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Failed to load visitor logs.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Failed to load visitor logs.</td></tr>';
     }
   } catch (err) {
     console.error('Error loading visitor logs:', err);
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Connection error.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Connection error.</td></tr>';
+  }
+}
+
+async function deleteVisitorLog(id) {
+  if (!confirm("Are you sure you want to delete this visitor log?")) {
+    return;
+  }
+  try {
+    const response = await api.delete(`/visitors/${id}/`);
+    const result = await response.json();
+    if (result.success) {
+      showToast(result.message || 'Visitor log deleted successfully', 'success');
+      loadVisitorLogs();
+    } else {
+      showToast(result.message || 'Failed to delete visitor log', 'danger');
+    }
+  } catch(err) {
+    console.error(err);
+    showToast('Connection error. Failed to delete visitor log.', 'danger');
   }
 }
 
@@ -2706,6 +2730,7 @@ window.addGuard = addGuard;
 window.editGuard = editGuard;
 window.updateGuard = updateGuard;
 window.loadVisitorLogs = loadVisitorLogs;
+window.deleteVisitorLog = deleteVisitorLog;
 window.loadGuards = loadGuards;
 window.resetCommLogsFilter = resetCommLogsFilter;
 window.deleteCommOldLogs = deleteCommOldLogs;

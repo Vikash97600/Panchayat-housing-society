@@ -7,11 +7,7 @@
 const themes = {
   light: { name: 'Light', icon: 'fa-sun' },
   dark: { name: 'Dark', icon: 'fa-moon' },
-  green: { name: 'Green', icon: 'fa-leaf' },
-  gov: { name: 'Government', icon: 'fa-flag' },
-  'gov-admin': { name: 'Admin Governance', icon: 'fa-landmark' },
-  neon: { name: 'Neon', icon: 'fa-bolt' },
-  earth: { name: 'Earthy', icon: 'fa-seedling' }
+  system: { name: 'System default', icon: 'fa-desktop' }
 };
 
 // Default theme
@@ -30,20 +26,35 @@ function saveTheme(themeName) {
 
 // Apply theme to document
 function applyTheme(themeName) {
-  document.documentElement.setAttribute('data-theme', themeName);
+  let activeTheme = themeName;
+  
+  if (themeName === 'system') {
+    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    activeTheme = isDark ? 'dark' : 'light';
+  }
+  
+  document.documentElement.setAttribute('data-theme', activeTheme);
   saveTheme(themeName);
   updateAllThemeMenus(themeName);
-  console.log(`[THEME] Applied: ${themeName}`);
+  console.log(`[THEME] Option: ${themeName}, Applied Theme: ${activeTheme}`);
 }
 
 // Initialize theme on page load
 function initTheme() {
   let theme = getSavedTheme();
-  // Auto-apply gov-admin theme on admin page
-  if (window.location.pathname.includes('admin') || document.querySelector('.sidebar-admin')) {
-    theme = 'gov-admin';
-  }
   applyTheme(theme);
+  
+  // Listen for prefers-color-scheme changes
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  try {
+    mediaQuery.addEventListener('change', () => {
+      if (localStorage.getItem('panchayat_theme') === 'system') {
+        applyTheme('system');
+      }
+    });
+  } catch (e) {
+    console.error('Failed to bind prefers-color-scheme listener:', e);
+  }
 }
 
 // Update all theme menu UIs

@@ -210,6 +210,30 @@
     font-size: 14px;
   }
 
+  .quick-action-card.emergency-card {
+    background-color: rgba(239, 68, 68, 0.05);
+    border: 1.5px solid var(--danger) !important;
+  }
+  .quick-action-card.emergency-card::before {
+    background: var(--danger);
+  }
+  .quick-action-card.emergency-card .action-icon {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--danger);
+  }
+  .quick-action-card.emergency-card .action-label {
+    color: var(--danger);
+  }
+  .quick-action-card.emergency-card:hover {
+    background-color: rgba(239, 68, 68, 0.1);
+    box-shadow: 0 10px 25px rgba(239, 68, 68, 0.15);
+    border-color: var(--danger) !important;
+  }
+  .quick-action-card.emergency-card:hover .action-icon {
+    background: var(--danger);
+    color: var(--bg-white);
+  }
+
   /* Complaint Form - Modern */
   .complaint-form-modern {
     background: var(--bg-white);
@@ -839,12 +863,8 @@
     vertical-align: middle;
   }
   
-  .theme-dot.light { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
-  .theme-dot.dark { background: linear-gradient(135deg, #1f2937, #374151); }
-  .theme-dot.green { background: linear-gradient(135deg, #10b981, #059669); }
-  .theme-dot.gov { background: linear-gradient(135deg, #dc2626, #b91c1c); }
-  .theme-dot.neon { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
-  .theme-dot.earth { background: linear-gradient(135deg, #b45309, #92400e); }
+  .theme-dot.light { background: linear-gradient(135deg, #394864, #F5F4F0); }
+  .theme-dot.dark { background: linear-gradient(135deg, #374151, #1f2937); }
 
   /* Time slot calendar grid styles */
   .slots-grid {
@@ -1011,17 +1031,8 @@
             <button class="theme-option" data-theme="dark" onclick="setTheme('dark')">
               <span class="theme-dot dark"></span> Dark
             </button>
-            <button class="theme-option" data-theme="green" onclick="setTheme('green')">
-              <span class="theme-dot green"></span> Green
-            </button>
-            <button class="theme-option" data-theme="gov" onclick="setTheme('gov')">
-              <span class="theme-dot gov"></span> Govt
-            </button>
-            <button class="theme-option" data-theme="neon" onclick="setTheme('neon')">
-              <span class="theme-dot neon"></span> Neon
-            </button>
-            <button class="theme-option" data-theme="earth" onclick="setTheme('earth')">
-              <span class="theme-dot earth"></span> Earthy
+            <button class="theme-option" data-theme="system" onclick="setTheme('system')">
+              <span class="theme-dot system" style="background: #6c757d; display: flex; align-items: center; justify-content: center;"><i class="fas fa-desktop text-white" style="font-size: 0.6rem;"></i></span> System
             </button>
           </div>
         </div>
@@ -1120,6 +1131,30 @@
             <i class="fas fa-credit-card"></i>
           </div>
           <div class="action-label">Pay Dues</div>
+        </div>
+        <div class="quick-action-card" onclick="switchTab('notices')">
+          <div class="action-icon">
+            <i class="fas fa-bullhorn"></i>
+          </div>
+          <div class="action-label">View notice</div>
+        </div>
+        <div class="quick-action-card" onclick="switchTab('chat')">
+          <div class="action-icon">
+            <i class="fas fa-comments"></i>
+          </div>
+          <div class="action-label">Chat with Committee</div>
+        </div>
+        <div class="quick-action-card" onclick="switchTab('visitors')">
+          <div class="action-icon">
+            <i class="fas fa-user-friends"></i>
+          </div>
+          <div class="action-label">View visitors</div>
+        </div>
+        <div class="quick-action-card emergency-card" onclick="switchTab('emergency')">
+          <div class="action-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+          </div>
+          <div class="action-label">Emergency trigger</div>
         </div>
       </div>
     </div>

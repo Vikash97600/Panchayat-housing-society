@@ -8,86 +8,86 @@
    ============================================== */
 [data-theme="light"],
 :root {
-  /* Brand Colors */
-  --brand-primary: #6366f1;
-  --brand-secondary: #8b5cf6;
-  --brand-dark: #4f46e5;
-  --brand-light: #e0e7ff;
-  --brand-ultra-light: #f5f3ff;
-  
-  /* Semantic Colors */
-  --success: #10b981;
-  --success-light: #d1fae5;
-  --warning: #f59e0b;
-  --warning-light: #fef3c7;
-  --danger: #ef4444;
-  --danger-light: #fee2e2;
-  --info: #3b82f6;
-  --info-light: #dbeafe;
-  
-  /* Background & Text - CORE */
-  --bg-primary: #ffffff;
-  --bg-secondary: #f9fafb;
-  --bg-light: #f3f4f6;
-  --bg-offset: #f0f0f0;
-  --text-primary: #1f2937;
-  --text-secondary: #4b5563;
-  --text-muted: #9ca3af;
+  /* Brand Colors - Slate Navy */
+  --brand-primary: #394864;
+  --brand-secondary: #4a5a78;
+  --brand-dark: #2c384e;
+  --brand-light: #dbe2ef;
+  --brand-ultra-light: #f1f4f9;
+
+  /* Semantic - Governance */
+  --success: #2E7D32;
+  --success-light: #e8f5e9;
+  --warning: #F9A825;
+  --warning-light: #fff8e1;
+  --danger: #C62828;
+  --danger-light: #ffebee;
+  --info: #1565C0;
+  --info-light: #e3f2fd;
+
+  /* Background - Cream */
+  --bg-primary: #F5F4F0;
+  --bg-secondary: #ebeae5;
+  --bg-light: #e5e4df;
+  --bg-offset: #dcdbb5;
+  --text-primary: #394864;
+  --text-secondary: #4a5a78;
+  --text-muted: #6b7280;
   --text-inverse: #ffffff;
-  
-  /* Legacy mappings */
-  --dark: #1f2937;
-  --dark-secondary: #4b5563;
+
+  /* Legacy */
+  --dark: #394864;
+  --dark-secondary: #4a5a78;
   --gray: #6b7280;
   --gray-light: #9ca3af;
   --bg-white: #ffffff;
-  
+
   /* Borders */
-  --border: #e5e7eb;
-  --border-light: #f3f4f6;
-  --border-focus: #6366f1;
-  
+  --border: #c9c8c3;
+  --border-light: #e5e4df;
+  --border-focus: #394864;
+
   /* Card & Surface */
   --card-bg: #ffffff;
-  --card-border: #e5e7eb;
+  --card-border: #e5e4df;
   --surface-elevated: #ffffff;
-  
-  /* Sidebar */
-  --sidebar-bg: #ffffff;
-  --sidebar-border: #e5e7eb;
-  --sidebar-text: #1f2937;
-  --sidebar-text-muted: #6b7280;
-  --sidebar-hover: #f3f4f6;
-  --sidebar-active: #6366f1;
-  
+
+  /* Sidebar - Slate Navy */
+  --sidebar-bg: #394864;
+  --sidebar-border: #2c384e;
+  --sidebar-text: #ffffff;
+  --sidebar-text-muted: #a3b5c8;
+  --sidebar-hover: #4a5a78;
+  --sidebar-active: #F9A825;
+
   /* Gradients */
-  --gradient-primary: linear-gradient(135deg, #6366f1, #8b5cf6);
-  --gradient-success: linear-gradient(135deg, #10b981, #059669);
-  --gradient-bg: linear-gradient(135deg, #f5f3ff 0%, #eef2ff 50%, #e0e7ff 100%);
-  --gradient-card: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
-  
-  /* Shadows */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.07);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.15);
-  --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.3);
-  --shadow-glow-success: 0 0 20px rgba(16, 185, 129, 0.3);
-  
+  --gradient-primary: linear-gradient(135deg, #394864, #4a5a78);
+  --gradient-success: linear-gradient(135deg, #2E7D32, #1b5e20);
+  --gradient-bg: linear-gradient(135deg, #F5F4F0 0%, #ebeae5 50%, #e5e4df 100%);
+  --gradient-card: linear-gradient(180deg, #ffffff 0%, #fafaf9 100%);
+
+  /* Shadows - Minimal for governance */
+  --shadow-xs: 0 1px 2px rgba(57, 72, 100, 0.05);
+  --shadow-sm: 0 1px 3px rgba(57, 72, 100, 0.08);
+  --shadow-md: 0 2px 6px rgba(57, 72, 100, 0.1);
+  --shadow-lg: 0 4px 12px rgba(57, 72, 100, 0.12);
+  --shadow-xl: 0 8px 24px rgba(57, 72, 100, 0.15);
+  --shadow-glow: 0 0 15px rgba(57, 72, 100, 0.15);
+  --shadow-glow-success: 0 0 15px rgba(46, 125, 50, 0.15);
+
   /* Overlay */
-  --overlay-bg: rgba(0, 0, 0, 0.5);
-  --overlay-light: rgba(255, 255, 255, 0.8);
-  
+  --overlay-bg: rgba(57, 72, 100, 0.6);
+  --overlay-light: rgba(245, 244, 240, 0.9);
+
   /* Status */
-  --status-online: #10b981;
+  --status-online: #2E7D32;
   --status-offline: #9ca3af;
-  --status-busy: #ef4444;
-  --status-away: #f59e0b;
-  
-  /* Accent */
-  --accent: #6366f1;
-  --accent-hover: #4f46e5;
+  --status-busy: #C62828;
+  --status-away: #F9A825;
+
+  /* Accent - Saffron */
+  --accent: #F9A825;
+  --accent-hover: #f57f17;
 }
 
 /* ==============================================
@@ -525,12 +525,12 @@
    Deep Navy / Cream / Saffron
    ============================================== */
 [data-theme="gov-admin"] {
-  /* Brand Colors - Deep Navy */
-  --brand-primary: #1a2744;
-  --brand-secondary: #2d3e5c;
-  --brand-dark: #0f1829;
-  --brand-light: #d1d9e8;
-  --brand-ultra-light: #e8ecf3;
+  /* Brand Colors - Slate Navy */
+  --brand-primary: #394864;
+  --brand-secondary: #4a5a78;
+  --brand-dark: #2c384e;
+  --brand-light: #dbe2ef;
+  --brand-ultra-light: #f1f4f9;
 
   /* Semantic - Governance */
   --success: #2E7D32;
@@ -547,14 +547,14 @@
   --bg-secondary: #ebeae5;
   --bg-light: #e5e4df;
   --bg-offset: #dcdbb5;
-  --text-primary: #1a2744;
-  --text-secondary: #3d4a5c;
+  --text-primary: #394864;
+  --text-secondary: #4a5a78;
   --text-muted: #6b7280;
   --text-inverse: #ffffff;
 
   /* Legacy */
-  --dark: #1a2744;
-  --dark-secondary: #3d4a5c;
+  --dark: #394864;
+  --dark-secondary: #4a5a78;
   --gray: #6b7280;
   --gray-light: #9ca3af;
   --bg-white: #ffffff;
@@ -562,38 +562,38 @@
   /* Borders */
   --border: #c9c8c3;
   --border-light: #e5e4df;
-  --border-focus: #1a2744;
+  --border-focus: #394864;
 
   /* Card & Surface */
   --card-bg: #ffffff;
   --card-border: #e5e4df;
   --surface-elevated: #ffffff;
 
-  /* Sidebar - Dark Navy */
-  --sidebar-bg: #1a2744;
-  --sidebar-border: #0f1829;
+  /* Sidebar - Slate Navy */
+  --sidebar-bg: #394864;
+  --sidebar-border: #2c384e;
   --sidebar-text: #ffffff;
   --sidebar-text-muted: #a3b5c8;
-  --sidebar-hover: #2d3e5c;
+  --sidebar-hover: #4a5a78;
   --sidebar-active: #F9A825;
 
   /* Gradients */
-  --gradient-primary: linear-gradient(135deg, #1a2744, #2d3e5c);
+  --gradient-primary: linear-gradient(135deg, #394864, #4a5a78);
   --gradient-success: linear-gradient(135deg, #2E7D32, #1b5e20);
   --gradient-bg: linear-gradient(135deg, #F5F4F0 0%, #ebeae5 50%, #e5e4df 100%);
   --gradient-card: linear-gradient(180deg, #ffffff 0%, #fafaf9 100%);
 
   /* Shadows - Minimal for governance */
-  --shadow-xs: 0 1px 2px rgba(26, 39, 68, 0.05);
-  --shadow-sm: 0 1px 3px rgba(26, 39, 68, 0.08);
-  --shadow-md: 0 2px 6px rgba(26, 39, 68, 0.1);
-  --shadow-lg: 0 4px 12px rgba(26, 39, 68, 0.12);
-  --shadow-xl: 0 8px 24px rgba(26, 39, 68, 0.15);
-  --shadow-glow: 0 0 15px rgba(26, 39, 68, 0.15);
+  --shadow-xs: 0 1px 2px rgba(57, 72, 100, 0.05);
+  --shadow-sm: 0 1px 3px rgba(57, 72, 100, 0.08);
+  --shadow-md: 0 2px 6px rgba(57, 72, 100, 0.1);
+  --shadow-lg: 0 4px 12px rgba(57, 72, 100, 0.12);
+  --shadow-xl: 0 8px 24px rgba(57, 72, 100, 0.15);
+  --shadow-glow: 0 0 15px rgba(57, 72, 100, 0.15);
   --shadow-glow-success: 0 0 15px rgba(46, 125, 50, 0.15);
 
   /* Overlay */
-  --overlay-bg: rgba(26, 39, 68, 0.6);
+  --overlay-bg: rgba(57, 72, 100, 0.6);
   --overlay-light: rgba(245, 244, 240, 0.9);
 
   /* Status */
@@ -609,23 +609,23 @@
 
 [data-theme="gov-admin"] {
   /* Bootstrap 5 Override Variables */
-  --bs-primary: #1a2744;
+  --bs-primary: #394864;
   --bs-warning: #F9A825;
   --bs-success: #2E7D32;
   --bs-danger: #C62828;
   --bs-body-bg: #F5F4F0;
-  --bs-body-color: #1a2744;
+  --bs-body-color: #394864;
   --bs-border-color: #c9c8c3;
 }
 
 [data-theme="gov-admin"] .btn-primary {
-  background: #1a2744;
-  border-color: #1a2744;
+  background: #394864;
+  border-color: #394864;
 }
 
 [data-theme="gov-admin"] .btn-primary:hover {
-  background: #2d3e5c;
-  border-color: #2d3e5c;
+  background: #4a5a78;
+  border-color: #4a5a78;
 }
 
 [data-theme="gov-admin"] .page-wrapper {
@@ -634,7 +634,7 @@
 
 [data-theme="gov-admin"] .card {
   border: 1px solid #e5e4df;
-  box-shadow: 0 1px 3px rgba(26, 39, 68, 0.08);
+  box-shadow: 0 1px 3px rgba(57, 72, 100, 0.08);
 }
 
 [data-theme="gov-admin"] .table {
@@ -650,17 +650,17 @@
 }
 
 [data-theme="gov-admin"] .sidebar-admin {
-  background: #1a2744 !important;
+  background: #394864 !important;
 }
 
 [data-theme="gov-admin"] .sidebar-admin .nav-link.active {
   background: #F9A825 !important;
-  color: #1a2744 !important;
+  color: #394864 !important;
 }
 
 [data-theme="gov-admin"] .main-header {
   background: #ffffff;
-  border-bottom: 2px solid #1a2744;
+  border-bottom: 2px solid #394864;
 }
 
 [data-theme="gov-admin"] .stat-card {
@@ -668,7 +668,7 @@
 }
 
 [data-theme="gov-admin"] .stat-card.primary {
-  border-left-color: #1a2744;
+  border-left-color: #394864;
 }
 
 [data-theme="gov-admin"] .stat-card.success {

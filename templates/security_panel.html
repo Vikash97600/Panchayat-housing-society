@@ -1158,8 +1158,11 @@
                 <p class="mt-1"><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} &nbsp;|&nbsp; <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
                 <p class="text-muted text-small mt-1">${logMetaStr} &nbsp;|&nbsp; Host: ${visitor.resident_name}</p>
               </div>
-              <div class="visitor-meta">
+              <div class="visitor-meta d-flex flex-column align-items-end gap-2">
                 ${badgeHtml}
+                <button class="btn btn-sm btn-outline-danger border-0 p-1" onclick="deleteVisitorLog(${visitor.id})" title="Delete Visitor Log">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
               </div>
             </div>
           `;
@@ -1286,6 +1289,28 @@
       showToast('Connection error. Failed to delete old logs.', 'danger');
     }
   }
+
+  // Action: Delete a single visitor log
+  async function deleteVisitorLog(id) {
+    if (!confirm("Are you sure you want to delete this visitor log?")) {
+      return;
+    }
+    try {
+      const response = await api.delete(`/visitors/${id}/`);
+      const result = await response.json();
+      if (result.success) {
+        showToast(result.message || 'Visitor log deleted successfully', 'success');
+        fetchVisitorLogs();
+        fetchStatusCounts();
+      } else {
+        showToast(result.message || 'Failed to delete visitor log', 'danger');
+      }
+    } catch(err) {
+      console.error(err);
+      showToast('Connection error. Failed to delete visitor log.', 'danger');
+    }
+  }
+  window.deleteVisitorLog = deleteVisitorLog;
 
   // Action: Export logs for a specific date
   async function exportLogs() {

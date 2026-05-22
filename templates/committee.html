@@ -505,12 +505,8 @@
     flex-shrink: 0;
   }
   
-  .theme-dot.light { background: linear-gradient(135deg, #fbbf24, #fcd34d); }
+  .theme-dot.light { background: linear-gradient(135deg, #394864, #F5F4F0); }
   .theme-dot.dark { background: linear-gradient(135deg, #374151, #1f2937); }
-  .theme-dot.green { background: linear-gradient(135deg, #10b981, #059669); }
-  .theme-dot.gov { background: linear-gradient(135deg, #ff9933, #138808); }
-  .theme-dot.neon { background: linear-gradient(135deg, #ff00ff, #00ffff); }
-  .theme-dot.earth { background: linear-gradient(135deg, #b45309, #92400e); }
 
   /* Emergency Alert Styles */
   .alert-card-fire {
@@ -745,17 +741,8 @@
             <button class="theme-option" data-theme="dark" onclick="setTheme('dark')">
               <span class="theme-dot dark"></span> Dark
             </button>
-            <button class="theme-option" data-theme="green" onclick="setTheme('green')">
-              <span class="theme-dot green"></span> Green
-            </button>
-            <button class="theme-option" data-theme="gov" onclick="setTheme('gov')">
-              <span class="theme-dot gov"></span> Govt
-            </button>
-            <button class="theme-option" data-theme="neon" onclick="setTheme('neon')">
-              <span class="theme-dot neon"></span> Neon
-            </button>
-            <button class="theme-option" data-theme="earth" onclick="setTheme('earth')">
-              <span class="theme-dot earth"></span> Earthy
+            <button class="theme-option" data-theme="system" onclick="setTheme('system')">
+              <span class="theme-dot system" style="background: #6c757d; display: flex; align-items: center; justify-content: center;"><i class="fas fa-desktop text-white" style="font-size: 0.6rem;"></i></span> System
             </button>
           </div>
         </div>
@@ -884,6 +871,18 @@
                  <i class="fas fa-tools"></i>
                </div>
                <div class="action-label">Manage Services</div>
+             </div>
+             <div class="quick-action-card" onclick="switchTab('visitors');">
+               <div class="action-icon">
+                 <i class="fas fa-clipboard-list"></i>
+               </div>
+               <div class="action-label">View visitor logs</div>
+             </div>
+             <div class="quick-action-card" onclick="switchTab('chat');">
+               <div class="action-icon">
+                 <i class="fas fa-comments"></i>
+               </div>
+               <div class="action-label">Chat with residents</div>
              </div>
            </div>
          </div>
@@ -1446,11 +1445,12 @@
                   <th>Host Resident</th>
                   <th>Status</th>
                   <th>Check-In / Out</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="visitors-tbody">
                 <tr>
-                  <td colspan="7" class="text-center text-muted py-4">
+                  <td colspan="8" class="text-center text-muted py-4">
                     <div class="spinner"></div>
                   </td>
                 </tr>

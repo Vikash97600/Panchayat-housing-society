@@ -197,7 +197,7 @@ async function loadAISummary(forceRefresh = false) {
           `<span style="display:inline-block;padding:2px 8px;background:rgba(255,255,255,0.25);border-radius:12px;font-size:12px;margin-right:2px;">${cat}</span>`
         ).join('');
         headlineHtml = `
-          <div style="background:linear-gradient(135deg,#1a2744,#2d4a8a);color:#fff;border-radius:10px;padding:14px 16px;margin-bottom:12px;">
+          <div style="background:linear-gradient(135deg,#394864,#4a5a78);color:#fff;border-radius:10px;padding:14px 16px;margin-bottom:12px;">
             <div style="font-size:15px;font-weight:700;margin-bottom:6px;">
               <i class="fas fa-exclamation-circle me-2" style="color:#F9A825;"></i>${headline}
             </div>
@@ -1229,11 +1229,11 @@ function generateAdminReport(title, columns, rows) {
           text-align: center;
           margin-bottom: 30px;
           padding-bottom: 20px;
-          border-bottom: 2px solid #1a2744;
+          border-bottom: 2px solid #394864;
         }
         .header h1 {
           margin: 0;
-          color: #1a2744;
+          color: #394864;
           font-size: 28px;
         }
         .header p {
@@ -1254,7 +1254,7 @@ function generateAdminReport(title, columns, rows) {
         th {
           background-color: #f8f9fa;
           font-weight: 600;
-          color: #1a2744;
+          color: #394864;
         }
         tr:nth-child(even) {
           background-color: #fcfcfc;
