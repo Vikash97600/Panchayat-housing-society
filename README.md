@@ -18,6 +18,7 @@
 - [Overview](#-overview)
 - [Features](#-features)
 - [Tech Stack](#-tech-stack)
+- [Project Demo Video](#-project-demo-video)
 - [User Roles & Permissions](#-user-roles--permissions)
 - [Installation](#-installation)
 - [Quick Start Credentials](#-quick-start-credentials)
@@ -139,6 +140,12 @@
 | AI — Voice | Groq Whisper Large V3 | Voice complaint transcription |
 | Audio | Web Audio API | Programmatic emergency sirens |
 | File Storage | Django FileField | Local storage (S3-ready) |
+
+---
+
+## ▶️ Project Demo Video
+
+Watch demo video : https://drive.google.com/file/d/1irFdEUDbPq7_2arh4Gy8kUIPc8DNAiRV/view?usp=sharing
 
 ---
 
