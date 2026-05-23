@@ -1,35 +1,15 @@
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from apps.accounts.models import Society, CustomUser
+from apps.accounts.models import CustomUser
 
 
 class Command(BaseCommand):
-    help = 'Seed database with only admin user'
+    help = 'Seed database with only admin user (no society)'
 
     def handle(self, *args, **options):
         with transaction.atomic():
 
-            # Create Society
-            society, created = Society.objects.get_or_create(
-                name='Mahindra Splendour',
-                defaults={
-                    'address': 'Powai, Mumbai',
-                    'city': 'Mumbai',
-                    'state': 'Maharashtra',
-                    'wing_count': 4,
-                    'total_flats': 120,
-                    'plan_type': 'premium',
-                    'is_active': False
-                }
-            )
-
-            if created:
-                self.stdout.write(self.style.SUCCESS(f'Created society: {society.name}'))
-            else:
-                self.stdout.write(f'Society already exists: {society.name}')
-
-            # Create Admin User
             admin, created = CustomUser.objects.get_or_create(
                 email='admin@panchayat.com',
                 defaults={
@@ -37,7 +17,7 @@ class Command(BaseCommand):
                     'first_name': 'Super',
                     'last_name': 'Admin',
                     'role': 'admin',
-                    'society': society,
+                    'society': None,
                     'phone': '9900000001',
                     'is_approved': True,
                     'is_active': True
@@ -47,8 +27,8 @@ class Command(BaseCommand):
             if created:
                 admin.set_password('Admin@123')
                 admin.save()
-                self.stdout.write(self.style.SUCCESS('Created admin user'))
+                self.stdout.write(self.style.SUCCESS('✅ Admin user created'))
             else:
-                self.stdout.write('Admin already exists')
+                self.stdout.write('⚠️ Admin already exists')
 
-        self.stdout.write(self.style.SUCCESS('Admin-only database seeded successfully!'))
+        self.stdout.write(self.style.SUCCESS('🚀 Admin-only database seeded successfully!'))

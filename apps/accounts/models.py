@@ -3,6 +3,7 @@ from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
 from datetime import timedelta
 import uuid
+from django.core.exceptions import ValidationError
 
 
 class Society(models.Model):
@@ -47,7 +48,7 @@ class CustomUser(AbstractUser):
     flat_no = models.CharField(max_length=20, blank=True, null=True)
     wing = models.CharField(max_length=10, blank=True, null=True)
     phone = models.CharField(max_length=15, blank=True, null=True)
-    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='users')
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='users', null=True, blank=True)
     is_approved = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     last_login = models.DateTimeField(blank=True, null=True)
@@ -60,6 +61,15 @@ class CustomUser(AbstractUser):
 
     def get_full_name(self):
         return f"{self.first_name} {self.last_name}".strip() or self.username
+    
+    def clean(self):
+        if self.role != 'admin' and not self.society:
+            raise ValidationError("Non-admin users must belong to a society")
+        
+    
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
 
 class PasswordResetToken(models.Model):
