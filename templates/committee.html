@@ -698,6 +698,11 @@
               <i class="fas fa-users-viewfinder"></i> Visitor Logs
             </a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="polls">
+              <i class="fas fa-vote-yea"></i> Polls & Voting
+            </a>
+          </li>
         </ul>
       </div>
       
@@ -1062,6 +1067,34 @@
               <tr><td colspan="7" class="text-center py-4"><div class="spinner"></div></td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Polls & Voting -->
+    <div id="tab-polls" class="tab-content d-none animate__animated animate__fadeIn">
+      <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-vote-yea me-2" style="color: var(--brand-primary);"></i>Polls & Voting</h2>
+        <button class="btn btn-primary rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#createPollModal" onclick="resetPollForm()">
+          <i class="fas fa-plus me-2"></i>Create Poll
+        </button>
+      </div>
+
+      <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body p-3 bg-light rounded d-flex gap-2">
+          <button class="btn btn-sm btn-primary px-3 rounded-pill" id="btn-polls-active" onclick="switchPollsFilter('active')">
+            <i class="fas fa-play me-1"></i>Active Polls
+          </button>
+          <button class="btn btn-sm btn-outline-secondary px-3 rounded-pill" id="btn-polls-expired" onclick="switchPollsFilter('expired')">
+            <i class="fas fa-history me-1"></i>Expired Polls
+          </button>
+        </div>
+      </div>
+
+      <div id="polls-list-container" class="row g-4">
+        <div class="text-center py-5">
+          <div class="spinner spinner-lg"></div>
+          <p class="mt-3 text-muted">Loading polls...</p>
         </div>
       </div>
     </div>
@@ -1660,6 +1693,164 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
         <button type="button" class="btn btn-primary" onclick="updateNotice()">
+          <i class="fas fa-save me-2"></i>Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Poll Modal -->
+<div class="modal fade" id="createPollModal" tabindex="-1" aria-labelledby="createPollModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+      <div class="modal-header bg-primary text-white border-0 py-3" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
+        <h5 class="modal-title fw-bold" id="createPollModalLabel">
+          <i class="fas fa-plus-circle me-2"></i>Create New Society Poll
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <form id="create-poll-form" onsubmit="event.preventDefault(); submitCreatePoll();">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Poll Title *</label>
+            <input type="text" class="form-control" id="poll-title" required placeholder="e.g. Paint Society Building?">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Description / Context</label>
+            <textarea class="form-control" id="poll-description" rows="3" placeholder="Provide background context for residents to vote..."></textarea>
+          </div>
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Start Time *</label>
+              <input type="datetime-local" class="form-control" id="poll-start-time" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">End Time *</label>
+              <input type="datetime-local" class="form-control" id="poll-end-time" required>
+            </div>
+          </div>
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <div class="form-check form-switch p-3 bg-light rounded">
+                <input class="form-check-input ms-0 me-2" type="checkbox" id="poll-is-anonymous" style="float: left;">
+                <label class="form-check-label fw-semibold" for="poll-is-anonymous">Anonymous Voting</label>
+                <div class="form-text small">Hide resident identity on choices.</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check form-switch p-3 bg-light rounded">
+                <input class="form-check-input ms-0 me-2" type="checkbox" id="poll-show-results" checked style="float: left;">
+                <label class="form-check-label fw-semibold" for="poll-show-results">Show Live Results</label>
+                <div class="form-text small">Allow residents to see results after voting.</div>
+              </div>
+            </div>
+          </div>
+          <hr class="my-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0"><i class="fas fa-list-ol me-2 text-primary"></i>Voting Options *</h6>
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" onclick="addPollOptionField()">
+              <i class="fas fa-plus me-1"></i>Add Option
+            </button>
+          </div>
+          <div id="poll-options-container" class="d-flex flex-column gap-2 mb-3">
+            <div class="input-group poll-option-input-group">
+              <span class="input-group-text bg-light fw-bold text-muted">1</span>
+              <input type="text" class="form-control poll-option-input" required placeholder="Option 1">
+              <button type="button" class="btn btn-outline-danger" disabled onclick="removePollOptionField(this)"><i class="fas fa-trash"></i></button>
+            </div>
+            <div class="input-group poll-option-input-group">
+              <span class="input-group-text bg-light fw-bold text-muted">2</span>
+              <input type="text" class="form-control poll-option-input" required placeholder="Option 2">
+              <button type="button" class="btn btn-outline-danger" disabled onclick="removePollOptionField(this)"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer border-0 p-3 bg-light" style="border-bottom-left-radius: 16px; border-bottom-right-radius: 16px;">
+        <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="create-poll-form" class="btn btn-primary rounded-pill px-4">
+          <i class="fas fa-paper-plane me-2"></i>Launch Poll
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Poll Modal -->
+<div class="modal fade" id="editPollModal" tabindex="-1" aria-labelledby="editPollModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+      <div class="modal-header bg-primary text-white border-0 py-3" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
+        <h5 class="modal-title fw-bold" id="editPollModalLabel">
+          <i class="fas fa-edit me-2"></i>Edit Society Poll
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <form id="edit-poll-form" onsubmit="event.preventDefault(); submitEditPoll();">
+          <input type="hidden" id="edit-poll-id">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Poll Title *</label>
+            <input type="text" class="form-control" id="edit-poll-title" required placeholder="e.g. Paint Society Building?">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Description / Context</label>
+            <textarea class="form-control" id="edit-poll-description" rows="3" placeholder="Provide background context for residents to vote..."></textarea>
+          </div>
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Start Time *</label>
+              <input type="datetime-local" class="form-control" id="edit-poll-start-time" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">End Time *</label>
+              <input type="datetime-local" class="form-control" id="edit-poll-end-time" required>
+            </div>
+          </div>
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <div class="form-check form-switch p-3 bg-light rounded">
+                <input class="form-check-input ms-0 me-2" type="checkbox" id="edit-poll-is-anonymous" style="float: left;">
+                <label class="form-check-label fw-semibold" for="edit-poll-is-anonymous">Anonymous Voting</label>
+                <div class="form-text small">Hide resident identity on choices.</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check form-switch p-3 bg-light rounded">
+                <input class="form-check-input ms-0 me-2" type="checkbox" id="edit-poll-show-results" style="float: left;">
+                <label class="form-check-label fw-semibold" for="edit-poll-show-results">Show Live Results</label>
+                <div class="form-text small">Allow residents to see results after voting.</div>
+              </div>
+            </div>
+          </div>
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <div class="form-check form-switch p-3 bg-light rounded">
+                <input class="form-check-input ms-0 me-2" type="checkbox" id="edit-poll-is-active" style="float: left;">
+                <label class="form-check-label fw-semibold" for="edit-poll-is-active">Active Status</label>
+                <div class="form-text small">Toggle whether the poll is open for voting.</div>
+              </div>
+            </div>
+          </div>
+          <hr class="my-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0"><i class="fas fa-list-ol me-2 text-primary"></i>Voting Options *</h6>
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" id="edit-add-option-btn" onclick="addEditPollOptionField()">
+              <i class="fas fa-plus me-1"></i>Add Option
+            </button>
+          </div>
+          <div id="edit-poll-options-warning" class="alert alert-warning py-2 px-3 small d-none" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>Options cannot be modified because votes have already been cast.
+          </div>
+          <div id="edit-poll-options-container" class="d-flex flex-column gap-2 mb-3">
+            <!-- Populated via JS -->
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer border-0 p-3 bg-light" style="border-bottom-left-radius: 16px; border-bottom-right-radius: 16px;">
+        <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="edit-poll-form" class="btn btn-primary rounded-pill px-4">
           <i class="fas fa-save me-2"></i>Save Changes
         </button>
       </div>

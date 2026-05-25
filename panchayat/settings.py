@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'apps.chat',
     'apps.visitors',
     'apps.alerts',
+    'apps.polls',
 ]
 
 MIDDLEWARE = [

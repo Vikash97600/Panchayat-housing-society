@@ -118,6 +118,7 @@ urlpatterns = [
     path('api/ai/', include('apps.ai_engine.urls')),
     path('api/chat/', include('apps.chat.urls')),
     path('api/alerts/', include('apps.alerts.urls')),
+    path('api/polls/', include('apps.polls.urls')),
 ]
 
 if settings.DEBUG:

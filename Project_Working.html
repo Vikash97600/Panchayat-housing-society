@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panchayat - System Working & Technical Documentation</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <style>
+    /* Design Tokens & Theme Variables */
+    :root {
+      --primary: #394864;
+      --primary-light: #4a5a78;
+      --primary-dark: #2c384e;
+      --accent: #F9A825;
+      --accent-hover: #f57f17;
+      
+      --bg-cream: #F5F4F0;
+      --bg-card: #ffffff;
+      --bg-sidebar: #1e293b;
+      
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      --text-on-dark: #f8fafc;
+      
+      --border-color: #cbd5e1;
+      --border-light: #e2e8f0;
+      
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --warning: #a16207;
+      --warning-bg: #fef9c3;
+      --info: #1d4ed8;
+      --info-bg: #dbeafe;
+      
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      
+      --font-family: 'Inter', sans-serif;
+      --font-header: 'Outfit', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      
+      --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      --shadow-sm: 0 1px 2px rgba(57, 72, 100, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(57, 72, 100, 0.08), 0 2px 4px -2px rgba(57, 72, 100, 0.08);
+      --shadow-lg: 0 10px 15px -3px rgba(57, 72, 100, 0.1), 0 4px 6px -4px rgba(57, 72, 100, 0.1);
+    }
+
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-cream);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: var(--radius-sm);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-light);
+    }
+
+    /* Reset */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      line-height: 1.6;
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Sidebar Layout */
+    .sidebar {
+      width: 280px;
+      background-color: var(--bg-sidebar);
+      color: var(--text-on-dark);
+      padding: 30px 20px;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      overflow-y: auto;
+      z-index: 100;
+      border-right: 1px solid rgba(255,255,255,0.05);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 35px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .sidebar-brand i {
+      font-size: 26px;
+      color: var(--accent);
+    }
+
+    .sidebar-brand h2 {
+      font-family: var(--font-header);
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: 0.5px;
+    }
+
+    .sidebar-menu {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sidebar-menu li a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      color: rgba(255, 255, 255, 0.7);
+      text-decoration: none;
+      border-radius: var(--radius-md);
+      font-weight: 500;
+      font-size: 14px;
+      transition: var(--transition);
+    }
+
+    .sidebar-menu li a:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: var(--accent);
+    }
+
+    .sidebar-menu li a.active {
+      background-color: var(--accent);
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      color: var(--text-light);
+      text-align: center;
+    }
+
+    /* Main Content Layout */
+    .main-content {
+      margin-left: 280px;
+      padding: 40px 60px;
+      flex: 1;
+      max-width: calc(100vw - 280px);
+    }
+
+    /* Page Header */
+    .header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: var(--text-on-dark);
+      padding: 40px;
+      border-radius: var(--radius-lg);
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header::before {
+      content: '';
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 50%;
+      top: -100px;
+      right: -100px;
+    }
+
+    .header h1 {
+      font-family: var(--font-header);
+      font-weight: 800;
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+
+    .header p {
+      font-size: 16px;
+      opacity: 0.9;
+      max-width: 700px;
+      line-height: 1.6;
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: rgba(249, 168, 37, 0.2);
+      color: var(--accent);
+      padding: 6px 14px;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      border: 1px solid rgba(249, 168, 37, 0.3);
+    }
+
+    /* Section Styling */
+    section {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      margin-bottom: 40px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border-light);
+      scroll-margin-top: 40px; /* Offset for smooth scroll */
+    }
+
+    section h2 {
+      font-family: var(--font-header);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 24px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--bg-cream);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    section h2 i {
+      color: var(--accent);
+    }
+
+    section h3 {
+      font-family: var(--font-header);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--primary-light);
+      margin-top: 24px;
+      margin-bottom: 12px;
+    }
+
+    p {
+      margin-bottom: 16px;
+      color: var(--text-main);
+    }
+
+    /* Grid Layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 992px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Card Panels */
+    .card {
+      background-color: var(--bg-cream);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      border: 1px solid var(--border-light);
+      transition: var(--transition);
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-color);
+    }
+
+    .card h4 {
+      font-family: var(--font-header);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--primary-dark);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card h4 i {
+      color: var(--accent);
+    }
+
+    .card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 0;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+      margin-top: 10px;
+      box-shadow: var(--shadow-sm);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 14px 18px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    th {
+      background-color: var(--primary);
+      color: var(--text-on-dark);
+      font-weight: 600;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      font-size: 14px;
+      background-color: #ffffff;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background-color: #fafafa;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-success { background-color: var(--success-bg); color: var(--success); }
+    .badge-danger { background-color: var(--danger-bg); color: var(--danger); }
+    .badge-warning { background-color: var(--warning-bg); color: var(--warning); }
+    .badge-info { background-color: var(--info-bg); color: var(--info); }
+    .badge-primary { background-color: #f1f4f9; color: var(--primary); }
+
+    /* Code Blocks */
+    pre {
+      background-color: #1e293b;
+      color: #f8fafc;
+      padding: 20px;
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      margin-bottom: 20px;
+      border: 1px solid #0f172a;
+      box-shadow: var(--shadow-md);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      color: var(--danger);
+      background-color: var(--danger-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    pre code {
+      color: inherit;
+      background-color: transparent;
+      padding: 0;
+      border-radius: 0;
+    }
+
+    /* Lists */
+    ul, ol {
+      margin-left: 24px;
+      margin-bottom: 16px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    /* Step flow widget */
+    .step-flow {
+      position: relative;
+      margin: 30px 0;
+      padding-left: 30px;
+      border-left: 3px solid var(--primary-light);
+    }
+
+    .step-item {
+      position: relative;
+      margin-bottom: 24px;
+    }
+
+    .step-item::before {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background-color: var(--accent);
+      border: 3px solid var(--bg-card);
+      border-radius: 50%;
+      left: -39px;
+      top: 4px;
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+
+    .step-title {
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--primary-dark);
+      margin-bottom: 4px;
+    }
+
+    .step-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      margin-bottom: 20px;
+      border-left: 4px solid;
+      font-size: 14px;
+    }
+
+    .alert-info {
+      background-color: var(--info-bg);
+      color: var(--info);
+      border-left-color: #2563eb;
+    }
+
+    .alert-warning {
+      background-color: var(--warning-bg);
+      color: var(--warning);
+      border-left-color: #ca8a04;
+    }
+
+    .alert-success {
+      background-color: var(--success-bg);
+      color: var(--success);
+      border-left-color: #16a34a;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        position: relative;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+      }
+      .main-content {
+        margin-left: 0;
+        padding: 20px;
+        max-width: 100vw;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <i class="fa-solid fa-building"></i>
+      <h2>Panchayat Docs</h2>
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="#overview" class="active"><i class="fa-solid fa-house"></i> Project Overview</a></li>
+      <li><a href="#tech-stack"><i class="fa-solid fa-microchip"></i> Tech Stack</a></li>
+      <li><a href="#user-roles"><i class="fa-solid fa-users"></i> Roles & Permissions</a></li>
+      <li><a href="#functionalities"><i class="fa-solid fa-cubes"></i> System Functionalities</a></li>
+      <li><a href="#workflows"><i class="fa-solid fa-route"></i> End-to-End Workflows</a></li>
+      <li><a href="#database"><i class="fa-solid fa-database"></i> Database Interaction</a></li>
+      <li><a href="#automation"><i class="fa-solid fa-robot"></i> Automation Features</a></li>
+      <li><a href="#conclusion"><i class="fa-solid fa-circle-check"></i> Conclusion</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <p>Panchayat Housing Society System</p>
+      <p>Version 2.4 &bull; 2026</p>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <!-- Hero Header -->
+    <header class="header">
+      <div class="header-badge">
+        <i class="fa-solid fa-circle-info"></i> Official Technical Working Document
+      </div>
+      <h1>Panchayat System Working Guide</h1>
+      <p>
+        Detailed documentation explaining the system architecture, user roles, core workflows, database design, 
+        and automation logic behind the Panchayat Housing Society Management System.
+      </p>
+    </header>
+
+    <!-- SECTION 1: Overview -->
+    <section id="overview">
+      <h2><i class="fa-solid fa-house"></i> 1. Project Overview</h2>
+      <p>
+        <strong>Panchayat</strong> is a highly integrated, production-level, multi-tenant web application designed for 
+        housing society committees, residents, and gate security. The platform consolidates society operations 
+        by replacing uncoordinated WhatsApp groups, paper gate logs, and billing ledger books with a unified, real-time portal.
+      </p>
+      <p>
+        The system handles core pain points including unorganized resident complaints (with audio and webcam photo support), 
+        security gate locks/lockouts, dynamic emergency sirens, amenity reservations, and transparent financial ledger audits.
+      </p>
+      
+      <div class="grid-3">
+        <div class="card">
+          <h4><i class="fa-solid fa-shield-halved"></i> Gate Security</h4>
+          <p>Real-time webcam visitor checks, 6-digit passcode check-ins, dynamic resident approvals, and logs audit.</p>
+        </div>
+        <div class="card">
+          <h4><i class="fa-solid fa-bell"></i> Emergency alerts</h4>
+          <p>Instantly alerts society residents and guards during active fire, medical, or theft emergency scenarios.</p>
+        </div>
+        <div class="card">
+          <h4><i class="fa-solid fa-brain"></i> AI Integrations</h4>
+          <p>Natural voice-complaint transcriptions via Whisper, automated bill summaries, and rule citations via RAG chat.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Tech Stack -->
+    <section id="tech-stack">
+      <h2><i class="fa-solid fa-microchip"></i> 2. Technologies Used</h2>
+      <p>
+        The system is constructed with a modern, asynchronous-ready python web stack integrated with specialized AI services and web APIs:
+      </p>
+      
+      <table>
+        <thead>
+          <tr>
+            <th>Layer</th>
+            <th>Technology</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Core Backend</strong></td>
+            <td>Python 3.11, Django 4.2 (LTS)</td>
+            <td>Framework for routing, request handling, ORM, models, and template rendering.</td>
+          </tr>
+          <tr>
+            <td><strong>Asynchronous / WS</strong></td>
+            <td>Django Channels 4.x, WebSockets</td>
+            <td>Handles real-time duplex connections for emergency alerts and user chat routing.</td>
+          </tr>
+          <tr>
+            <td><strong>REST API Service</strong></td>
+            <td>Django REST Framework (DRF), SimpleJWT</td>
+            <td>Provides token-based stateless API authentication for front-end calls.</td>
+          </tr>
+          <tr>
+            <td><strong>Relational Database</strong></td>
+            <td>MySQL 8.0 / PyMySQL</td>
+            <td>Relational storage supporting strict foreign key constraints and transactional integrity.</td>
+          </tr>
+          <tr>
+            <td><strong>Core AI Services</strong></td>
+            <td>Google Gemini 1.5 Flash API</td>
+            <td>Responsible for Bylaws RAG chat, dynamic monthly dues explanations, and complaints summarization.</td>
+          </tr>
+          <tr>
+            <td><strong>Voice Transcriptions</strong></td>
+            <td>Groq Whisper Large V3 API</td>
+            <td>Converts audio complaint files (Hindi, Marathi, English, Tamil) to text.</td>
+          </tr>
+          <tr>
+            <td><strong>Sirens & Audio</strong></td>
+            <td>HTML5 Web Audio API</td>
+            <td>Dynamically synthesizes emergency sirens in real-time without relying on static files.</td>
+          </tr>
+          <tr>
+            <td><strong>PDF Engine</strong></td>
+            <td>ReportLab / WeasyPrint</td>
+            <td>Generates official monthly billing maintenance invoices automatically.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 3: Roles & Permissions -->
+    <section id="user-roles">
+      <h2><i class="fa-solid fa-users"></i> 3. User Roles & Permissions</h2>
+      <p>
+        The system maintains four distinct primary roles: **Admin**, **Committee** (Secretary, Treasurer, and General Committee), 
+        **Resident**, and **Security Guard**. Access privileges are strictly validated via DRF custom permission classes 
+        (e.g., <code>IsAdmin</code>, <code>IsCommittee</code>, <code>IsResident</code>).
+      </p>
+      
+      <table>
+        <thead>
+          <tr>
+            <th>Module Action</th>
+            <th>Admin</th>
+            <th>Committee</th>
+            <th>Resident</th>
+            <th>Guard</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Setup Society & Onboard Committee</strong></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+          </tr>
+          <tr>
+            <td><strong>Onboard Residents / Manage Guards</strong></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+          </tr>
+          <tr>
+            <td><strong>Resolve / Edit complaints</strong></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-primary">Own only</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+          </tr>
+          <tr>
+            <td><strong>Add Monthly Expenses / Categories</strong></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+          </tr>
+          <tr>
+            <td><strong>Ask Bylaw Bot (Gemini AI RAG)</strong></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+          </tr>
+          <tr>
+            <td><strong>Trigger / Cancel Emergency Alert</strong></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+          </tr>
+          <tr>
+            <td><strong>Resolve Active Alert</strong></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-success">Yes</span></td>
+          </tr>
+          <tr>
+            <td><strong>Pre-approve Guests (Generate Passcode)</strong></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+          </tr>
+          <tr>
+            <td><strong>Check-In/Check-Out Gate Entries</strong></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-success">Yes</span></td>
+          </tr>
+          <tr>
+            <td><strong>View Immutable Audit Logs</strong></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-success">Yes</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+            <td><span class="badge badge-danger">No</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Role-Based Dashboard URLs</h3>
+      <ul>
+        <li><strong>Admin Portal:</strong> <code>/admin-panel/</code> &mdash; Global society onboarding, version history, audit logs view.</li>
+        <li><strong>Committee Dashboard:</strong> <code>/committee/</code> &mdash; Dynamic dashboard, expenses, notice board management, fire sirens.</li>
+        <li><strong>Resident Dashboard:</strong> <code>/resident/</code> &mdash; Chat widget, emergency alert buttons, service slots booking calendar.</li>
+        <li><strong>Security Guard Dashboard:</strong> <code>/security-panel/</code> &mdash; Glassmorphism gate interface, webcam photo entry, passcode check.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 4: System Functionalities -->
+    <section id="functionalities">
+      <h2><i class="fa-solid fa-cubes"></i> 4. System Functionalities & Modules</h2>
+      
+      <h3>4.1 Complaint Management</h3>
+      <p>
+        Allows residents to submit text or voice grievances. The system uses webcam integration so residents can capture 
+        and submit Base64 photo proof along with the ticket.
+      </p>
+      <ul>
+        <li><strong>Voice Complaints:</strong> Audio captured as WebM/WAV, sent to <code>/api/complaints/voice/transcribe/</code>, and transcribed via Groq Whisper API.</li>
+        <li><strong>Inbox Summary:</strong> Google Gemini parses active tickets via <code>/api/ai/summary/</code>, grouping issues by category (e.g. plumbing, parking) and highlighting critical items.</li>
+        <li><strong>Database Action:</strong> Inserts records into the <code>complaints</code> table (including the <code>proof_image</code> base64 text) with a status lifecycle of <code>Open &rarr; In Progress &rarr; Resolved &rarr; Closed</code>.</li>
+      </ul>
+
+      <h3>4.2 Bylaw Bot</h3>
+      <p>
+        Combines PDF parsing and LLMs to act as an AI legal consultant for society residents.
+      </p>
+      <ul>
+        <li><strong>PDF Upload:</strong> The Admin uploads a bylaw document PDF. The text is extracted and stored in the database.</li>
+        <li><strong>Ask Interface:</strong> Residents query the bot via <code>POST /api/bylaws/ask/</code>. Gemini processes the question against extracted bylaws text, returning accurate citations with Rule numbers.</li>
+      </ul>
+
+      <h3>4.3 Emergency Alert System</h3>
+      <p>
+        A life-safety broadcast system with tight multi-society group isolation and anti-spam protocols.
+      </p>
+      <ul>
+        <li><strong>Trigger:</strong> Residents trigger fire, medical, or theft emergencies at <code>POST /api/alerts/</code>. </li>
+        <li><strong>Anti-Spam & Window:</strong> Enforces a 60-second trigger cooldown and provides a 10-second cancel window.</li>
+        <li><strong>Active Lockout:</strong> While an alert is active, security guards are blocked from checking in new visitors, and must resolve the alert before resuming normal gate operations.</li>
+        <li><strong>Sirens:</strong> The Web Audio API dynamically synthesizes emergency sounds client-side in the browser when the WebSocket receives a trigger broadcast.</li>
+      </ul>
+
+      <h3>4.4 Visitor Management & Photo Capture</h3>
+      <p>
+        Gate check-ins require security guards to capture live webcam pictures of visitors at the gate.
+      </p>
+      <ul>
+        <li><strong>Pre-Approval:</strong> Residents generate a 6-digit code for their guests. Guards verify the code via <code>POST /api/visitors/verify-passcode/</code>.</li>
+        <li><strong>Ad-Hoc:</strong> For unscheduled guests, the guard registers the visitor details and takes their photo. This sends an approval request to the resident. The resident receives a toast notification showing the visitor's face and selects "Approve" or "Deny".</li>
+      </ul>
+
+      <h3>4.5 Maintenance & Billing</h3>
+      <p>
+        Tracks society expenses, distributes payments, and generates statements dynamically.
+      </p>
+      <ul>
+        <li><strong>Ledger Calculation:</strong> Committee logs monthly expenses. The system divides total maintenance expenses by total flats to calculate the per-flat dues.</li>
+        <li><strong>AI Explanation:</strong> Gemini automatically writes a plain-language summary explaining where the maintenance funds are going.</li>
+        <li><strong>PDF Delivery:</strong> ReportLab/WeasyPrint compiles invoices, inserts digital signature fields, and emails the PDF statement directly to the resident's registered email address.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 5: Detailed Workflows -->
+    <section id="workflows">
+      <h2><i class="fa-solid fa-route"></i> 5. End-to-End Workflows</h2>
+      
+      <h3>Workflow A: Onboarding & On-site Activation</h3>
+      <div class="step-flow">
+        <div class="step-item">
+          <div class="step-title">1. Society Creation (Admin)</div>
+          <div class="step-desc">The Admin creates a new society record. It is set to <code>is_active = False</code> by default.</div>
+        </div>
+        <div class="step-item">
+          <div class="step-title">2. Onboard Committee Members</div>
+          <div class="step-desc">The Admin assigns the Secretary and Treasurer to the society, causing the society record status to auto-activate.</div>
+        </div>
+        <div class="step-item">
+          <div class="step-title">3. Controlled Onboarding (Secretary)</div>
+          <div class="step-desc">The Secretary logs in and registers resident accounts. The system does not allow arbitrary public sign-ups for security reasons.</div>
+        </div>
+      </div>
+
+      <h3>Workflow B: Ad-Hoc Gate Visitor Check-In</h3>
+      <div class="step-flow">
+        <div class="step-item">
+          <div class="step-title">1. Gate Registration (Guard)</div>
+          <div class="step-desc">The Guard captures the visitor's details and a webcam snapshot, sending the data to the API as a <code>pending</code> log entry.</div>
+        </div>
+        <div class="step-item">
+          <div class="step-title">2. Live Approval Request (Resident)</div>
+          <div class="step-desc">The resident receives a real-time notification with the visitor's details and photo.</div>
+        </div>
+        <div class="step-item">
+          <div class="step-title">3. Check-In Authorization (Guard)</div>
+          <div class="step-desc">Upon resident approval, the guard checks in the guest. The entry is logged in the system.</div>
+        </div>
+      </div>
+
+      <h3>Workflow C: Emergency Alert Broadcast</h3>
+      <div class="step-flow">
+        <div class="step-item">
+          <div class="step-title">1. Alert Initiation (Resident)</div>
+          <div class="step-desc">A resident triggers an emergency. The system validates the 60-second cooldown period.</div>
+        </div>
+        <div class="step-item">
+          <div class="step-title">2. WebSocket Broadcast (System)</div>
+          <div class="step-desc">The system broadcasts the alert to the socket group `society_&lt;id&gt;_alerts`. Lockouts are activated.</div>
+        </div>
+        <div class="step-item">
+          <div class="step-title">3. Resolution (Guard/Committee)</div>
+          <div class="step-desc">The guard or a committee member clicks the "Resolve" button. The system cancels sirens and unlocks the gate.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: Database Interaction -->
+    <section id="database">
+      <h2><i class="fa-solid fa-database"></i> 6. Database Interaction & Models</h2>
+      <p>
+        The backend manages the MySQL database through the Django ORM. Key database schemas and model dependencies are detailed below.
+      </p>
+
+      <h3>Schema Reference Code</h3>
+      <pre><code># apps/accounts/models.py (CustomUser Model Schema)
+class CustomUser(AbstractUser):
+    ROLE_CHOICES = [
+        ('admin', 'Admin'),
+        ('secretary', 'Secretary'),
+        ('treasurer', 'Treasurer'),
+        ('committee', 'Committee'),
+        ('resident', 'Resident'),
+        ('guard', 'Security Guard'),
+    ]
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='resident')
+    flat_no = models.CharField(max_length=20, blank=True, null=True)
+    wing = models.CharField(max_length=10, blank=True, null=True)
+    phone = models.CharField(max_length=15, blank=True, null=True)
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='users', null=True, blank=True)
+    is_approved = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_login = models.DateTimeField(blank=True, null=True)
+
+# apps/visitors/models.py (Visitor Model Schema)
+class Visitor(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending Approval'),
+        ('approved', 'Approved'),
+        ('denied', 'Denied'),
+        ('entered', 'Entered'),
+        ('exited', 'Exited'),
+    ]
+    society = models.ForeignKey(Society, on_delete=models.CASCADE, related_name='visitors')
+    name = models.CharField(max_length=100)
+    phone = models.CharField(max_length=15)
+    wing = models.CharField(max_length=10)
+    flat_no = models.CharField(max_length=20)
+    purpose = models.CharField(max_length=255)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    resident = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='visitor_invites')
+    entry_time = models.DateTimeField(null=True, blank=True)
+    exit_time = models.DateTimeField(null=True, blank=True)
+    passcode = models.CharField(max_length=6, blank=True, null=True)
+    is_pre_approved = models.BooleanField(default=False)
+    photo = models.TextField(blank=True, null=True) # Stored as Base64 encoded string
+    created_at = models.DateTimeField(auto_now_add=True)</code></pre>
+
+      <div class="alert alert-info">
+        <strong>Data Integrity Notice:</strong> Dynamic cascading delete rules exist on the `Society` relationship. 
+        Deleting a society automatically removes related bills, user lists, visitor logs, and complaints, preventing orphan database entries.
+      </div>
+    </section>
+
+    <!-- SECTION 7: Automation Features -->
+    <section id="automation">
+      <h2><i class="fa-solid fa-robot"></i> 7. Automation Features</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h4><i class="fa-solid fa-envelope-open-text"></i> Automated Statement Delivery</h4>
+          <p>
+            When the treasurer generates the monthly maintenance dues, the backend triggers a background worker thread. 
+            The system renders a customized invoice using <code>invoice_pdf.html</code>, embeds the treasurer's signature, 
+            compiles it to a PDF document, and emails it directly to the resident.
+          </p>
+        </div>
+        <div class="card">
+          <h4><i class="fa-solid fa-broom"></i> Automated Data Pruning</h4>
+          <p>
+            A database cleaning task is scheduled via the visitor management system. Guards can trigger pruning via 
+            <code>DELETE /api/visitors/delete-old/</code> to automatically delete gate logs and visitor snapshots older 
+            than 30 days, freeing up disk space.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 8: Conclusion -->
+    <section id="conclusion">
+      <h2><i class="fa-solid fa-circle-check"></i> 8. Conclusion</h2>
+      <p>
+        The Panchayat Housing Society Management System provides a secure, modern, and reliable solution for residential 
+        communities. Using clean Django architectures, real-time WebSocket channels, and Gemini AI assistants, it digitizes 
+        manual processes and improves gate security.
+      </p>
+    </header>
+
+  </main>
+
+  <script>
+    // Simple smooth scrolling and active menu indicator logic
+    document.querySelectorAll('.sidebar-menu li a').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        
+        // Remove active class from all menu links
+        document.querySelectorAll('.sidebar-menu li a').forEach(link => {
+          link.classList.remove('active');
+        });
+        
+        // Add active class to clicked link
+        this.classList.add('active');
+        
+        // Smooth scroll to target
+        const targetId = this.getAttribute('href');
+        const targetElement = document.querySelector(targetId);
+        if (targetElement) {
+          targetElement.scrollIntoView({
+            behavior: 'smooth'
+          });
+        }
+      });
+    });
+
+    // Dynamic scroll spy to update active sidebar menu item based on current viewport section
+    window.addEventListener('scroll', () => {
+      let currentSection = '';
+      const sections = document.querySelectorAll('section');
+      
+      sections.forEach(section => {
+        const sectionTop = section.offsetTop;
+        const sectionHeight = section.clientHeight;
+        if (pageYOffset >= (sectionTop - 120)) {
+          currentSection = '#' + section.getAttribute('id');
+        }
+      });
+
+      if (currentSection) {
+        document.querySelectorAll('.sidebar-menu li a').forEach(link => {
+          if (link.getAttribute('href') === currentSection) {
+            link.classList.add('active');
+          } else {
+            link.classList.remove('active');
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

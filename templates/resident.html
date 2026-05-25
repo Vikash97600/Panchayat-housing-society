@@ -984,6 +984,11 @@
             </a>
           </li>
           <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="polls">
+              <i class="fas fa-vote-yea"></i> Polls & Voting
+            </a>
+          </li>
+          <li class="nav-item">
             <a class="nav-link text-danger fw-bold" href="#" data-tab="emergency">
               <i class="fas fa-exclamation-triangle text-danger"></i> Emergency Trigger
             </a>
@@ -1459,6 +1464,32 @@
       <div class="card">
         <div class="card-body" id="notices-list">
           <div class="text-center py-4"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Polls & Voting Tab -->
+    <div id="tab-polls" class="tab-content d-none animate__animated animate__fadeIn">
+      <div class="page-header mb-4">
+        <h2><i class="fas fa-vote-yea me-2" style="color: var(--brand-primary);"></i>Polls & Voting</h2>
+        <p class="text-muted">Participate in decision-making for your housing society securely.</p>
+      </div>
+
+      <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body p-3 bg-light rounded d-flex gap-2">
+          <button class="btn btn-sm btn-primary px-3 rounded-pill" id="btn-resident-polls-active" onclick="switchResidentPollsFilter('active')">
+            <i class="fas fa-play me-1"></i>Active Polls
+          </button>
+          <button class="btn btn-sm btn-outline-secondary px-3 rounded-pill" id="btn-resident-polls-expired" onclick="switchResidentPollsFilter('expired')">
+            <i class="fas fa-history me-1"></i>Expired/Voted Polls
+          </button>
+        </div>
+      </div>
+
+      <div id="resident-polls-list" class="row g-4">
+        <div class="text-center py-5">
+          <div class="spinner spinner-lg"></div>
+          <p class="mt-3 text-muted">Loading polls...</p>
         </div>
       </div>
     </div>

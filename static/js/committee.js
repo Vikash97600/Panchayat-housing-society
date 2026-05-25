@@ -1968,6 +1968,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (tabId === 'visitors') {
       loadVisitorLogs();
     }
+    if (tabId === 'polls') {
+      loadPolls();
+    }
     // Stop chat polling when leaving chat tab
     if (tabId !== 'chat' && typeof stopPolling === 'function') {
       stopPolling();
@@ -3070,6 +3073,614 @@ document.addEventListener('click', () => {
   }
 });
 
+// ============================================
+// Polls & Voting System (Committee Logic)
+// ============================================
+let currentPollsFilter = 'active';
+
+function switchPollsFilter(filter) {
+  currentPollsFilter = filter;
+  const activeBtn = document.getElementById('btn-polls-active');
+  const expiredBtn = document.getElementById('btn-polls-expired');
+  if (filter === 'active') {
+    if (activeBtn) activeBtn.className = 'btn btn-sm btn-primary px-3 rounded-pill';
+    if (expiredBtn) expiredBtn.className = 'btn btn-sm btn-outline-secondary px-3 rounded-pill';
+  } else {
+    if (activeBtn) activeBtn.className = 'btn btn-sm btn-outline-secondary px-3 rounded-pill';
+    if (expiredBtn) expiredBtn.className = 'btn btn-sm btn-primary px-3 rounded-pill';
+  }
+  loadPolls();
+}
+
+async function loadPolls() {
+  const container = document.getElementById('polls-list-container');
+  if (!container) return;
+  container.innerHTML = '<div class="col-12 text-center py-5"><div class="spinner spinner-lg"></div><p class="mt-3 text-muted">Loading polls...</p></div>';
+
+  try {
+    const res = await api.get(`/polls/?status=${currentPollsFilter}`);
+    const data = await res.json();
+    const polls = data.results || data || [];
+
+    if (polls.length === 0) {
+      container.innerHTML = `
+        <div class="col-12 text-center py-5">
+          <div class="empty-state">
+            <i class="fas fa-vote-yea empty-state-icon text-muted" style="font-size: 3rem; margin-bottom: 12px; display: block;"></i>
+            <h5 class="mt-3 text-muted">No ${currentPollsFilter} polls found</h5>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = polls.map(poll => {
+      const isExpired = poll.is_expired;
+      const totalVotes = poll.total_votes || 0;
+      
+      // Calculate option progress bars HTML
+      const optionsHtml = (poll.options || []).map(opt => {
+        const pct = opt.percentage || 0;
+        return `
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="fw-semibold text-secondary small">${opt.text}</span>
+              <span class="badge bg-light text-dark small border">${opt.vote_count} votes (${pct}%)</span>
+            </div>
+            <div class="progress" style="height: 10px; border-radius: 5px; background-color: #f1f5f9;">
+              <div class="progress-bar bg-primary" role="progressbar" style="width: ${pct}%; border-radius: 5px;" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Show list of voters if poll is not anonymous
+      let votersHtml = '';
+      if (!poll.is_anonymous) {
+        votersHtml = `
+          <div class="mt-3 pt-3 border-top text-start">
+            <button class="btn btn-sm btn-outline-info rounded-pill py-1 px-3" type="button" data-bs-toggle="collapse" data-bs-target="#voters-collapse-${poll.id}" aria-expanded="false">
+              <i class="fas fa-users me-1"></i>View Voter Breakdown
+            </button>
+            <div class="collapse mt-2" id="voters-collapse-${poll.id}">
+              <div class="card card-body p-2 bg-light border-0 small text-start" style="border-radius: 8px;">
+                <div id="voters-list-${poll.id}"><span class="text-muted">Loading breakdown...</span></div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        votersHtml = `
+          <div class="mt-3 pt-3 border-top small text-muted text-start">
+            <i class="fas fa-user-secret me-1"></i>Anonymous poll - Voter identities are hidden.
+          </div>
+        `;
+      }
+
+      return `
+        <div class="col-md-6">
+          <div class="card border-0 shadow-sm h-100 rounded" style="border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;">
+            <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-start">
+              <div>
+                <span class="badge ${isExpired ? 'bg-danger' : 'bg-success'} rounded-pill">
+                  ${isExpired ? 'Expired' : 'Active'}
+                </span>
+                ${poll.is_anonymous ? '<span class="badge bg-secondary rounded-pill ms-1"><i class="fas fa-user-secret me-1"></i>Anonymous</span>' : ''}
+              </div>
+              <div class="d-flex gap-1">
+                ${!isExpired ? `
+                <button class="btn btn-sm btn-outline-primary border-0 rounded-circle" onclick="openEditPollModal(${poll.id})" title="Edit Poll">
+                  <i class="fas fa-edit"></i>
+                </button>
+                ` : ''}
+                <button class="btn btn-sm btn-outline-danger border-0 rounded-circle" onclick="deletePoll(${poll.id})" title="Delete Poll">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+            <div class="card-body pt-2 d-flex flex-column justify-content-between flex-grow-1">
+              <div>
+                <h5 class="card-title fw-bold text-dark mb-1 text-start">${poll.title}</h5>
+                <p class="card-text text-muted small mb-3 text-start">${poll.description || 'No description provided.'}</p>
+                
+                <div class="bg-light p-2 rounded mb-3 text-start small" style="border-radius: 8px;">
+                  <div><strong>Start:</strong> ${formatDate(poll.start_time)} ${formatTime(poll.start_time)}</div>
+                  <div><strong>End:</strong> ${formatDate(poll.end_time)} ${formatTime(poll.end_time)}</div>
+                </div>
+
+                <div class="my-3">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold text-dark small"><i class="fas fa-chart-pie me-1 text-primary"></i>Results</span>
+                    <span class="text-muted small">Total: <strong>${totalVotes} votes</strong></span>
+                  </div>
+                  ${optionsHtml}
+                </div>
+              </div>
+              
+              <div>
+                ${votersHtml}
+                <div class="mt-3 text-end text-muted small">
+                  Created by: <strong>${poll.created_by_name || 'Committee'}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Attach listeners for collapsible voter breakdowns (non-anonymous)
+    polls.forEach(poll => {
+      if (!poll.is_anonymous) {
+        const collapseEl = document.getElementById(`voters-collapse-${poll.id}`);
+        if (collapseEl) {
+          collapseEl.addEventListener('show.bs.collapse', async () => {
+            const listDiv = document.getElementById(`voters-list-${poll.id}`);
+            if (!listDiv) return;
+            try {
+              const detailRes = await api.get(`/polls/${poll.id}/`);
+              const detail = await detailRes.json();
+              const voters = detail.voters || [];
+              if (voters.length === 0) {
+                listDiv.innerHTML = '<span class="text-muted">No votes registered yet.</span>';
+              } else {
+                listDiv.innerHTML = voters.map(v => `
+                  <div class="d-flex justify-content-between border-bottom py-1">
+                    <span><strong>${v.full_name || 'Resident'}</strong></span>
+                    <span class="text-primary">${v.option_text}</span>
+                  </div>
+                `).join('');
+              }
+            } catch (err) {
+              listDiv.innerHTML = '<span class="text-danger">Error loading breakdown.</span>';
+            }
+          });
+        }
+      }
+    });
+
+  } catch (err) {
+    console.error('Error loading polls:', err);
+    container.innerHTML = '<div class="col-12 text-center py-5 text-danger"><i class="fas fa-exclamation-triangle me-2"></i>Failed to load polls.</div>';
+  }
+}
+
+function resetPollForm() {
+  const form = document.getElementById('create-poll-form');
+  if (form) form.reset();
+  
+  const startInput = document.getElementById('poll-start-time');
+  const endInput = document.getElementById('poll-end-time');
+  
+  const now = new Date();
+  // Adjust time to local string input format: YYYY-MM-DDThh:mm
+  const tzOffset = now.getTimezoneOffset() * 60000;
+  const localISOTime = (new Date(now.getTime() - tzOffset)).toISOString().slice(0, 16);
+  if (startInput) startInput.value = localISOTime;
+
+  const twoDaysLater = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
+  const endLocalISOTime = (new Date(twoDaysLater.getTime() - tzOffset)).toISOString().slice(0, 16);
+  if (endInput) endInput.value = endLocalISOTime;
+
+  const container = document.getElementById('poll-options-container');
+  if (container) {
+    container.innerHTML = `
+      <div class="input-group poll-option-input-group">
+        <span class="input-group-text bg-light fw-bold text-muted">1</span>
+        <input type="text" class="form-control poll-option-input" required placeholder="Option 1">
+        <button type="button" class="btn btn-outline-danger" disabled onclick="removePollOptionField(this)"><i class="fas fa-trash"></i></button>
+      </div>
+      <div class="input-group poll-option-input-group mt-2">
+        <span class="input-group-text bg-light fw-bold text-muted">2</span>
+        <input type="text" class="form-control poll-option-input" required placeholder="Option 2">
+        <button type="button" class="btn btn-outline-danger" disabled onclick="removePollOptionField(this)"><i class="fas fa-trash"></i></button>
+      </div>
+    `;
+  }
+}
+
+function addPollOptionField() {
+  const container = document.getElementById('poll-options-container');
+  if (!container) return;
+
+  const groups = container.querySelectorAll('.poll-option-input-group');
+  const index = groups.length + 1;
+
+  const newGroup = document.createElement('div');
+  newGroup.className = 'input-group poll-option-input-group mt-2 animate__animated animate__fadeIn';
+  newGroup.innerHTML = `
+    <span class="input-group-text bg-light fw-bold text-muted">${index}</span>
+    <input type="text" class="form-control poll-option-input" required placeholder="Option ${index}">
+    <button type="button" class="btn btn-outline-danger" onclick="removePollOptionField(this)"><i class="fas fa-trash"></i></button>
+  `;
+  container.appendChild(newGroup);
+
+  // Enable all delete buttons
+  container.querySelectorAll('.poll-option-input-group button').forEach(btn => btn.disabled = false);
+}
+
+function removePollOptionField(btn) {
+  const container = document.getElementById('poll-options-container');
+  if (!container) return;
+
+  const row = btn.closest('.poll-option-input-group');
+  row.remove();
+
+  const groups = container.querySelectorAll('.poll-option-input-group');
+  groups.forEach((group, idx) => {
+    group.querySelector('.input-group-text').textContent = idx + 1;
+    const input = group.querySelector('.poll-option-input');
+    input.placeholder = `Option ${idx + 1}`;
+    
+    const deleteBtn = group.querySelector('button');
+    if (groups.length <= 2) {
+      deleteBtn.disabled = true;
+    } else {
+      deleteBtn.disabled = false;
+    }
+  });
+}
+
+function parseLocalDateTime(str) {
+  if (!str) return null;
+  const parts = str.split('T');
+  if (parts.length !== 2) return new Date(str);
+  const dateParts = parts[0].split('-');
+  const timeParts = parts[1].split(':');
+  if (dateParts.length !== 3 || timeParts.length < 2) return new Date(str);
+  
+  const year = parseInt(dateParts[0], 10);
+  const month = parseInt(dateParts[1], 10) - 1; // 0-indexed
+  const day = parseInt(dateParts[2], 10);
+  const hour = parseInt(timeParts[0], 10);
+  const minute = parseInt(timeParts[1], 10);
+  
+  return new Date(year, month, day, hour, minute);
+}
+
+async function submitCreatePoll() {
+  const title = document.getElementById('poll-title').value.trim();
+  const desc = document.getElementById('poll-description').value.trim();
+  const start = document.getElementById('poll-start-time').value;
+  const end = document.getElementById('poll-end-time').value;
+  const isAnon = document.getElementById('poll-is-anonymous').checked;
+  const showRes = document.getElementById('poll-show-results').checked;
+
+  if (!title) {
+    showToast('Please enter a poll title.', 'error');
+    return;
+  }
+  if (!start || !end) {
+    showToast('Please enter start and end times.', 'error');
+    return;
+  }
+
+  const startDate = parseLocalDateTime(start);
+  const endDate = parseLocalDateTime(end);
+
+  if (!startDate || isNaN(startDate.getTime()) || !endDate || isNaN(endDate.getTime())) {
+    showToast('Please enter valid start and end dates.', 'error');
+    return;
+  }
+
+  if (startDate >= endDate) {
+    showToast('End time must be after start time.', 'error');
+    return;
+  }
+
+  const optionInputs = document.querySelectorAll('.poll-option-input');
+  const options = [];
+  optionInputs.forEach(input => {
+    const val = input.value.trim();
+    if (val) options.push(val);
+  });
+
+  if (options.length < 2) {
+    showToast('Please enter at least 2 voting options.', 'error');
+    return;
+  }
+
+  const data = {
+    title: title,
+    description: desc,
+    start_time: startDate.toISOString(),
+    end_time: endDate.toISOString(),
+    allow_multiple: false,
+    is_anonymous: isAnon,
+    show_results: showRes,
+    options: options
+  };
+
+  const btn = document.querySelector('#createPollModal .modal-footer .btn-primary');
+  setButtonLoading(btn, true);
+
+  try {
+    const res = await api.post('/polls/', data);
+    const result = await res.json();
+    if (res.status === 201 && result.success) {
+      showToast('Poll launched successfully!', 'success');
+      const modalInstance = bootstrap.Modal.getInstance(document.getElementById('createPollModal'));
+      if (modalInstance) modalInstance.hide();
+      loadPolls();
+    } else {
+      let errMsg = 'Failed to create poll.';
+      if (result.message) {
+        errMsg = result.message;
+      } else if (result && typeof result === 'object') {
+        const errors = [];
+        for (const [key, value] of Object.entries(result)) {
+          const fieldName = key.replace('_', ' ');
+          if (Array.isArray(value)) {
+            errors.push(`${fieldName}: ${value.join(', ')}`);
+          } else if (typeof value === 'string') {
+            errors.push(`${fieldName}: ${value}`);
+          }
+        }
+        if (errors.length > 0) {
+          errMsg = errors.join('; ');
+        }
+      }
+      showToast(errMsg, 'error');
+    }
+  } catch (err) {
+    console.error('Create poll error:', err);
+    showToast('An error occurred while launching poll.', 'error');
+  } finally {
+    setButtonLoading(btn, false);
+  }
+}
+
+async function deletePoll(id) {
+  if (!confirm('Are you sure you want to delete this poll? All related votes will be lost.')) return;
+  
+  try {
+    const res = await api.delete(`/polls/${id}/`);
+    const result = await res.json();
+    if (result.success) {
+      showToast('Poll deleted successfully.', 'success');
+      loadPolls();
+    } else {
+      showToast(result.message || 'Failed to delete poll.', 'error');
+    }
+  } catch (err) {
+    showToast('Error deleting poll.', 'error');
+  }
+}
+
+async function openEditPollModal(id) {
+  const form = document.getElementById('edit-poll-form');
+  if (form) form.reset();
+  
+  try {
+    const res = await api.get(`/polls/${id}/`);
+    const poll = await res.json();
+    
+    if (poll.is_expired) {
+      showToast('Expired polls cannot be edited.', 'error');
+      return;
+    }
+    
+    document.getElementById('edit-poll-id').value = poll.id;
+    document.getElementById('edit-poll-title').value = poll.title;
+    document.getElementById('edit-poll-description').value = poll.description || '';
+    
+    // Dates formatting to local string for input datetime-local
+    if (poll.start_time) {
+      const startDate = new Date(poll.start_time);
+      const tzOffset = startDate.getTimezoneOffset() * 60000;
+      const localStartTime = (new Date(startDate.getTime() - tzOffset)).toISOString().slice(0, 16);
+      document.getElementById('edit-poll-start-time').value = localStartTime;
+    }
+    if (poll.end_time) {
+      const endDate = new Date(poll.end_time);
+      const tzOffset = endDate.getTimezoneOffset() * 60000;
+      const localEndTime = (new Date(endDate.getTime() - tzOffset)).toISOString().slice(0, 16);
+      document.getElementById('edit-poll-end-time').value = localEndTime;
+    }
+    
+    document.getElementById('edit-poll-is-anonymous').checked = poll.is_anonymous;
+    document.getElementById('edit-poll-show-results').checked = poll.show_results;
+    document.getElementById('edit-poll-is-active').checked = poll.is_active;
+
+    const totalVotes = poll.total_votes || 0;
+    const warningEl = document.getElementById('edit-poll-options-warning');
+    const addOptionBtn = document.getElementById('edit-add-option-btn');
+    const container = document.getElementById('edit-poll-options-container');
+    
+    if (container) {
+      container.innerHTML = '';
+      
+      const options = poll.options || [];
+      options.forEach((opt, idx) => {
+        const group = document.createElement('div');
+        group.className = 'input-group edit-poll-option-input-group mt-2';
+        group.innerHTML = `
+          <span class="input-group-text bg-light fw-bold text-muted">${idx + 1}</span>
+          <input type="text" class="form-control edit-poll-option-input" required placeholder="Option ${idx + 1}" value="${opt.text}">
+          <button type="button" class="btn btn-outline-danger edit-option-delete-btn" onclick="removeEditPollOptionField(this)"><i class="fas fa-trash"></i></button>
+        `;
+        container.appendChild(group);
+      });
+    }
+
+    if (totalVotes > 0) {
+      if (warningEl) warningEl.classList.remove('d-none');
+      if (addOptionBtn) addOptionBtn.classList.add('d-none');
+      // Disable inputs and buttons
+      document.querySelectorAll('.edit-poll-option-input').forEach(input => input.disabled = true);
+      document.querySelectorAll('.edit-option-delete-btn').forEach(btn => btn.disabled = true);
+    } else {
+      if (warningEl) warningEl.classList.add('d-none');
+      if (addOptionBtn) addOptionBtn.classList.remove('d-none');
+      // Enable inputs and buttons
+      document.querySelectorAll('.edit-poll-option-input').forEach(input => input.disabled = false);
+      const deleteBtns = document.querySelectorAll('.edit-option-delete-btn');
+      deleteBtns.forEach(btn => {
+        btn.disabled = deleteBtns.length <= 2;
+      });
+    }
+
+    const editModal = new bootstrap.Modal(document.getElementById('editPollModal'));
+    editModal.show();
+  } catch (err) {
+    console.error('Error opening edit poll modal:', err);
+    showToast('Failed to load poll details.', 'error');
+  }
+}
+
+function addEditPollOptionField() {
+  const container = document.getElementById('edit-poll-options-container');
+  if (!container) return;
+
+  const groups = container.querySelectorAll('.edit-poll-option-input-group');
+  const index = groups.length + 1;
+
+  const newGroup = document.createElement('div');
+  newGroup.className = 'input-group edit-poll-option-input-group mt-2 animate__animated animate__fadeIn';
+  newGroup.innerHTML = `
+    <span class="input-group-text bg-light fw-bold text-muted">${index}</span>
+    <input type="text" class="form-control edit-poll-option-input" required placeholder="Option ${index}">
+    <button type="button" class="btn btn-outline-danger edit-option-delete-btn" onclick="removeEditPollOptionField(this)"><i class="fas fa-trash"></i></button>
+  `;
+  container.appendChild(newGroup);
+
+  // Enable all delete buttons
+  container.querySelectorAll('.edit-poll-option-input-group button').forEach(btn => btn.disabled = false);
+}
+
+function removeEditPollOptionField(btn) {
+  const container = document.getElementById('edit-poll-options-container');
+  if (!container) return;
+
+  const row = btn.closest('.edit-poll-option-input-group');
+  row.remove();
+
+  const groups = container.querySelectorAll('.edit-poll-option-input-group');
+  groups.forEach((group, idx) => {
+    group.querySelector('.input-group-text').textContent = idx + 1;
+    const input = group.querySelector('.edit-poll-option-input');
+    input.placeholder = `Option ${idx + 1}`;
+    
+    const deleteBtn = group.querySelector('button');
+    if (groups.length <= 2) {
+      deleteBtn.disabled = true;
+    } else {
+      deleteBtn.disabled = false;
+    }
+  });
+}
+
+async function submitEditPoll() {
+  const id = document.getElementById('edit-poll-id').value;
+  const title = document.getElementById('edit-poll-title').value.trim();
+  const desc = document.getElementById('edit-poll-description').value.trim();
+  const start = document.getElementById('edit-poll-start-time').value;
+  const end = document.getElementById('edit-poll-end-time').value;
+  const isAnon = document.getElementById('edit-poll-is-anonymous').checked;
+  const showRes = document.getElementById('edit-poll-show-results').checked;
+  const isActive = document.getElementById('edit-poll-is-active').checked;
+
+  if (!title) {
+    showToast('Please enter a poll title.', 'error');
+    return;
+  }
+  if (!start || !end) {
+    showToast('Please enter start and end times.', 'error');
+    return;
+  }
+
+  const startDate = parseLocalDateTime(start);
+  const endDate = parseLocalDateTime(end);
+
+  if (!startDate || isNaN(startDate.getTime()) || !endDate || isNaN(endDate.getTime())) {
+    showToast('Please enter valid start and end dates.', 'error');
+    return;
+  }
+
+  if (startDate >= endDate) {
+    showToast('End time must be after start time.', 'error');
+    return;
+  }
+
+  const data = {
+    title: title,
+    description: desc,
+    start_time: startDate.toISOString(),
+    end_time: endDate.toISOString(),
+    is_anonymous: isAnon,
+    show_results: showRes,
+    is_active: isActive
+  };
+
+  // Only read/send options if they were editable (i.e. addOptionBtn is visible)
+  const addOptionBtn = document.getElementById('edit-add-option-btn');
+  const optionsEditable = addOptionBtn && !addOptionBtn.classList.contains('d-none');
+  
+  if (optionsEditable) {
+    const optionInputs = document.querySelectorAll('.edit-poll-option-input');
+    const options = [];
+    optionInputs.forEach(input => {
+      const val = input.value.trim();
+      if (val) options.push(val);
+    });
+
+    if (options.length < 2) {
+      showToast('Please enter at least 2 voting options.', 'error');
+      return;
+    }
+    data.options = options;
+  }
+
+  const btn = document.querySelector('#editPollModal .modal-footer .btn-primary');
+  setButtonLoading(btn, true);
+
+  try {
+    const res = await api.put(`/polls/${id}/`, data);
+    const result = await res.json();
+    if (res.status === 200 && result.success) {
+      showToast('Poll updated successfully!', 'success');
+      const modalInstance = bootstrap.Modal.getInstance(document.getElementById('editPollModal'));
+      if (modalInstance) modalInstance.hide();
+      loadPolls();
+    } else {
+      let errMsg = 'Failed to update poll.';
+      if (result.message) {
+        errMsg = result.message;
+      } else if (result && typeof result === 'object') {
+        const errors = [];
+        for (const [key, value] of Object.entries(result)) {
+          const fieldName = key.replace('_', ' ');
+          if (Array.isArray(value)) {
+            errors.push(`${fieldName}: ${value.join(', ')}`);
+          } else if (typeof value === 'string') {
+            errors.push(`${fieldName}: ${value}`);
+          }
+        }
+        if (errors.length > 0) {
+          errMsg = errors.join('; ');
+        }
+      }
+      showToast(errMsg, 'error');
+    }
+  } catch (err) {
+    console.error('Update poll error:', err);
+    showToast('An error occurred while saving poll.', 'error');
+  } finally {
+    setButtonLoading(btn, false);
+  }
+}
+
 // Export functions to window
 window.resolveEmergencyAlert = resolveEmergencyAlert;
 window.resolveFireFromModal = resolveFireFromModal;
+window.switchPollsFilter = switchPollsFilter;
+window.loadPolls = loadPolls;
+window.resetPollForm = resetPollForm;
+window.addPollOptionField = addPollOptionField;
+window.removePollOptionField = removePollOptionField;
+window.submitCreatePoll = submitCreatePoll;
+window.deletePoll = deletePoll;
+window.openEditPollModal = openEditPollModal;
+window.addEditPollOptionField = addEditPollOptionField;
+window.removeEditPollOptionField = removeEditPollOptionField;
+window.submitEditPoll = submitEditPoll;

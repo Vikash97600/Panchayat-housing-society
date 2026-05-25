@@ -1868,6 +1868,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (tabId === 'visitors') {
       loadResidentVisitors();
     }
+    if (tabId === 'polls') {
+      loadResidentPolls();
+    }
     // Stop chat polling when leaving chat tab
     if (tabId !== 'chat' && typeof stopPolling === 'function') {
       stopPolling();
@@ -2382,4 +2385,205 @@ window.triggerEmergency = triggerEmergency;
 window.cancelEmergency = cancelEmergency;
 window.loadEmergencyTab = loadEmergencyTab;
 
-log('MAIN', 'Resident.js loaded successfully with Emergency Alert System');
+// ============================================
+// Polls & Voting System (Resident Logic)
+// ============================================
+let currentResidentPollsFilter = 'active';
+
+function switchResidentPollsFilter(filter) {
+  currentResidentPollsFilter = filter;
+  const activeBtn = document.getElementById('btn-resident-polls-active');
+  const expiredBtn = document.getElementById('btn-resident-polls-expired');
+  if (filter === 'active') {
+    if (activeBtn) activeBtn.className = 'btn btn-sm btn-primary px-3 rounded-pill';
+    if (expiredBtn) expiredBtn.className = 'btn btn-sm btn-outline-secondary px-3 rounded-pill';
+  } else {
+    if (activeBtn) activeBtn.className = 'btn btn-sm btn-outline-secondary px-3 rounded-pill';
+    if (expiredBtn) expiredBtn.className = 'btn btn-sm btn-primary px-3 rounded-pill';
+  }
+  loadResidentPolls();
+}
+
+async function loadResidentPolls() {
+  const container = document.getElementById('resident-polls-list');
+  if (!container) return;
+  container.innerHTML = '<div class="col-12 text-center py-5"><div class="spinner spinner-lg"></div><p class="mt-3 text-muted">Loading polls...</p></div>';
+
+  try {
+    const res = await api.get('/polls/');
+    const data = await res.json();
+    const polls = data.results || data || [];
+
+    const filteredPolls = polls.filter(poll => {
+      const isExpired = poll.is_expired;
+      const hasVoted = poll.has_voted;
+      if (currentResidentPollsFilter === 'active') {
+        return !isExpired && !hasVoted;
+      } else {
+        return isExpired || hasVoted;
+      }
+    });
+
+    if (filteredPolls.length === 0) {
+      container.innerHTML = `
+        <div class="col-12 text-center py-5">
+          <div class="empty-state">
+            <i class="fas fa-vote-yea empty-state-icon text-muted" style="font-size: 3rem; margin-bottom: 12px; display: block;"></i>
+            <h5 class="mt-3 text-muted">No ${currentResidentPollsFilter === 'active' ? 'active' : 'expired or voted'} polls found</h5>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = filteredPolls.map(poll => {
+      const isExpired = poll.is_expired;
+      const hasVoted = poll.has_voted;
+      const totalVotes = poll.total_votes || 0;
+
+      let cardBodyHtml = '';
+
+      if (!hasVoted && !isExpired) {
+        const optionsHtml = (poll.options || []).map(opt => `
+          <div class="form-check p-2 mb-2 bg-light rounded border text-start" style="padding-left: 2.5rem; border-radius: 8px;">
+            <input class="form-check-input" type="radio" name="poll-radio-${poll.id}" id="poll-opt-${opt.id}" value="${opt.id}">
+            <label class="form-check-label fw-semibold text-secondary mb-0 w-100 cursor-pointer" for="poll-opt-${opt.id}">
+              ${opt.text}
+            </label>
+          </div>
+        `).join('');
+
+        cardBodyHtml = `
+          <div class="my-3">
+            ${optionsHtml}
+          </div>
+          <button class="btn btn-primary rounded-pill w-100 py-2 mt-2 shadow-sm" onclick="submitResidentVote(${poll.id})">
+            <i class="fas fa-paper-plane me-2"></i>Cast Vote
+          </button>
+        `;
+      } else {
+        const shouldShowResults = poll.show_results || isExpired;
+        
+        if (shouldShowResults) {
+          const optionsHtml = (poll.options || []).map(opt => {
+            const pct = opt.percentage || 0;
+            const isUserChoice = opt.id === poll.voted_option_id;
+            return `
+              <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="fw-semibold text-secondary small text-start">
+                    ${opt.text} ${isUserChoice ? '<span class="badge bg-success text-white rounded-pill ms-1" style="font-size: 10px; padding: 2px 6px;"><i class="fas fa-check-circle me-1"></i>Your Vote</span>' : ''}
+                  </span>
+                  <span class="badge bg-light text-dark small border">${opt.vote_count} votes (${pct}%)</span>
+                </div>
+                <div class="progress" style="height: 10px; border-radius: 5px; background-color: #f1f5f9;">
+                  <div class="progress-bar ${isUserChoice ? 'bg-success' : 'bg-primary'}" role="progressbar" style="width: ${pct}%; border-radius: 5px;" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          cardBodyHtml = `
+            <div class="my-3 text-start">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-dark small"><i class="fas fa-chart-pie me-1 text-primary"></i>Live Results</span>
+                <span class="text-muted small">Total: <strong>${totalVotes} votes</strong></span>
+              </div>
+              ${optionsHtml}
+            </div>
+            ${hasVoted ? `
+              <div class="alert alert-success py-2 rounded-pill small mt-3 text-center border-0" style="background-color: #e8f5e9; color: #2e7d32;">
+                <i class="fas fa-check-circle me-1"></i>You voted on this poll.
+              </div>
+            ` : `
+              <div class="alert alert-warning py-2 rounded-pill small mt-3 text-center border-0" style="background-color: #fff3e0; color: #e65100;">
+                <i class="fas fa-exclamation-circle me-1"></i>This poll has expired.
+              </div>
+            `}
+          `;
+        } else {
+          cardBodyHtml = `
+            <div class="my-5 text-center">
+              <i class="fas fa-lock text-muted mb-3" style="font-size: 2.5rem; display: block; margin: 0 auto;"></i>
+              <h6 class="fw-bold text-dark">Results are locked</h6>
+              <p class="text-muted small mb-0">Thank you for voting! Results will be visible after the poll expires on ${formatDate(poll.end_time)} at ${formatTime(poll.end_time)}.</p>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <div class="col-md-6">
+          <div class="card border-0 shadow-sm h-100 rounded" style="border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;">
+            <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-start">
+              <div>
+                <span class="badge ${isExpired ? 'bg-danger' : 'bg-success'} rounded-pill">
+                  ${isExpired ? 'Expired' : 'Active'}
+                </span>
+                ${poll.is_anonymous ? '<span class="badge bg-secondary rounded-pill ms-1"><i class="fas fa-user-secret me-1"></i>Anonymous</span>' : ''}
+              </div>
+            </div>
+            <div class="card-body pt-2 d-flex flex-column justify-content-between flex-grow-1">
+              <div>
+                <h5 class="card-title fw-bold text-dark mb-1 text-start">${poll.title}</h5>
+                <p class="card-text text-muted small mb-3 text-start">${poll.description || 'No description provided.'}</p>
+                
+                <div class="bg-light p-2 rounded mb-3 text-start small" style="border-radius: 8px;">
+                  <div><strong>Expires on:</strong> ${formatDate(poll.end_time)} at ${formatTime(poll.end_time)}</div>
+                </div>
+
+                ${cardBodyHtml}
+              </div>
+              
+              <div class="mt-3 text-end text-muted small border-top pt-2">
+                Created by: <strong>${poll.created_by_name || 'Committee'}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+  } catch (err) {
+    console.error('Error loading resident polls:', err);
+    container.innerHTML = '<div class="col-12 text-center py-5 text-danger"><i class="fas fa-exclamation-triangle me-2"></i>Failed to load polls.</div>';
+  }
+}
+
+async function submitResidentVote(pollId) {
+  const selectedRadio = document.querySelector(`input[name="poll-radio-${pollId}"]:checked`);
+  if (!selectedRadio) {
+    showToast('Please select an option to vote.', 'warning');
+    return;
+  }
+
+  const optionId = selectedRadio.value;
+  const btn = selectedRadio.closest('.card-body').querySelector('button');
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner spinner-sm me-2"></span> Casting vote...';
+
+  try {
+    const res = await api.post(`/polls/${pollId}/vote/`, { option_id: optionId });
+    const result = await res.json();
+    if (result.success) {
+      showToast('Your vote has been cast successfully!', 'success');
+      loadResidentPolls();
+    } else {
+      showToast(result.message || 'Failed to submit vote.', 'error');
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  } catch (err) {
+    console.error('Vote submission error:', err);
+    showToast('Error casting vote. Please try again.', 'error');
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
+}
+
+window.switchResidentPollsFilter = switchResidentPollsFilter;
+window.loadResidentPolls = loadResidentPolls;
+window.submitResidentVote = submitResidentVote;
+
+log('MAIN', 'Resident.js loaded successfully with Emergency Alert System & Polls');
