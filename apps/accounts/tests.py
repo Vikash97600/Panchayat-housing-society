@@ -69,7 +69,13 @@ class AccountFlowTests(APITestCase):
         self.assertEqual(self.post('register', **data).status_code, 201)
 
     def test_public_links_and_all_login_roles(self):
+        home = self.client.get('/')
+        self.assertTemplateUsed(home, 'landing/home.html')
+        self.assertContains(home, 'Smarter Societies.')
+        self.assertContains(home, '/api/auth/me/')
+        self.assertNotContains(home, 'location.href')
         landing = self.client.get('/welcome/')
+        self.assertNotContains(landing, '/api/auth/me/')
         self.assertContains(landing, 'href="/register/"')
         self.assertContains(landing, 'href="/login/"')
         for role, _ in CustomUser.ROLE_CHOICES:

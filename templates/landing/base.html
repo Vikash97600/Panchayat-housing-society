@@ -5,6 +5,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panchayat | AI-Powered Housing Society Management System</title>
+  {% if resume_dashboard %}
+  <script>
+    // Only the root resumes a valid session. /welcome/ always shows the tour.
+    (async () => {
+      try {
+        const token = localStorage.getItem('panchayat_token');
+        if (!token) return;
+        const response = await fetch("{% url 'me' %}", {
+          headers: {Authorization: 'Bearer ' + token},
+          cache: 'no-store'
+        });
+        if (!response.ok) return;
+        const {data} = await response.json();
+        const dashboards = {
+          admin: "{% url 'admin' %}",
+          committee: "{% url 'committee' %}",
+          secretary: "{% url 'committee' %}",
+          treasurer: "{% url 'committee' %}",
+          resident: "{% url 'resident' %}",
+          guard: "{% url 'security-panel' %}"
+        };
+        if (dashboards[data.role] && localStorage.getItem('panchayat_token') === token) {
+          location.replace(dashboards[data.role]);
+        }
+      } catch {
+        // Keep the public page usable when storage or the API is unavailable.
+      }
+    })();
+  </script>
+  {% endif %}
   <meta name="description" content="Explore Panchayat for housing society maintenance, visitor approvals, voice complaints, notices and emergency alerts. Tour four connected dashboards.">
   <meta property="og:title" content="Panchayat | AI-Powered Housing Society Management">
   <meta property="og:description" content="Tour the tools that connect residents, managing committees, administrators and gate security.">
