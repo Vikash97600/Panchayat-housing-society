@@ -203,6 +203,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Initialize Emergency Alert System
   connectEmergencyWebSocket();
+  invalidateAlertSnapshot = watchActiveAlerts(alerts => {
+    renderEmergencyLogs(alerts);
+    const mine = alerts.find(a => String(a.user) === String(auth.getUser()?.id));
+    if (mine && currentEmergencyAlertId !== mine.id) showActiveAlertState(mine);
+    if (!mine && currentEmergencyAlertId) resetEmergencyUI();
+  });
 
   // Complaint Camera Listeners
   document.getElementById('btn-start-complaint-camera')?.addEventListener('click', startComplaintCamera);
@@ -2136,6 +2142,7 @@ let emergencySocket = null;
 let activeAlertTimer = null;
 let currentEmergencyAlertId = null;
 
+let invalidateAlertSnapshot = () => {};
 function connectEmergencyWebSocket() {
   const token = localStorage.getItem('panchayat_token');
   if (!token) return;
@@ -2152,6 +2159,7 @@ function connectEmergencyWebSocket() {
       const data = JSON.parse(e.data);
       log('EMERGENCY-WS', 'Received event:', data);
 
+      invalidateAlertSnapshot();
       if (data.type === 'initial_alerts') {
         renderEmergencyLogs(data.alerts);
         // Check if there is an active alert by the current user
@@ -2256,7 +2264,8 @@ async function triggerEmergency(alertType) {
     const result = await res.json();
 
     if (result.success) {
-      showToast(`${alertType.toUpperCase()} Emergency Alert triggered successfully!`, 'success');
+      invalidateAlertSnapshot();
+      alertFeedback(result, `${alertType.toUpperCase()} Emergency Alert triggered successfully!`);
       showActiveAlertState(result.data);
     } else {
       if (result.non_field_errors || result.message) {
@@ -2331,7 +2340,8 @@ async function cancelEmergency() {
     const res = await api.post(`/alerts/${currentEmergencyAlertId}/cancel/`, {});
     const result = await res.json();
     if (result.success) {
-      showToast('Emergency alert cancelled (marked resolved).', 'success');
+      invalidateAlertSnapshot();
+      alertFeedback(result, 'Emergency alert cancelled (marked resolved).');
       resetEmergencyUI();
     } else {
       showToast(result.message || 'Failed to cancel emergency.', 'danger');

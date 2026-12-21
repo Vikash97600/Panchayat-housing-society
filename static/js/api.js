@@ -365,3 +365,38 @@ window.formatCurrency = formatCurrency;
 window.formatStatusBadge = formatStatusBadge;
 window.switchTab = switchTab;
 window.handleApiResponse = handleApiResponse;
+
+
+// Reconcile with saved alerts even when an open socket misses a broadcast.
+function watchActiveAlerts(applySnapshot) {
+  let version = 0;
+  let loading = false;
+  async function sync() {
+    if (loading || !token()) return;
+    loading = true;
+    const snapshot = version;
+    try {
+      const response = await api.get('/alerts/');
+      if (!response.ok) throw new Error('Alert list unavailable');
+      const result = await response.json();
+      if (version === snapshot && result.success && Array.isArray(result.data)) {
+        applySnapshot(result.data);
+      }
+    } catch (error) {
+      console.warn('Could not refresh active alerts', error);
+    } finally {
+      loading = false;
+    }
+  }
+  setInterval(sync, 15000);
+  window.addEventListener('online', sync);
+  return () => { version++; };
+}
+
+function alertFeedback(result, successMessage) {
+  if (result.broadcast === 'failed') {
+    showToast('Saved, but live notifications failed. Contact security directly.', 'danger');
+  } else {
+    showToast(successMessage, 'success');
+  }
+}

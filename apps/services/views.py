@@ -356,7 +356,7 @@ class BookingListCreateView(generics.ListCreateAPIView):
         except ServiceSlot.DoesNotExist:
             raise ValidationError("Selected slot does not exist")
             
-        if slot.is_booked or not slot.is_available:
+        if slot.is_booked or not slot.is_available or slot.linked_booking_id or not slot.service.is_active:
             raise ValidationError("This slot has already been booked")
             
         user = self.request.user
@@ -387,6 +387,19 @@ class BookingListCreateView(generics.ListCreateAPIView):
                   {'service': slot.service.name, 'date': str(slot.slot_date)}, self.request)
 
 
+def release_booking_slot(booking):
+    # A cancelled booking retains its slot for history, even after rebooking.
+    if not booking.slot_id:
+        return
+    slot = ServiceSlot.objects.select_for_update().get(pk=booking.slot_id)
+    if slot.linked_booking_id == booking.pk:
+        slot.is_booked = False
+        slot.is_available = True
+        slot.booked_by = None
+        slot.linked_booking = None
+        slot.save(update_fields=['is_booked', 'is_available', 'booked_by', 'linked_booking'])
+
+
 class BookingDetailView(generics.RetrieveUpdateAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -413,19 +426,27 @@ class BookingDetailView(generics.RetrieveUpdateAPIView):
             return Booking.objects.none()
         return Booking.objects.filter(resident=user)
 
-    @transaction.atomic
     def perform_update(self, serializer):
-        instance = serializer.save()
-        if instance.status == 'cancelled' and instance.slot:
-            slot = instance.slot
-            slot.is_booked = False
-            slot.is_available = True
-            slot.booked_by = None
-            slot.linked_booking = None
-            slot.save(update_fields=['is_booked', 'is_available', 'booked_by', 'linked_booking'])
+        previous = serializer.instance.status
+        target = serializer.validated_data.get('status', previous)
+        allowed = {
+            'pending': {'confirmed', 'cancelled'},
+            'confirmed': {'informed', 'completed', 'cancelled'},
+            'informed': {'completed', 'cancelled'},
+        }
+        if previous != target:
+            if target not in allowed.get(previous, set()):
+                raise ValidationError({'message': 'This booking cannot be changed to that status.'})
+            if target != 'cancelled' and self.request.user.role not in ('committee', 'secretary', 'treasurer', 'admin'):
+                raise ValidationError({'message': 'Only the committee can advance a booking.'})
+        booking = serializer.save()
+        if previous != target and target == 'cancelled':
+            release_booking_slot(booking)
 
+    @transaction.atomic
     def update(self, request, *args, **kwargs):
-        instance = self.get_object()
+        instance = generics.get_object_or_404(self.get_queryset().select_for_update(), pk=kwargs['pk'])
+        self.check_object_permissions(request, instance)
         serializer = self.get_serializer(instance, data=request.data, partial=kwargs.get('partial', False))
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
@@ -463,7 +484,10 @@ class BookingCancelView(generics.UpdateAPIView):
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):
-        instance = self.get_object()
+        instance = generics.get_object_or_404(self.get_queryset().select_for_update(), pk=kwargs['pk'])
+        self.check_object_permissions(request, instance)
+        if instance.status == 'completed':
+            raise ValidationError({'message': 'A completed booking cannot be cancelled.'})
         
         if instance.status == 'cancelled':
             return Response({
@@ -475,13 +499,7 @@ class BookingCancelView(generics.UpdateAPIView):
         instance.status = 'cancelled'
         instance.save(update_fields=['status'])
 
-        if instance.slot:
-            slot = instance.slot
-            slot.is_booked = False
-            slot.is_available = True
-            slot.booked_by = None
-            slot.linked_booking = None
-            slot.save(update_fields=['is_booked', 'is_available', 'booked_by', 'linked_booking'])
+        release_booking_slot(instance)
 
         log_audit(request.user, 'booking_cancelled', 'Booking', instance.id, request=request)
 

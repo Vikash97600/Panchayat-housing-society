@@ -235,7 +235,7 @@ def generate_invoice_pdf(due):
     logger.info(f"Invoice {invoice_number} saved successfully.")
     
     # Send email notification with attachment
-    send_invoice_email(invoice, due, pdf_content)
+    transaction.on_commit(lambda: send_invoice_email(invoice, due, pdf_content))
     
     return invoice
 

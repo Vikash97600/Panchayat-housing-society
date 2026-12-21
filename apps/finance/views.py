@@ -4,6 +4,13 @@ from rest_framework.views import APIView
 from django.utils import timezone
 from django.core.cache import cache
 from django.db import transaction
+from django.db.models import Q
+from decimal import Decimal
+from rest_framework import serializers
+from rest_framework.exceptions import ValidationError
+from rest_framework.pagination import PageNumberPagination
+from apps.accounts.models import Society
+from .billing import allocate_month, billable_flats
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 import json
@@ -32,7 +39,12 @@ DEFAULT_MAINTENANCE_CATEGORIES = [
 
 class IsAdminOrCommittee(permissions.BasePermission):
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role in ['admin', 'secretary', 'treasurer', 'committee']
+        user = request.user
+        if not user.is_authenticated:
+            return False
+        if user.role == 'admin' and request.method in permissions.SAFE_METHODS:
+            return True
+        return user.society_id is not None and user.role in ('admin', 'secretary', 'treasurer', 'committee')
 
 
 def ensure_maintenance_categories(society):
@@ -81,14 +93,27 @@ class MaintenanceLedgerListView(generics.ListCreateAPIView):
                 pass
         return queryset.select_related('category', 'society')
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save(society=self.request.user.society)
+        society = Society.objects.select_for_update().get(pk=self.request.user.society_id)
+        data = serializer.validated_data
+        if data['category'].society_id != society.pk or data['amount'] < 0:
+            raise ValidationError({'message': 'Invalid category or amount.'})
+        month = data['month'].replace(day=1)
+        if MaintenanceLedger.objects.filter(society=society, category=data['category'], month=month).exists():
+            raise ValidationError({'message': 'This category already has an entry for that month.'})
+        serializer.save(society=society, month=month)
+        if society.dues.filter(month=month).exists():
+            allocate_month(society, month)
+        transaction.on_commit(lambda: cache.delete(f"maintenance_summary_{society.pk}_{month:%Y-%m}"))
 
 
 class MaintenanceSummaryView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, month):
+        if not request.user.society_id:
+            raise ValidationError({'message': 'Select a society before viewing maintenance.'})
         try:
             month_date = datetime.strptime(month, '%Y-%m').date().replace(day=1)
         except ValueError:
@@ -100,13 +125,13 @@ class MaintenanceSummaryView(APIView):
         ).select_related('category')
 
         breakdown = []
-        total = 0
+        total = Decimal('0.00')
         for ledger in ledgers:
             breakdown.append({
                 'category': ledger.category.name,
                 'amount': float(ledger.amount)
             })
-            total += float(ledger.amount)
+            total += ledger.amount
 
         cache_key = f"maintenance_summary_{request.user.society.id}_{month}"
         cached = cache.get(cache_key)
@@ -138,14 +163,38 @@ Breakdown: {json.dumps(breakdown)}"""
             'data': {
                 'month': month,
                 'breakdown': breakdown,
-                'total': total,
+                'total': float(total),
                 'ai_summary': ai_summary
             },
             'message': ''
         })
 
 
+class DuesPagination(PageNumberPagination):
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+
 class DueListCreateView(generics.ListCreateAPIView):
+    pagination_class = DuesPagination
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        response.data['unpaid_count'] = self.get_queryset().filter(is_paid=False).count()
+        return response
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        society = Society.objects.select_for_update().get(pk=self.request.user.society_id)
+        data = serializer.validated_data
+        month = data['month'].replace(day=1)
+        resident = data['resident']
+        if resident.pk not in billable_flats(society) or data['amount'] <= 0:
+            raise ValidationError({'message': 'Select a billable resident and a positive amount.'})
+        if Due.objects.filter(resident=resident, month=month).exists():
+            raise ValidationError({'message': 'A bill already exists for this resident and month.'})
+        serializer.save(society=society, month=month)
+
     permission_classes = [IsAdminOrCommittee]
 
     def get_serializer_class(self):
@@ -166,7 +215,15 @@ class DueListCreateView(generics.ListCreateAPIView):
             except ValueError:
                 pass
         
-        return queryset.order_by('-month')
+        term = self.request.query_params.get('search', '').strip()
+        if term:
+            queryset = queryset.filter(
+                Q(resident__first_name__icontains=term) | Q(resident__last_name__icontains=term) |
+                Q(resident__flat_no__icontains=term) | Q(resident__resident_profile__flat_no__icontains=term)
+            )
+        return queryset.select_related('resident__resident_profile').prefetch_related(
+            'invoices'
+        ).order_by('-month', 'pk')
 
 
 class MyDuesView(generics.ListAPIView):
@@ -183,13 +240,23 @@ class MyDuesView(generics.ListAPIView):
 class DueMarkPaidView(generics.UpdateAPIView):
     serializer_class = DueMarkPaidSerializer
     permission_classes = [IsAdminOrCommittee]
-    queryset = Due.objects.all()
 
+    def get_queryset(self):
+        return Due.objects.select_for_update().filter(society=self.request.user.society)
+
+    @transaction.atomic
     def update(self, request, *args, **kwargs):
+        Society.objects.select_for_update().get(pk=request.user.society_id)
         instance = self.get_object()
+        if instance.is_paid:
+            return Response({'success': True, 'data': DueSerializer(instance).data, 'message': 'Already paid'})
+        if instance.paid_at or instance.payment_ref or instance.invoices.exists():
+            raise ValidationError({'message': 'This bill has previous payment records. Review before collecting again.'})
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         instance.is_paid = True
         instance.paid_at = timezone.now()
-        instance.payment_ref = request.data.get('payment_ref', '')
+        instance.payment_ref = serializer.validated_data.get('payment_ref', '')
         instance.save()
 
         log_audit(request.user, 'due_marked_paid', 'Due', instance.id,
@@ -206,23 +273,27 @@ class CategoryCreateView(generics.CreateAPIView):
     serializer_class = MaintenanceCategorySerializer
     permission_classes = [IsAdminOrCommittee]
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save(society=self.request.user.society)
+        society = Society.objects.select_for_update().get(pk=self.request.user.society_id)
+        if society.maintenance_categories.filter(name__iexact=serializer.validated_data['name']).exists():
+            raise ValidationError({'message': 'This maintenance category already exists.'})
+        serializer.save(society=society)
 
 
 class MaintenanceBulkSaveView(APIView):
     permission_classes = [IsAdminOrCommittee]
 
+    @transaction.atomic
     def post(self, request):
-        from apps.accounts.models import CustomUser
         
-        month_str = request.data.get('month')
+        month_str = request.data.get('month') if isinstance(request.data, dict) else None
         if not month_str:
             return Response({'success': False, 'message': 'Month is required'}, status=status.HTTP_400_BAD_REQUEST)
         
         try:
             month_date = datetime.strptime(month_str, '%Y-%m').date().replace(day=1)
-        except ValueError:
+        except (ValueError, TypeError):
             return Response({'success': False, 'message': 'Invalid month format'}, status=status.HTTP_400_BAD_REQUEST)
 
         category_map = {
@@ -234,91 +305,39 @@ class MaintenanceBulkSaveView(APIView):
             'garden': 'Garden'
         }
 
-        # Ensure categories exist
-        for name in category_map.values():
-            MaintenanceCategory.objects.get_or_create(
-                society=request.user.society,
-                name=name,
-                defaults={'description': f'{name} expenses'}
+        society = Society.objects.select_for_update().get(pk=request.user.society_id)
+        amount_field = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0'))
+        if not category_map.keys() & request.data.keys():
+            raise ValidationError({'message': 'Provide at least one maintenance amount.'})
+        for key, name in category_map.items():
+            if key not in request.data:
+                continue
+            raw = request.data[key]
+            try:
+                amount = amount_field.run_validation(0 if raw in (None, '') else raw)
+            except ValidationError:
+                raise ValidationError({'message': f'Enter a valid non-negative amount for {name} with up to two decimal places.'})
+            try:
+                category, _ = MaintenanceCategory.objects.get_or_create(society=society, name=name)
+            except MaintenanceCategory.MultipleObjectsReturned:
+                raise ValidationError({'message': f'Review duplicate categories for {name} before saving.'})
+            MaintenanceLedger.objects.update_or_create(
+                society=society, category=category, month=month_date, defaults={'amount': amount}
             )
 
-        # Save maintenance entries
-        saved_entries = []
-        for key, category_name in category_map.items():
-            amount = request.data.get(key, 0)
-            if amount is None or amount == '':
-                amount = 0
-            amount = float(amount)
-            
-            category = MaintenanceCategory.objects.filter(
-                society=request.user.society,
-                name=category_name
-            ).first()
-            
-            if category and amount > 0:
-                ledger, created = MaintenanceLedger.objects.update_or_create(
-                    society=request.user.society,
-                    category=category,
-                    month=month_date,
-                    defaults={'amount': amount}
-                )
-                saved_entries.append({'category': category_name, 'amount': amount})
-
-        total = sum(e['amount'] for e in saved_entries)
-
-        # Generate dues for all residents
-        # Include both CustomUser with role='resident' and Resident profiles
-        from apps.accounts.models import Resident
-        resident_profiles = Resident.objects.filter(society=request.user.society)
-        resident_users = CustomUser.objects.filter(society=request.user.society, role='resident')
-        
-        # Get all unique residents from both sources
-        all_residents = set()
-        for profile in resident_profiles:
-            all_residents.add(profile.user_id)
-        for user in resident_users:
-            all_residents.add(user.id)
-        
-        flat_count = len(all_residents)
-        created_dues = 0
-        
-        if flat_count > 0 and total > 0:
-            per_flat_amount = round(total / flat_count, 2)
-            
-            # Create dues for all residents
-            for profile in resident_profiles:
-                Due.objects.update_or_create(
-                    resident=profile.user,
-                    society=request.user.society,
-                    month=month_date,
-                    defaults={'amount': per_flat_amount, 'is_paid': False}
-                )
-                created_dues += 1
-            
-            for user in resident_users:
-                # Skip if already created via Resident profile
-                if user.id not in [p.user_id for p in resident_profiles]:
-                    Due.objects.update_or_create(
-                        resident=user,
-                        society=request.user.society,
-                        month=month_date,
-                        defaults={'amount': per_flat_amount, 'is_paid': False}
-                    )
-                    created_dues += 1
-
-        # Clear cache
-        cache.delete(f"maintenance_summary_{request.user.society.id}_{month_str}")
-
+        entries, total, count, removed = allocate_month(society, month_date)
+        log_audit(request.user, 'maintenance_saved', 'Society', society.pk, {
+            'month': month_str, 'total': str(total), 'flat_count': count, 'removed_unpaid': removed
+        }, request)
+        transaction.on_commit(lambda: cache.delete(f'maintenance_summary_{society.pk}_{month_str}'))
+        billed = count if total else 0
         return Response({
             'success': True,
-            'message': f'Maintenance saved. {created_dues} dues generated for {flat_count} flats.',
+            'message': f'Maintenance saved. {billed} flats billed.',
             'data': {
-                'month': month_str,
-                'entries': saved_entries,
-                'total': total,
-                'dues_created': created_dues,
-                'flat_count': flat_count,
-                'per_flat_amount': round(total / flat_count, 2) if flat_count > 0 else 0
+                'month': month_str, 'total': float(total), 'flat_count': count,
+                'entries': [{'category': e.category.name, 'amount': float(e.amount)} for e in entries],
+                'dues_created': billed, 'per_flat_amount': float(round(total / count, 2)) if count else 0
             }
         })
 
@@ -338,7 +357,7 @@ class InvoiceDownloadView(APIView):
         is_owner = (invoice.user == user)
         is_privileged = (user.role in ['admin', 'secretary', 'treasurer', 'committee'])
         
-        if not (is_owner or is_privileged):
+        if invoice.maintenance.society_id != user.society_id or not (is_owner or is_privileged):
             return HttpResponseForbidden("You do not have permission to download this invoice.")
             
         if not invoice.invoice_file:

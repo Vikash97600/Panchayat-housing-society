@@ -32,6 +32,21 @@ class ComplaintTests(APITestCase):
 
         self.dummy_proof = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA="
 
+    def test_assign_and_change_status_without_losing_assignee(self):
+        self.committee_a.is_approved = True
+        self.committee_a.save()
+        self.committee_b.is_approved = True
+        self.committee_b.save()
+        issue = Complaint.objects.create(society=self.society_a, submitted_by=self.resident_a,
+                                         title='Lift', description='Stopped', category='lift')
+        url = reverse('complaint-detail', args=[issue.pk])
+        self.client.force_authenticate(self.committee_a)
+        self.assertEqual(self.client.patch(url, {'assigned_to': self.committee_b.pk}).status_code, 400)
+        self.assertEqual(self.client.patch(url, {'assigned_to': self.committee_a.pk}).status_code, 200)
+        self.assertEqual(self.client.patch(url, {'status': 'in_progress'}).status_code, 200)
+        issue.refresh_from_db()
+        self.assertEqual(issue.assigned_to, self.committee_a)
+
     def test_create_complaint_with_proof_image(self):
         """Verify that a resident can submit a complaint with a proof photo."""
         self.client.force_authenticate(user=self.resident_a)

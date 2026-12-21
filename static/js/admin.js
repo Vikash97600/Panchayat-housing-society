@@ -116,7 +116,7 @@ async function loadDashboard() {
 
     // Update dashboard and profile stats
     animateValue('stat-complaints', 0, Array.isArray(complaints) ? complaints.filter(c => c.status === 'open').length : 0, 500);
-    animateValue('stat-dues', 0, Array.isArray(dues) ? dues.filter(d => !d.is_paid).length : 0, 500);
+    animateValue('stat-dues', 0, duesData.unpaid_count ?? dues.filter(d => !d.is_paid).length, 500);
     setAdminState({ societiesCount: societyCount, usersCount: userCount, isLoading: false, error: null });
 
   } catch (e) {

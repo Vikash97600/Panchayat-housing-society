@@ -2,11 +2,26 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
-import datetime
+import logging
 
 from .models import EmergencyAlert
 from .serializers import EmergencyAlertSerializer
 from .consumers import broadcast_alert_event
+
+
+logger = logging.getLogger(__name__)
+
+
+def broadcast_status(alert, action):
+    """Report channel acceptance separately from saving the alert."""
+    data = EmergencyAlertSerializer(alert).data
+    for attempt in range(2):
+        try:
+            broadcast_alert_event(alert.society_id, action, data)
+            return 'queued'
+        except Exception:
+            logger.exception('Alert %s %s broadcast failed on attempt %s', alert.pk, action, attempt + 1)
+    return 'failed'
 
 
 class AlertListCreateView(generics.ListCreateAPIView):
@@ -33,21 +48,14 @@ class AlertListCreateView(generics.ListCreateAPIView):
             'message': ''
         })
 
-    def perform_create(self, serializer):
-        user = self.request.user
-        alert = serializer.save(
-            user=user,
-            society=user.society,
-            status='active'
-        )
-        
-        # Broadcast the alert to the socket group
-        try:
-            alert_data = EmergencyAlertSerializer(alert).data
-            broadcast_alert_event(user.society.id, 'triggered', alert_data)
-        except Exception as e:
-            # Prevent failure to broadcast from blocking creation
-            pass
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        alert = serializer.save(user=request.user, society=request.user.society, status='active')
+        delivery = broadcast_status(alert, 'triggered')
+        # Keep the original top-level fields for existing API clients.
+        return Response({**serializer.data, 'success': True, 'data': serializer.data,
+                         'broadcast': delivery}, status=status.HTTP_201_CREATED)
 
 
 class AlertCancelView(generics.GenericAPIView):
@@ -87,15 +95,9 @@ class AlertCancelView(generics.GenericAPIView):
         alert.resolved_by = user
         alert.save(update_fields=['status', 'resolved_at', 'resolved_by'])
 
-        # Broadcast cancellation
-        try:
-            alert_data = EmergencyAlertSerializer(alert).data
-            broadcast_alert_event(user.society.id, 'cancelled', alert_data)
-        except Exception:
-            pass
-
         return Response({
             'success': True,
+            'broadcast': broadcast_status(alert, 'cancelled'),
             'message': 'Emergency alert cancelled successfully.',
             'data': EmergencyAlertSerializer(alert).data
         })
@@ -129,15 +131,9 @@ class AlertResolveView(generics.GenericAPIView):
         alert.resolved_by = user
         alert.save(update_fields=['status', 'resolved_at', 'resolved_by'])
 
-        # Broadcast resolution
-        try:
-            alert_data = EmergencyAlertSerializer(alert).data
-            broadcast_alert_event(user.society.id, 'resolved', alert_data)
-        except Exception:
-            pass
-
         return Response({
             'success': True,
+            'broadcast': broadcast_status(alert, 'resolved'),
             'message': f"Emergency alert marked resolved by {user.get_full_name()}.",
             'data': EmergencyAlertSerializer(alert).data
         })

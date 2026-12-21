@@ -145,6 +145,16 @@ document.addEventListener('DOMContentLoaded', () => {
   loadDues();
   loadBookings();
   connectEmergencyWebSocket();
+  invalidateAlertSnapshot = watchActiveAlerts(alerts => {
+    const previous = new Set(activeEmergencies.map(a => a.id));
+    if (previous.size === alerts.length && alerts.every(a => previous.has(a.id))) return;
+    activeEmergencies = alerts;
+    sortActiveEmergencies();
+    renderActiveEmergencies();
+    updateFireModalState();
+    updateSirenState();
+    updateEmergencyPanelVisibility();
+  });
 
   document.getElementById('edit-profile-form')?.addEventListener('submit', saveProfile);
 });
@@ -257,7 +267,7 @@ async function loadDashboard() {
   ]);
 
   const complaints = (await complaintsRes.json()).results || [];
-  const dues = (await duesRes.json()).results || [];
+  const duesPage = await duesRes.json();
   const notices = (await noticesRes.json()).results || [];
 
   // Get today's date in local timezone
@@ -293,7 +303,7 @@ async function loadDashboard() {
 
   document.getElementById('stat-open').textContent = openTickets;
   document.getElementById('stat-resolved').textContent = todayResolved;
-  document.getElementById('stat-pending-dues').textContent = dues.filter(d => !d.is_paid).length;
+  document.getElementById('stat-pending-dues').textContent = duesPage.unpaid_count ?? 0;
   document.getElementById('stat-notices').textContent = notices.length;
 }
 
@@ -461,7 +471,7 @@ async function loadComplaintDetails(complaintId) {
           </div>
           <div class="mb-3">
             <label class="form-label small" for="assignee-${c.id}">Assign To</label>
-            <select class="form-select" id="assignee-${c.id}" onchange="updateComplaint(${c.id})">
+            <select class="form-select" id="assignee-${c.id}" onchange="updateComplaint(${c.id}, true)">
               <option value="">-- Unassigned --</option>
             </select>
           </div>
@@ -487,34 +497,33 @@ async function loadAssignees(complaintId, currentAssigneeId) {
   const select = document.getElementById(`assignee-${complaintId}`);
   if (!select) return;
 
+  select.disabled = true;
+  select.replaceChildren(new Option('Loading members?', ''));
   try {
     const res = await api.get('/auth/users/');
-    const data = await res.json();
-    
-    console.log('[COMPLAINT] Users response:', data);
-    
-    const currentUser = auth.getUser();
-    const currentSocietyId = currentUser?.society;
-    
-    if (data.results) {
-      let users = data.results.filter(u => ['admin', 'secretary', 'treasurer', 'committee'].includes(u.role));
-      
-      if (currentSocietyId) {
-        users = users.filter(u => u.society === currentSocietyId);
-      }
-      
-      console.log('[COMPLAINT] Filtered users:', users);
-      
-      select.innerHTML = '<option value="">-- Unassigned --</option>' + 
-        users.map(u => `<option value="${u.id}" ${u.id == currentAssigneeId ? 'selected' : ''}>${u.full_name || u.email} (${u.role})</option>`).join('');
+    const payload = await res.json();
+    const users = payload.data ?? payload.results;
+    if (!res.ok || !Array.isArray(users)) throw new Error('Members unavailable');
+    const society = auth.getUser()?.society;
+    select.replaceChildren(new Option('-- Unassigned --', ''));
+    for (const user of users) {
+      if (!['admin', 'secretary', 'treasurer', 'committee'].includes(user.role)) continue;
+      if (!user.is_active || !user.is_approved || String(user.society) !== String(society)) continue;
+      select.add(new Option(`${user.full_name || user.email} (${user.role})`, user.id));
     }
-  } catch (e) {
-    console.error('Error loading assignees:', e);
+    if (currentAssigneeId && !Array.from(select.options).some(o => o.value === String(currentAssigneeId))) {
+      select.add(new Option('Current assignee (unavailable)', currentAssigneeId));
+    }
+    select.value = String(currentAssigneeId ?? '');
+    select.disabled = select.options.length === 1;
+    if (select.disabled) select.options[0].text = 'No eligible members';
+  } catch {
+    select.replaceChildren(new Option('Could not load members', ''));
   }
 }
 
 // Update complaint (status, assignee)
-async function updateComplaint(complaintId) {
+async function updateComplaint(complaintId, assigning = false) {
   const statusSelect = document.getElementById(`status-${complaintId}`);
   const assigneeSelect = document.getElementById(`assignee-${complaintId}`);
   
@@ -529,10 +538,9 @@ async function updateComplaint(complaintId) {
   console.log('[COMPLAINT] Updating complaint:', complaintId, 'status:', status, 'assignee:', assignee);
 
   try {
-    const res = await api.patch(`/complaints/${complaintId}/`, {
-      status: status,
-      assigned_to: assignee || null
-    });
+    const changes = {status};
+    if (assigning && !assigneeSelect.disabled) changes.assigned_to = assignee || null;
+    const res = await api.patch(`/complaints/${complaintId}/`, changes);
     console.log('[COMPLAINT] PATCH response status:', res.status);
     const data = await res.json();
     console.log('[COMPLAINT] PATCH response data:', data);
@@ -849,7 +857,12 @@ async function updateNotice() {
 }
 
 // Maintenance
+let maintenanceRequest = 0;
+let loadedMonth = null;
 async function loadMaintenance() {
+  const request = ++maintenanceRequest;
+  loadedMonth = null;
+  document.getElementById('save-maintenance-btn').disabled = true;
   const month = document.getElementById('maintenance-month')?.value;
   const tbody = document.getElementById('maintenance-tbody');
   
@@ -870,7 +883,10 @@ async function loadMaintenance() {
   try {
     const res = await api.get('/finance/maintenance/' + month + '/');
     const data = await res.json();
-    console.log('[MAINTENANCE] Load response:', data);
+    if (request !== maintenanceRequest) return;
+    if (!res.ok || !data.success) throw new Error('Cannot load this month');
+    loadedMonth = month;
+    document.getElementById('save-maintenance-btn').disabled = false;
 
     if (data.success && data.data && data.data.breakdown && data.data.breakdown.length > 0) {
       const breakdownMap = {};
@@ -928,6 +944,7 @@ async function loadMaintenance() {
       });
     }
   } catch (e) {
+    if (request !== maintenanceRequest) return;
     console.error('Maintenance load error:', e);
     tbody.innerHTML = '<tr><td colspan="2" class="text-center text-danger py-4">Failed to load maintenance data</td></tr>';
     
@@ -952,6 +969,10 @@ document.getElementById('maintenance-form')?.addEventListener('submit', async (e
     return;
   }
   
+  if (loadedMonth !== month) {
+    showToast('Wait for this month to load before saving.', 'error');
+    return;
+  }
   const data = {
     month: month,
     staff_salaries: parseFloat(document.getElementById('maintenance-staff-salaries')?.value) || 0,
@@ -971,7 +992,8 @@ document.getElementById('maintenance-form')?.addEventListener('submit', async (e
     
     if (result.success) {
       showToast(result.message || 'Maintenance saved successfully', 'success');
-      loadMaintenance();
+      await loadMaintenance();
+      loadDashboard();
       if (typeof loadDues === 'function') {
         loadDues();
       }
@@ -983,24 +1005,41 @@ document.getElementById('maintenance-form')?.addEventListener('submit', async (e
     showToast('Error saving maintenance: ' + e.message, 'error');
   }
   
-  if (btn) setButtonLoading(btn, false);
+  if (btn) {
+    setButtonLoading(btn, false);
+    btn.disabled = !loadedMonth;
+  }
 });
 
 // Dues
-async function loadDues() {
-  const month = document.getElementById('dues-month')?.value;
+let duesPageNumber = 1;
+let duesRequest = 0;
+async function loadDues(page = 1) {
+  const request = ++duesRequest;
+  const month = document.getElementById('dues-month').value;
+  const size = Number(document.getElementById('dues-page-size').value);
+  const search = document.getElementById('dues-search').value.trim();
   const tbody = document.getElementById('dues-tbody');
-  tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4"><div class="spinner"></div></td></tr>';
-  
+  const previous = document.getElementById('dues-prev');
+  const next = document.getElementById('dues-next');
+  const range = document.getElementById('dues-range');
+  previous.disabled = next.disabled = true;
+  range.textContent = '';
+  tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4">Loading?</td></tr>';
   try {
-    let url = '/finance/dues/';
-    if (month) {
-      url += '?month=' + month;
-    }
-    const res = await api.get(url);
+    const params = new URLSearchParams({month, page, page_size: size, search});
+    const res = await api.get('/finance/dues/?' + params);
     const data = await res.json();
-    const dues = data.results || [];
-    
+    if (request !== duesRequest) return;
+    if (res.status === 404 && page > 1) return loadDues(1);
+    if (!res.ok || !Array.isArray(data.results)) throw new Error('Dues unavailable');
+    const dues = data.results;
+    duesPageNumber = page;
+    previous.disabled = !data.previous;
+    next.disabled = !data.next;
+    const offset = (page - 1) * size;
+    range.textContent = data.count ? `${offset + 1}?${offset + dues.length} of ${data.count}` : '0 records';
+
     if (dues.length === 0) {
       tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No dues found for selected month</td></tr>';
       return;
@@ -1019,12 +1058,21 @@ async function loadDues() {
       </tr>
     `).join('');
   } catch (e) {
+    if (request !== duesRequest) return;
     console.error('Dues load error:', e);
     tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Failed to load dues</td></tr>';
   }
 }
 
-document.getElementById('dues-month')?.addEventListener('change', loadDues);
+document.getElementById('dues-month')?.addEventListener('change', () => loadDues());
+document.getElementById('dues-page-size')?.addEventListener('change', () => loadDues());
+document.getElementById('dues-prev')?.addEventListener('click', () => loadDues(duesPageNumber - 1));
+document.getElementById('dues-next')?.addEventListener('click', () => loadDues(duesPageNumber + 1));
+let duesSearchTimer;
+document.getElementById('dues-search')?.addEventListener('input', () => {
+  clearTimeout(duesSearchTimer);
+  duesSearchTimer = setTimeout(() => loadDues(), 250);
+});
 
 async function markPaid(dueId) {
   const ref = prompt('Enter payment reference:');
@@ -1035,7 +1083,8 @@ async function markPaid(dueId) {
     const result = await res.json();
     if (result.success) {
       showToast('Marked as paid', 'success');
-      loadDues();
+      loadDues(duesPageNumber);
+      loadDashboard();
     } else {
       showToast(result.message || 'Failed to mark paid', 'error');
     }
@@ -2756,6 +2805,7 @@ let currentSirenInterval = null;
 let currentSirenAudioCtx = null;
 let currentSirenOsc = null;
 
+let invalidateAlertSnapshot = () => {};
 function connectEmergencyWebSocket() {
   const token = localStorage.getItem('panchayat_token');
   if (!token) return;
@@ -2772,6 +2822,7 @@ function connectEmergencyWebSocket() {
       const data = JSON.parse(e.data);
       console.log('[COMMITTEE-WS] Received event:', data);
 
+      invalidateAlertSnapshot();
       if (data.type === 'initial_alerts') {
         activeEmergencies = data.alerts;
         sortActiveEmergencies();
@@ -2780,7 +2831,7 @@ function connectEmergencyWebSocket() {
         updateSirenState();
         updateEmergencyPanelVisibility();
       } else if (data.action === 'triggered') {
-        handleNewEmergencyAlert(data.alert);
+        if (!activeEmergencies.some(a => a.id === data.alert.id)) handleNewEmergencyAlert(data.alert);
       } else if (data.action === 'cancelled' || data.action === 'resolved') {
         activeEmergencies = activeEmergencies.filter(a => a.id !== data.alert.id);
         sortActiveEmergencies();
@@ -2900,7 +2951,8 @@ async function resolveEmergencyAlert(alertId) {
     const response = await api.post(`/alerts/${alertId}/resolve/`, {});
     const result = await response.json();
     if (result.success) {
-      showToast('Emergency alert resolved.', 'success');
+      invalidateAlertSnapshot();
+      alertFeedback(result, 'Emergency alert resolved.');
       activeEmergencies = activeEmergencies.filter(a => a.id !== alertId);
       sortActiveEmergencies();
       renderActiveEmergencies();
@@ -2949,7 +3001,8 @@ async function resolveFireFromModal(alertId) {
     const response = await api.post(`/alerts/${alertId}/resolve/`, {});
     const result = await response.json();
     if (result.success) {
-      showToast('Fire emergency resolved.', 'success');
+      invalidateAlertSnapshot();
+      alertFeedback(result, 'Fire emergency resolved.');
       activeEmergencies = activeEmergencies.filter(a => a.id !== alertId);
       sortActiveEmergencies();
       renderActiveEmergencies();

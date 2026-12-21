@@ -55,7 +55,7 @@ class ServiceWithSlotsSerializer(ServiceSerializer):
 
 
 class BookingSerializer(serializers.ModelSerializer):
-    resident_name = serializers.CharField(source='resident.full_name', read_only=True)
+    resident_name = serializers.CharField(source='resident.get_full_name', read_only=True)
     resident_phone = serializers.CharField(source='resident.phone', read_only=True)
     resident_flat = serializers.SerializerMethodField()
     resident_wing = serializers.SerializerMethodField()
@@ -89,6 +89,8 @@ class BookingSerializer(serializers.ModelSerializer):
 
 
 class BookingCreateSerializer(serializers.ModelSerializer):
+    slot = serializers.PrimaryKeyRelatedField(queryset=ServiceSlot.objects.filter(service__is_active=True))
+
     class Meta:
         model = Booking
         fields = ['id', 'slot', 'notes']
@@ -102,7 +104,7 @@ class BookingUpdateSerializer(serializers.ModelSerializer):
 
 
 class BookingListSerializer(serializers.ModelSerializer):
-    resident_name = serializers.CharField(source='resident.full_name', read_only=True)
+    resident_name = serializers.CharField(source='resident.get_full_name', read_only=True)
     resident_phone = serializers.CharField(source='resident.phone', read_only=True)
     resident_flat = serializers.SerializerMethodField()
     resident_wing = serializers.SerializerMethodField()

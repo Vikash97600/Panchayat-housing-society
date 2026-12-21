@@ -87,8 +87,7 @@ def broadcast_alert_event(society_id, action_type, alert_data):
     """
     channel_layer = get_channel_layer()
     if not channel_layer:
-        logger.error("[ALERTS-BROADCAST] Channel layer is not configured")
-        return
+        raise RuntimeError("Channel layer is not configured")
 
     payload = {
         'type': 'alert_broadcast',

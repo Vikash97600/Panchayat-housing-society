@@ -6,6 +6,7 @@ class MaintenanceCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = MaintenanceCategory
         fields = ['id', 'society', 'name', 'description']
+        read_only_fields = ['society']
 
 
 class MaintenanceLedgerSerializer(serializers.ModelSerializer):
@@ -89,4 +90,4 @@ class DueCreateSerializer(serializers.ModelSerializer):
 
 
 class DueMarkPaidSerializer(serializers.Serializer):
-    payment_ref = serializers.CharField(required=False)
+    payment_ref = serializers.CharField(required=False, allow_blank=True, max_length=100)

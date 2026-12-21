@@ -1,3 +1,4 @@
+from unittest.mock import patch
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -45,6 +46,28 @@ class EmergencyAlertTests(APITestCase):
             email="guard_b@test.com", username="guard_b", password="password123",
             role='guard', society=self.society_b, first_name="Guard", last_name="B"
         )
+
+    @patch('apps.alerts.views.broadcast_alert_event', side_effect=RuntimeError('offline'))
+    def test_saved_alert_survives_failed_delivery(self, broadcast):
+        self.client.force_authenticate(self.resident_a1)
+        url = reverse('alert-list-create')
+        result = self.client.post(url, {'alert_type': 'fire'})
+        self.assertEqual(result.status_code, 201)
+        self.assertTrue(result.data['success'])
+        self.assertEqual(result.data['broadcast'], 'failed')
+        self.assertEqual(broadcast.call_count, 2)
+        self.assertEqual(self.client.get(url).data['data'][0]['id'], result.data['data']['id'])
+        cancelled = self.client.post(reverse('alert-cancel', args=[result.data['id']]))
+        self.assertEqual(cancelled.data['broadcast'], 'failed')
+        self.assertEqual(self.client.get(url).data['data'], [])
+
+    @patch('apps.alerts.views.broadcast_alert_event', side_effect=[RuntimeError('retry'), None])
+    def test_broadcast_retries_once(self, broadcast):
+        self.client.force_authenticate(self.resident_a1)
+        result = self.client.post(reverse('alert-list-create'), {'alert_type': 'fire'})
+        self.assertEqual(result.data['broadcast'], 'queued')
+        self.assertEqual(broadcast.call_count, 2)
+        self.assertEqual(EmergencyAlert.objects.count(), 1)
 
     def test_resident_trigger_alert_success(self):
         """Verify resident can trigger an emergency alert with auto-filled fields."""

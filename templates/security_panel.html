@@ -533,6 +533,15 @@
     // Fetch initial status counts
     fetchStatusCounts();
     connectEmergencyWebSocket();
+    invalidateAlertSnapshot = watchActiveAlerts(alerts => {
+      const previous = new Set(activeEmergencies.map(a => a.id));
+      if (previous.size === alerts.length && alerts.every(a => previous.has(a.id))) return;
+      activeEmergencies = alerts;
+      sortActiveEmergencies();
+      renderActiveEmergencies();
+      updateVisitorControlsState();
+      updateSirenState();
+    });
     
     // Set up real-time status polling (every 5 seconds)
     setInterval(function() {
@@ -1055,6 +1064,7 @@
   // EMERGENCY ALERT SYSTEM ACTIONS & LISTENERS
   // ==========================================
 
+  let invalidateAlertSnapshot = () => {};
   function connectEmergencyWebSocket() {
     const token = localStorage.getItem('panchayat_token');
     if (!token) return;
@@ -1071,6 +1081,7 @@
         const data = JSON.parse(e.data);
         console.log('[EMERGENCY-WS] Received event:', data);
 
+        invalidateAlertSnapshot();
         if (data.type === 'initial_alerts') {
           activeEmergencies = data.alerts;
           sortActiveEmergencies();
@@ -1078,7 +1089,7 @@
           updateVisitorControlsState();
           updateSirenState();
         } else if (data.action === 'triggered') {
-          handleNewEmergencyAlert(data.alert);
+          if (!activeEmergencies.some(a => a.id === data.alert.id)) handleNewEmergencyAlert(data.alert);
         } else if (data.action === 'cancelled' || data.action === 'resolved') {
           // Remove from active list
           activeEmergencies = activeEmergencies.filter(a => a.id !== data.alert.id);
@@ -1197,7 +1208,8 @@
       const response = await api.post(`/alerts/${alertId}/resolve/`, {});
       const result = await response.json();
       if (result.success) {
-        showToast('Emergency alert resolved.', 'success');
+        invalidateAlertSnapshot();
+        alertFeedback(result, 'Emergency alert resolved.');
         activeEmergencies = activeEmergencies.filter(a => a.id !== alertId);
         sortActiveEmergencies();
         renderActiveEmergencies();

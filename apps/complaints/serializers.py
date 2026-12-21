@@ -134,6 +134,15 @@ class ComplaintUpdateSerializer(serializers.ModelSerializer):
         model = Complaint
         fields = ['title', 'description', 'category', 'priority', 'status', 'assigned_to', 'proof_image']
 
+    def validate_assigned_to(self, user):
+        managers = ('admin', 'secretary', 'treasurer', 'committee')
+        if self.context['request'].user.role not in managers:
+            raise serializers.ValidationError('Only the committee can assign complaints.')
+        if user and (user.society_id != self.instance.society_id or user.role not in managers
+                     or not user.is_approved or not user.is_active):
+            raise serializers.ValidationError('Select an active committee member in this society.')
+        return user
+
     def update(self, instance, validated_data):
         old_status = instance.status
         new_status = validated_data.get('status', old_status)

@@ -112,7 +112,6 @@ class ServiceBookingCalendarTests(APITestCase):
         self.slot.refresh_from_db()
         self.assertFalse(self.slot.is_booked)
         self.assertTrue(self.slot.is_available)
-        self.assertNull = self.slot.booked_by
         self.assertEqual(self.slot.booked_by, None)
         self.assertEqual(self.slot.linked_booking, None)
 
@@ -133,3 +132,28 @@ class ServiceBookingCalendarTests(APITestCase):
         self.assertEqual(response.data['service_name'], 'N/A')
         self.assertIsNone(response.data['slot'])
         self.assertIsNone(response.data['slot_detail'])
+
+    def test_cancelled_history_cannot_release_another_booking(self):
+        url = reverse('booking-list-create')
+        self.client.force_authenticate(self.resident1)
+        old = self.client.post(url, {'slot': self.slot.pk}).data['id']
+        detail = reverse('booking-detail', args=[old])
+        self.assertEqual(self.client.patch(detail, {'status': 'cancelled'}).status_code, 200)
+        self.client.force_authenticate(self.resident2)
+        current = self.client.post(url, {'slot': self.slot.pk}).data['id']
+        self.client.force_authenticate(self.resident1)
+        self.assertEqual(self.client.patch(detail, {'notes': 'History'}).status_code, 200)
+        self.assertEqual(self.client.patch(detail, {'status': 'confirmed'}).status_code, 400)
+        self.slot.refresh_from_db()
+        self.assertEqual(self.slot.linked_booking_id, current)
+        self.assertTrue(self.slot.is_booked)
+        self.assertFalse(self.slot.is_available)
+        self.assertEqual(self.client.post(url, {'slot': self.slot.pk}).status_code, 400)
+        self.client.force_authenticate(self.admin)
+        listing = self.client.get(url).data['results']
+        self.assertEqual({r['resident_name'] for r in listing}, {'resident1', 'resident2'})
+        current_detail = reverse('booking-detail', args=[current])
+        self.assertEqual(self.client.get(current_detail).data['resident_name'], 'resident2')
+        for state in ('informed', 'completed'):
+            self.assertEqual(self.client.patch(current_detail, {'status': state}).status_code, 200)
+        self.assertEqual(self.client.put(reverse('booking-cancel', args=[current])).status_code, 400)
