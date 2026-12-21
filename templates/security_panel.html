@@ -2,417 +2,89 @@
 
 {% block title %}Gate Security Panel - Panchayat{% endblock %}
 
+{% block application_css %}
+<link rel="stylesheet" href="/static/css/admin.css">
+{% endblock %}
 {% block extra_css %}
-<style>
-  :root {
-    --security-primary: var(--brand-primary);
-    --security-primary-hover: var(--brand-dark);
-    --security-bg: var(--bg-light);
-  }
-  
-  body {
-    background: var(--gradient-bg);
-    min-height: 100vh;
-  }
-
-  .security-header {
-    background: linear-gradient(135deg, var(--security-primary) 0%, #0f5132 100%);
-    color: white;
-    padding: 20px;
-    border-radius: 0 0 20px 20px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-    margin-bottom: 24px;
-  }
-
-  .security-brand {
-    font-size: 1.5rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .security-user-badge {
-    background: rgba(255, 255, 255, 0.15);
-    backdrop-filter: blur(5px);
-    padding: 6px 14px;
-    border-radius: 50px;
-    font-size: 0.85rem;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    border: 1px solid rgba(255,255,255,0.25);
-  }
-
-  .nav-tabs-security {
-    border: none;
-    background: white;
-    padding: 6px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    margin-bottom: 24px;
-    display: flex;
-    gap: 4px;
-  }
-
-  .nav-tabs-security .nav-link {
-    border: none;
-    border-radius: 8px;
-    padding: 12px 20px;
-    font-weight: 600;
-    color: var(--gray);
-    transition: all 0.2s ease;
-    flex: 1;
-    text-align: center;
-  }
-
-  .nav-tabs-security .nav-link.active {
-    background-color: var(--security-primary);
-    color: white !important;
-    box-shadow: 0 4px 10px rgba(25, 135, 84, 0.2);
-  }
-
-  .nav-tabs-security .nav-link.active::after {
-    display: none; /* Override standard nav-link line indicator */
-  }
-
-  .security-card {
-    border: none;
-    border-radius: 16px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
-    background: white;
-    margin-bottom: 20px;
-  }
-
-  .card-header-security {
-    background: transparent;
-    border-bottom: 1px solid var(--border);
-    padding: 16px 20px;
-    font-weight: 700;
-    color: var(--text-main);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .btn-security {
-    background-color: var(--security-primary);
-    color: white;
-    border: none;
-    font-weight: 600;
-    padding: 12px 24px;
-    border-radius: 10px;
-    transition: all 0.2s ease;
-  }
-
-  .btn-security:hover {
-    background-color: var(--security-primary-hover);
-    color: white;
-  }
-
-  .btn-check-out {
-    background-color: #fd7e14;
-    color: white;
-    border: none;
-    font-weight: 600;
-    padding: 10px 18px;
-    border-radius: 8px;
-  }
-
-  .btn-check-out:hover {
-    background-color: #e8590c;
-    color: white;
-  }
-
-  .btn-check-in {
-    background-color: #0dcaf0;
-    color: white;
-    border: none;
-    font-weight: 600;
-    padding: 10px 18px;
-    border-radius: 8px;
-  }
-
-  .btn-check-in:hover {
-    background-color: #0baccc;
-    color: white;
-  }
-
-  .status-badge {
-    padding: 6px 12px;
-    border-radius: 50px;
-    font-weight: 600;
-    font-size: 0.8rem;
-  }
-
-  .status-pending { background: #fff3cd; color: #856404; }
-  .status-approved { background: #d4edda; color: #155724; }
-  .status-denied { background: #f8d7da; color: #721c24; }
-  .status-entered { background: #cff4fc; color: #055160; }
-  .status-exited { background: #e2e3e5; color: #383d41; }
-
-  .visitor-item {
-    border-bottom: 1px solid var(--border);
-    padding: 16px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    transition: background 0.2s ease;
-  }
-
-  .visitor-item:hover {
-    background-color: var(--bg-light);
-  }
-
-  .visitor-info h6 {
-    margin-bottom: 4px;
-    font-weight: 700;
-    color: var(--text-main);
-  }
-
-  .visitor-info p {
-    margin-bottom: 0;
-    font-size: 0.85rem;
-    color: var(--gray);
-  }
-
-  .visitor-meta {
-    text-align: right;
-  }
-
-  .passcode-input {
-    letter-spacing: 6px;
-    font-size: 1.5rem;
-    font-weight: 700;
-    text-align: center;
-  }
-
-  .spinner-approval {
-    animation: rotate 2s linear infinite;
-    font-size: 1.25rem;
-    color: #fd7e14;
-  }
-
-  @keyframes rotate {
-    100% { transform: rotate(360deg); }
-  }
-
-  /* Tablet responsive optimization */
-  @media(max-width: 768px) {
-    .nav-tabs-security {
-      flex-wrap: wrap;
-    }
-    .nav-tabs-security .nav-link {
-      padding: 10px;
-      font-size: 0.9rem;
-    }
-  }
-  /* Override global .tab-content display:none */
-  #securityTabsContent {
-    display: block !important;
-  }
-
-  /* Photo Capture Styles */
-  .camera-container {
-    position: relative;
-    width: 100%;
-    max-width: 320px;
-    height: 240px;
-    background: #000;
-    border-radius: 12px;
-    overflow: hidden;
-    margin: 0 auto 15px auto;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
-    border: 3px solid #dee2e6;
-  }
-  .camera-container video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .camera-placeholder {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: #6c757d;
-    background: #e9ecef;
-    font-size: 0.9rem;
-    z-index: 1;
-    transition: opacity 0.3s ease;
-  }
-  .camera-placeholder i {
-    font-size: 2.5rem;
-    color: #adb5bd;
-    margin-bottom: 8px;
-  }
-  .photo-preview-img {
-    width: 100%;
-    max-width: 320px;
-    height: 240px;
-    object-fit: cover;
-    border-radius: 12px;
-    border: 3px solid var(--security-primary);
-    box-shadow: 0 4px 10px rgba(25, 135, 84, 0.2);
-    margin: 0 auto 15px auto;
-    display: block;
-  }
-  .visitor-photo-thumbnail {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid #dee2e6;
-    cursor: pointer;
-    transition: transform 0.2s;
-  }
-  .visitor-photo-thumbnail:hover {
-    transform: scale(1.1);
-    border-color: var(--security-primary);
-  }
-  .visitor-photo-placeholder {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #e9ecef;
-    color: #6c757d;
-    border: 2px solid #dee2e6;
-    font-size: 0.85rem;
-  }
-
-  /* Emergency Alert Styles */
-  .alert-card-fire {
-    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%) !important;
-    color: #ffffff !important;
-    border: none !important;
-    animation: flash-red-card 1.2s infinite alternate;
-  }
-  .alert-card-medical {
-    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
-    color: #ffffff !important;
-    border: none !important;
-    animation: flash-orange-card 1.5s infinite alternate;
-  }
-  .alert-card-theft {
-    background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%) !important;
-    color: #000000 !important;
-    border: none !important;
-    animation: flash-yellow-card 1.8s infinite alternate;
-  }
-  @keyframes flash-red-card {
-    0% { box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
-    100% { box-shadow: 0 0 24px rgba(239, 68, 68, 1); }
-  }
-  @keyframes flash-orange-card {
-    0% { box-shadow: 0 0 8px rgba(249, 115, 22, 0.6); }
-    100% { box-shadow: 0 0 20px rgba(249, 115, 22, 1); }
-  }
-  @keyframes flash-yellow-card {
-    0% { box-shadow: 0 0 8px rgba(234, 179, 8, 0.4); }
-    100% { box-shadow: 0 0 16px rgba(234, 179, 8, 0.8); }
-  }
-  @keyframes flash-red-banner {
-    0% { background-color: #dc3545; }
-    100% { background-color: #721c24; }
-  }
-  .emergency-glow {
-    box-shadow: inset 0 0 40px rgba(220, 53, 69, 0.6);
-    border: 5px solid #dc3545;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    pointer-events: none;
-    z-index: 10000;
-    animation: pulse-glow 1s infinite alternate;
-  }
-  @keyframes pulse-glow {
-    0% { opacity: 0.3; }
-    100% { opacity: 1; }
-  }
-</style>
+<link rel="stylesheet" href="/static/css/security.css">
 {% endblock %}
 
 {% block content %}
 <!-- Viewport Emergency Glow Border -->
 <div id="emergency-viewport-glow" class="emergency-glow d-none"></div>
 
-<div class="container-fluid px-0">
-  <!-- Security Header -->
-  <div class="security-header d-flex justify-content-between align-items-center">
+<header class="security-header">
+  <div class="gate-width">
     <div class="security-brand">
-      <i class="fas fa-shield-halved"></i>
-      <span>Panchayat Security Panel</span>
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path fill="#34d399" d="M2 14 20 3l18 11v21h-7V18L20 11 9 18v17H2z"/>
+            <path fill="white" d="m13 20 7-4 7 4v15h-5v-8h-4v8h-5z"/>
+          </svg>
+      <div><strong>Panchayat</strong><span>Gate security</span></div>
     </div>
-    <div class="d-flex align-items-center gap-3">
-      <div class="security-user-badge d-none d-md-flex">
-        <i class="fas fa-user-shield"></i>
-        <span id="guard-name-display">Loading Guard...</span>
+    <div class="security-user-badge">
+      <i class="fas fa-user-shield" aria-hidden="true"></i>
+      <div>
+        <strong id="guard-name-display">Loading Guard...</strong>
+        <span id="gate-society"></span>
       </div>
-      <button class="btn btn-sm btn-outline-light border-0" onclick="logoutGuard()">
-        <i class="fas fa-sign-out-alt me-1"></i> Logout
-      </button>
     </div>
+    <button class="btn btn-outline-light" onclick="logoutGuard()">
+      <i class="fas fa-sign-out-alt me-1"></i> Logout
+    </button>
   </div>
+</header>
 
+<main>
   <!-- Active Emergency Mode Banner -->
-  <div id="security-emergency-banner" class="bg-danger text-white text-center py-3 fw-bold d-none" style="font-size: 1.25rem; z-index: 1050; animation: flash-red-banner 1s infinite alternate;">
+  <div id="security-emergency-banner" class="text-white text-center fw-bold d-none" role="alert">
     <i class="fas fa-exclamation-triangle me-2"></i>Emergency Active — Entry Restricted
   </div>
 
-  <div class="container pb-5">
+  <div class="gate-width pb-5">
     <!-- Guard Emergency Response Center -->
-    <div class="card border-danger mb-4 d-none" id="guard-emergency-panel">
+    <div class="card border-danger mb-4 d-none" id="guard-emergency-panel" aria-label="Active emergencies">
       <div class="card-header bg-danger text-white d-flex align-items-center justify-content-between">
         <h5 class="mb-0"><i class="fas fa-bullhorn me-2"></i>Emergency Response Center</h5>
         <span class="badge bg-white text-danger pulse-badge">ACTIVE</span>
       </div>
       <div class="card-body">
-        <div id="guard-active-alerts-list" class="d-flex flex-column gap-3">
+        <div id="guard-active-alerts-list" aria-live="assertive" class="d-flex flex-column gap-3">
           <!-- Active alerts will be rendered here dynamically -->
         </div>
       </div>
     </div>
 
-    <!-- Dashboard Tabs -->
-    <ul class="nav nav-tabs nav-tabs-security" id="securityTabs" role="tablist">
+    <h1>Visitor management</h1>
+    <ul class="nav nav-tabs nav-tabs-security" id="securityTabs" role="tablist" aria-label="Gate operations">
       <li class="nav-item" role="presentation">
-        <button class="nav-link active" id="entry-tab" data-bs-toggle="tab" data-bs-target="#tab-entry" type="button" role="tab">
-          <i class="fas fa-user-plus me-2"></i>New Entry
+        <button class="nav-link active" id="entry-tab" data-bs-toggle="tab" data-bs-target="#tab-entry" aria-controls="tab-entry" type="button" role="tab">
+          <i class="fas fa-user-plus me-2"></i>New entry
         </button>
       </li>
       <li class="nav-item" role="presentation">
-        <button class="nav-link" id="preapproved-tab" data-bs-toggle="tab" data-bs-target="#tab-preapproved" type="button" role="tab">
-          <i class="fas fa-ticket me-2"></i>Verify Passcode
+        <button class="nav-link" id="preapproved-tab" data-bs-toggle="tab" data-bs-target="#tab-preapproved" aria-controls="tab-preapproved" type="button" role="tab">
+          <i class="fas fa-ticket me-2"></i>Verify pass
         </button>
       </li>
       <li class="nav-item" role="presentation">
-        <button class="nav-link" id="pending-tab" data-bs-toggle="tab" data-bs-target="#tab-pending" type="button" role="tab" onclick="fetchPendingApprovals()">
-          <i class="fas fa-clock me-2"></i>Pending (<span id="pending-count">0</span>)
+        <button class="nav-link" id="pending-tab" data-bs-toggle="tab" data-bs-target="#tab-pending" aria-controls="tab-pending" type="button" role="tab" onclick="fetchPendingApprovals()">
+          <i class="fas fa-clock me-2"></i>Pending <span id="pending-count">0</span>
         </button>
       </li>
       <li class="nav-item" role="presentation">
-        <button class="nav-link" id="inside-tab" data-bs-toggle="tab" data-bs-target="#tab-inside" type="button" role="tab" onclick="fetchInsideVisitors()">
-          <i class="fas fa-door-open me-2"></i>Inside (<span id="inside-count">0</span>)
+        <button class="nav-link" id="inside-tab" data-bs-toggle="tab" data-bs-target="#tab-inside" aria-controls="tab-inside" type="button" role="tab" onclick="fetchInsideVisitors()">
+          <i class="fas fa-door-open me-2"></i>Inside <span id="inside-count">0</span>
         </button>
       </li>
       <li class="nav-item" role="presentation">
-        <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#tab-history" type="button" role="tab" onclick="fetchVisitorLogs()">
-          <i class="fas fa-history me-2"></i>Logs
+        <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#tab-history" aria-controls="tab-history" type="button" role="tab" onclick="fetchVisitorLogs()">
+          <i class="fas fa-history me-2"></i>History
         </button>
       </li>
       <li class="nav-item" role="presentation">
-        <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#tab-profile" type="button" role="tab">
-          <i class="fas fa-id-card me-2"></i>My Profile
+        <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#tab-profile" aria-controls="tab-profile" type="button" role="tab">
+          <i class="fas fa-id-card me-2"></i>My profile
         </button>
       </li>
     </ul>
@@ -420,13 +92,14 @@
     <!-- Tabs Content -->
     <div class="tab-content" id="securityTabsContent">
       
-      <!-- New Entry Tab -->
-      <div class="tab-pane fade show active" id="tab-entry" role="tabpanel">
+      <!-- New entry Tab -->
+      <div class="tab-pane fade show active" id="tab-entry" role="tabpanel" aria-labelledby="entry-tab">
         <div class="row justify-content-center">
-          <div class="col-lg-8">
+          <div class="col-12">
             <div class="card security-card p-4">
-              <h5 class="mb-4 fw-bold text-success"><i class="fas fa-clipboard-user me-2"></i>Log Visitor Arrival</h5>
+              <h5 class="mb-4 fw-bold text-success"><i class="fas fa-clipboard-user me-2"></i>Register visitor</h5>
               <form id="new-visitor-form">
+                <div class="visitor-fields">
                 <div class="row">
                   <div class="col-md-6 mb-3">
                     <label for="visitor-name" class="form-label">Visitor Full Name</label>
@@ -458,14 +131,15 @@
                   </select>
                 </div>
                 
+                </div>
                 <!-- Visitor Photo Section -->
-                <div class="mb-4 border-top pt-3">
-                  <label class="form-label fw-bold text-success d-flex align-items-center gap-2">
-                    <i class="fas fa-camera"></i> Visitor Photo (Optional)
+                <div class="photo-area">
+                  <label class="form-label d-flex align-items-center gap-2" for="btn-start-camera">
+                    <i class="fas fa-camera"></i> Visitor photo (optional)
                   </label>
                   
-                  <div class="row align-items-center g-3">
-                    <div class="col-md-6 text-center">
+                  <div class="capture-stack">
+                    <div class="text-center">
                       <!-- Live Camera Stream -->
                       <div class="camera-container" id="camera-container">
                         <div class="camera-placeholder" id="camera-placeholder">
@@ -481,8 +155,8 @@
                       <input type="hidden" id="visitor-photo-base64" name="photo">
                     </div>
                     
-                    <div class="col-md-6 text-center text-md-start">
-                      <div class="d-flex flex-column gap-2" style="max-width: 250px; margin: 0 auto;">
+                    <div class="text-center">
+                      <div class="d-flex flex-column gap-2">
                         <button type="button" class="btn btn-outline-success" id="btn-start-camera">
                           <i class="fas fa-power-off me-2"></i>Start Camera
                         </button>
@@ -493,7 +167,7 @@
                           <i class="fas fa-rotate me-2"></i>Retake Photo
                         </button>
                         <span class="text-muted small mt-1">
-                          Ensure visitor's face is clearly visible in the preview frame.
+                          Keep the visitor’s face in the frame.
                         </span>
                       </div>
                     </div>
@@ -501,7 +175,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-security w-100 btn-lg shadow-sm" id="submit-visitor-btn">
-                  <i class="fas fa-paper-plane me-2"></i>Send Approval Request to Resident
+                  <i class="fas fa-paper-plane me-2"></i>Request resident approval
                 </button>
               </form>
             </div>
@@ -509,29 +183,30 @@
         </div>
       </div>
 
-      <!-- Verify Passcode Tab -->
-      <div class="tab-pane fade" id="tab-preapproved" role="tabpanel">
+      <!-- Verify pass Tab -->
+      <div class="tab-pane fade" id="tab-preapproved" role="tabpanel" aria-labelledby="preapproved-tab">
         <div class="row justify-content-center">
-          <div class="col-lg-6">
+          <div class="col-lg-8 col-xl-6">
             <div class="card security-card p-4 text-center">
-              <h5 class="mb-4 fw-bold text-success"><i class="fas fa-key me-2"></i>Verify Pre-Approved Guest Pass</h5>
+              <h5 class="mb-4 fw-bold text-success"><i class="fas fa-key me-2"></i>Verify visitor pass</h5>
               <div class="mb-4">
-                <input type="text" class="form-control passcode-input mx-auto" id="passcode-input" maxlength="6" placeholder="******" pattern="\d{6}" style="max-width: 250px;">
+                <label for="passcode-input" class="form-label">6-digit passcode</label>
+                <input type="text" class="form-control passcode-input mx-auto" id="passcode-input" inputmode="numeric" maxlength="6" placeholder="******" pattern="\d{6}" style="max-width: 250px;">
               </div>
               <button class="btn btn-security w-100 btn-lg" onclick="verifyPasscode()">
-                <i class="fas fa-search me-2"></i>Search Passcode
+                <i class="fas fa-search me-2"></i>Verify passcode
               </button>
 
               <!-- Verified Passcode Details -->
-              <div id="verified-passcode-details" class="d-none mt-4 p-3 bg-light rounded text-start animate__animated animate__fadeIn">
-                <h6 class="fw-bold mb-3 border-bottom pb-2 text-success"><i class="fas fa-circle-check me-2"></i>Passcard Verified!</h6>
+              <div id="verified-passcode-details" role="status" class="d-none mt-4 p-3 bg-light rounded text-start animate__animated animate__fadeIn">
+                <h6 class="fw-bold mb-3 border-bottom pb-2 text-success"><i class="fas fa-circle-check me-2"></i>Pass verified</h6>
                 <p class="mb-2"><strong>Visitor:</strong> <span id="passcard-visitor-name"></span></p>
                 <p class="mb-2"><strong>Phone:</strong> <span id="passcard-visitor-phone"></span></p>
                 <p class="mb-2"><strong>Destination:</strong> Wing <span id="passcard-visitor-wing"></span> - Flat <span id="passcard-visitor-flat"></span></p>
                 <p class="mb-2"><strong>Purpose:</strong> <span id="passcard-visitor-purpose"></span></p>
                 <p class="mb-3"><strong>Host Resident:</strong> <span id="passcard-visitor-resident"></span></p>
                 <button id="passcard-checkin-btn" class="btn btn-success w-100 btn-lg">
-                  <i class="fas fa-door-open me-2"></i>Mark Entry & Let In
+                  <i class="fas fa-door-open me-2"></i>Check in visitor
                 </button>
               </div>
             </div>
@@ -540,10 +215,10 @@
       </div>
 
       <!-- Pending Approvals Tab -->
-      <div class="tab-pane fade" id="tab-pending" role="tabpanel">
+      <div class="tab-pane fade" id="tab-pending" role="tabpanel" aria-labelledby="pending-tab">
         <div class="card security-card">
           <div class="card-header-security">
-            <span>Pending Resident Approvals</span>
+            <span>Resident approvals</span>
             <button class="btn btn-sm btn-outline-secondary" onclick="fetchPendingApprovals()">
               <i class="fas fa-rotate me-1"></i> Refresh
             </button>
@@ -558,10 +233,10 @@
       </div>
 
       <!-- Inside Visitors Tab -->
-      <div class="tab-pane fade" id="tab-inside" role="tabpanel">
+      <div class="tab-pane fade" id="tab-inside" role="tabpanel" aria-labelledby="inside-tab">
         <div class="card security-card">
           <div class="card-header-security">
-            <span>Visitors Currently Inside Society</span>
+            <span>Visitors inside</span>
             <button class="btn btn-sm btn-outline-secondary" onclick="fetchInsideVisitors()">
               <i class="fas fa-rotate me-1"></i> Refresh
             </button>
@@ -575,40 +250,40 @@
       </div>
 
       <!-- Logs/History Tab -->
-      <div class="tab-pane fade" id="tab-history" role="tabpanel">
+      <div class="tab-pane fade" id="tab-history" role="tabpanel" aria-labelledby="history-tab">
         <div class="card security-card">
           <div class="card-header-security d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <span>Visitor History Logs</span>
+            <span>Visitor history</span>
             <button class="btn btn-sm btn-outline-secondary" onclick="fetchVisitorLogs()">
               <i class="fas fa-rotate me-1"></i> Refresh
             </button>
           </div>
-          <div class="p-3 border-bottom bg-light">
+          <div class="log-filters p-3 border-bottom bg-light">
             <div class="row g-2 align-items-end">
               <div class="col-md-3 col-sm-6">
-                <label class="form-label small mb-1 fw-bold text-secondary">Search Name</label>
+                <label for="log-filter-name" class="form-label small mb-1 fw-bold text-secondary">Search Name</label>
                 <input type="text" id="log-filter-name" class="form-control form-control-sm" placeholder="Visitor Name">
               </div>
               <div class="col-md-2 col-sm-6">
-                <label class="form-label small mb-1 fw-bold text-secondary">Filter Date</label>
+                <label for="log-filter-date" class="form-label small mb-1 fw-bold text-secondary">Filter Date</label>
                 <input type="date" id="log-filter-date" class="form-control form-control-sm">
               </div>
               <div class="col-md-2 col-sm-6">
-                <label class="form-label small mb-1 fw-bold text-secondary">Filter Month</label>
+                <label for="log-filter-month" class="form-label small mb-1 fw-bold text-secondary">Filter Month</label>
                 <input type="month" id="log-filter-month" class="form-control form-control-sm">
               </div>
-              <div class="col-md-5 col-sm-6 d-flex gap-1 justify-content-md-end flex-wrap mt-2 mt-md-0">
+              <div class="filter-controls">
                 <button class="btn btn-sm btn-success text-white" onclick="fetchVisitorLogs()">
                   <i class="fas fa-filter me-1"></i>Apply
                 </button>
                 <button class="btn btn-sm btn-outline-secondary" onclick="resetLogsFilter()">
                   <i class="fas fa-eraser me-1"></i>Reset
                 </button>
-                <button class="btn btn-sm btn-danger" onclick="deleteOldLogs()">
-                  <i class="fas fa-trash me-1"></i>Delete >30 Days
-                </button>
                 <button class="btn btn-sm btn-primary" onclick="exportLogs()">
                   <i class="fas fa-file-export me-1"></i>Export
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="deleteOldLogs()">
+                  <i class="fas fa-trash me-1"></i>Delete logs over 30 days
                 </button>
               </div>
             </div>
@@ -622,21 +297,21 @@
       </div>
 
       <!-- Profile Tab -->
-      <div class="tab-pane fade" id="tab-profile" role="tabpanel">
+      <div class="tab-pane fade" id="tab-profile" role="tabpanel" aria-labelledby="profile-tab">
         <div class="row justify-content-center">
           <div class="col-lg-6 col-md-8">
-            <div class="card security-card shadow-lg border-0 overflow-hidden" style="border-radius: 20px;">
-              <!-- Top header gradient background -->
+            <div class="card security-card overflow-hidden">
+              <!-- Guard identity -->
               <div class="p-4 text-center text-white" style="background: linear-gradient(135deg, var(--security-primary) 0%, #0f5132 100%); position: relative;">
                 <div class="mx-auto rounded-circle bg-white text-success d-flex align-items-center justify-content-center shadow-sm" style="width: 80px; height: 80px; font-size: 2.5rem; border: 3px solid rgba(255,255,255,0.8); background: white;">
                   <i class="fas fa-user-shield text-success"></i>
                 </div>
                 <h4 class="mt-3 mb-1 fw-bold" id="profile-guard-name">Loading...</h4>
-                <span class="badge bg-white text-success fw-bold px-3 py-2 rounded-pill shadow-sm small">Gate Guard Duty</span>
+                <span class="badge bg-white text-success fw-bold px-3 py-2 rounded-pill shadow-sm small">Security guard</span>
               </div>
               <div class="card-body p-4">
                 <h5 class="fw-bold mb-4 text-dark border-bottom pb-2 d-flex align-items-center justify-content-between">
-                  <span><i class="fas fa-info-circle text-success me-2"></i>Security Guard Info</span>
+                  <span><i class="fas fa-info-circle text-success me-2"></i>Account details</span>
                   <span class="badge bg-light text-muted border small" id="profile-society-name">Loading Society...</span>
                 </h5>
                 <div class="mb-3 d-flex align-items-center">
@@ -693,7 +368,7 @@
 
     </div>
   </div>
-</div>
+</main>
 {% endblock %}
 
 {% block extra_js %}
@@ -810,8 +485,8 @@
   // Global modal viewer for photos
   window.showPhotoModal = function(photoUrl, name) {
     let modalHtml = `
-      <div class="modal fade animate__animated animate__fadeIn" id="visitorPhotoModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+      <div class="modal fade animate__animated animate__fadeIn" id="visitorPhotoModal" aria-label="Visitor photo" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
           <div class="modal-content shadow-lg border-0" style="border-radius: 16px; overflow: hidden;">
             <div class="modal-header bg-success text-white border-0">
               <h5 class="modal-title fw-bold"><i class="fas fa-camera me-2"></i>Photo of ${name}</h5>
@@ -847,6 +522,8 @@
 
     const user = JSON.parse(userStr);
     document.getElementById('guard-name-display').textContent = user.full_name || user.email;
+
+    document.getElementById('gate-society').textContent = user.society_name || '';
 
     // Camera action listeners
     document.getElementById('btn-start-camera').addEventListener('click', startCamera);
@@ -916,7 +593,7 @@
       }
 
       submitBtn.disabled = false;
-      submitBtn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send Approval Request to Resident';
+      submitBtn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Request resident approval';
     });
 
     // Guard change password form submission
@@ -1006,26 +683,26 @@
 
           if (visitor.status === 'approved') {
             statusBadgeHtml = '<span class="status-badge status-approved"><i class="fas fa-check me-1"></i>Approved</span>';
-            actionBtnHtml = `<button class="btn btn-check-in btn-sm" onclick="checkInVisitor(${visitor.id})"><i class="fas fa-door-open me-1"></i>Let In</button>`;
+            actionBtnHtml = `<button class="btn btn-check-in btn-sm" onclick="checkInVisitor(${visitor.id})"><i class="fas fa-door-open me-1"></i>Check in</button>`;
           } else if (visitor.status === 'denied') {
             statusBadgeHtml = '<span class="status-badge status-denied"><i class="fas fa-times me-1"></i>Denied</span>';
             actionBtnHtml = `<span class="text-danger small fw-bold">Resident Denied Entry</span>`;
           } else {
-            statusBadgeHtml = '<span class="status-badge status-pending"><i class="fas fa-spinner spinner-approval me-1"></i>Waiting Approval</span>';
-            actionBtnHtml = `<span class="text-muted small">Resident notified...</span>`;
+            statusBadgeHtml = '<span class="status-badge status-pending"><i class="fas fa-spinner spinner-approval me-1"></i>Pending</span>';
+            actionBtnHtml = `<span class="text-muted small">Awaiting resident</span>`;
           }
 
           const photoHtml = visitor.photo ?
-            `<img src="${visitor.photo}" class="visitor-photo-thumbnail" onclick="showPhotoModal('${visitor.photo}', '${visitor.name.replace(/'/g, "\\'")}')">` :
+            `<button type="button" class="visitor-photo-thumbnail" aria-label="View visitor photo" onclick="showPhotoModal('${visitor.photo}', '${visitor.name.replace(/'/g, "\\'")}')"><img src="${visitor.photo}" alt=""></button>` :
             `<div class="visitor-photo-placeholder"><i class="fas fa-user text-secondary"></i></div>`;
 
           html += `
-            <div class="visitor-item d-flex align-items-center gap-3">
+            <div class="visitor-item">
               ${photoHtml}
               <div class="visitor-info flex-grow-1">
                 <h6>${visitor.name}</h6>
-                <p><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} &nbsp;|&nbsp; <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
-                <p class="text-muted text-small mt-1">Purpose: <strong>${visitor.purpose}</strong> &nbsp;|&nbsp; Host: ${visitor.resident_name}</p>
+                <p><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} <span class="separator" aria-hidden="true"></span> <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
+                <p class="text-muted text-small mt-1">Purpose: <strong>${visitor.purpose}</strong> <span class="separator" aria-hidden="true"></span> Host: ${visitor.resident_name}</p>
               </div>
               <div class="visitor-meta d-flex align-items-center gap-3">
                 ${statusBadgeHtml}
@@ -1069,20 +746,20 @@
         inside.forEach(visitor => {
           const entryTimeStr = new Date(visitor.entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           const photoHtml = visitor.photo ?
-            `<img src="${visitor.photo}" class="visitor-photo-thumbnail" onclick="showPhotoModal('${visitor.photo}', '${visitor.name.replace(/'/g, "\\'")}')">` :
+            `<button type="button" class="visitor-photo-thumbnail" aria-label="View visitor photo" onclick="showPhotoModal('${visitor.photo}', '${visitor.name.replace(/'/g, "\\'")}')"><img src="${visitor.photo}" alt=""></button>` :
             `<div class="visitor-photo-placeholder"><i class="fas fa-user text-secondary"></i></div>`;
 
           html += `
-            <div class="visitor-item d-flex align-items-center gap-3">
+            <div class="visitor-item">
               ${photoHtml}
               <div class="visitor-info flex-grow-1">
                 <h6>${visitor.name}</h6>
-                <p><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} &nbsp;|&nbsp; <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
-                <p class="text-muted text-small mt-1">Entered at: <strong>${entryTimeStr}</strong> &nbsp;|&nbsp; Host: ${visitor.resident_name}</p>
+                <p><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} <span class="separator" aria-hidden="true"></span> <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
+                <p class="text-muted text-small mt-1">Entered at: <strong>${entryTimeStr}</strong> <span class="separator" aria-hidden="true"></span> Host: ${visitor.resident_name}</p>
               </div>
               <div class="visitor-meta">
                 <button class="btn btn-check-out btn-sm" onclick="checkOutVisitor(${visitor.id})">
-                  <i class="fas fa-door-closed me-1"></i>Mark Exit
+                  <i class="fas fa-door-closed me-1"></i>Check out
                 </button>
               </div>
             </div>
@@ -1134,34 +811,34 @@
           if (visitor.status === 'exited') {
             const inTime = new Date(visitor.entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             const outTime = new Date(visitor.exit_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            logMetaStr = `Checked-in: <strong>${inTime}</strong> &nbsp;|&nbsp; Checked-out: <strong>${outTime}</strong>`;
+            logMetaStr = `Checked-in: <strong>${inTime}</strong> <span class="separator" aria-hidden="true"></span> Checked-out: <strong>${outTime}</strong>`;
             badgeHtml = '<span class="status-badge status-exited"><i class="fas fa-door-closed me-1"></i>Exited</span>';
           } else {
             const reqTime = new Date(visitor.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            logMetaStr = `Requested: <strong>${reqTime}</strong> &nbsp;|&nbsp; Resident rejected entry`;
+            logMetaStr = `Requested: <strong>${reqTime}</strong> <span class="separator" aria-hidden="true"></span> Resident rejected entry`;
             badgeHtml = '<span class="status-badge status-denied"><i class="fas fa-times me-1"></i>Denied</span>';
           }
 
           const dateStr = new Date(visitor.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
           const photoHtml = visitor.photo ?
-            `<img src="${visitor.photo}" class="visitor-photo-thumbnail" onclick="showPhotoModal('${visitor.photo}', '${visitor.name.replace(/'/g, "\\'")}')">` :
+            `<button type="button" class="visitor-photo-thumbnail" aria-label="View visitor photo" onclick="showPhotoModal('${visitor.photo}', '${visitor.name.replace(/'/g, "\\'")}')"><img src="${visitor.photo}" alt=""></button>` :
             `<div class="visitor-photo-placeholder"><i class="fas fa-user text-secondary"></i></div>`;
 
           html += `
-            <div class="visitor-item d-flex align-items-center gap-3">
+            <div class="visitor-item">
               ${photoHtml}
               <div class="visitor-info flex-grow-1">
                 <div class="d-flex align-items-center gap-2">
                   <h6 class="mb-0">${visitor.name}</h6>
                   <small class="text-muted">(${dateStr})</small>
                 </div>
-                <p class="mt-1"><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} &nbsp;|&nbsp; <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
-                <p class="text-muted text-small mt-1">${logMetaStr} &nbsp;|&nbsp; Host: ${visitor.resident_name}</p>
+                <p class="mt-1"><i class="fas fa-phone-alt me-1 text-secondary"></i> ${visitor.phone} <span class="separator" aria-hidden="true"></span> <i class="fas fa-location-dot me-1 text-secondary"></i> Flat ${visitor.wing}-${visitor.flat_no}</p>
+                <p class="text-muted text-small mt-1">${logMetaStr} <span class="separator" aria-hidden="true"></span> Host: ${visitor.resident_name}</p>
               </div>
-              <div class="visitor-meta d-flex flex-column align-items-end gap-2">
+              <div class="visitor-meta">
                 ${badgeHtml}
-                <button class="btn btn-sm btn-outline-danger border-0 p-1" onclick="deleteVisitorLog(${visitor.id})" title="Delete Visitor Log">
-                  <i class="fas fa-trash-alt"></i>
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteVisitorLog(${visitor.id})" title="Delete Visitor Log">
+                  <i class="fas fa-trash-alt me-1"></i> Delete
                 </button>
               </div>
             </div>
