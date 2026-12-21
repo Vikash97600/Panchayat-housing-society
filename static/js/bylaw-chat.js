@@ -23,6 +23,22 @@ async function loadDefaultBylaw() {
   }
 }
 
+function messageNode(role, text, citation) {
+  const bubble = document.createElement('div');
+  bubble.className = role === 'user' ? 'chat-message user' : 'chat-message ai';
+  const body = document.createElement('p');
+  body.className = 'mb-1';
+  body.textContent = text;
+  bubble.append(body);
+  if (citation) {
+    const source = document.createElement('small');
+    source.className = 'text-muted';
+    source.textContent = citation;
+    bubble.append(source);
+  }
+  return bubble;
+}
+
 function appendMessage(role, text, citation = '') {
   const chatContainer = document.getElementById('bylaw-chat');
   if (!chatContainer) {
@@ -30,17 +46,8 @@ function appendMessage(role, text, citation = '') {
     return;
   }
   
-  const msgDiv = document.createElement('div');
-  msgDiv.className = role === 'user' ? 'chat-message user' : 'chat-message ai';
-  
-  let html = `<p class="mb-1">${text}</p>`;
-  if (citation) {
-    html += `<small class="text-muted">${citation}</small>`;
-  }
-  
-  msgDiv.innerHTML = html;
-  chatContainer.appendChild(msgDiv);
-  
+  chatContainer.appendChild(messageNode(role, text, citation));
+
   // Save to sessionStorage
   messages.push({ role, text, citation, timestamp: new Date().toISOString() });
   sessionStorage.setItem('bylaw_chat', JSON.stringify(messages));
@@ -50,7 +57,7 @@ function appendMessage(role, text, citation = '') {
 }
 
 function sendQuestion(question, bylawId = null) {
-  console.log('[BYLAW] Sending question:', question, 'bylawId:', bylawId);
+
   
   const finalBylawId = bylawId || currentBylawId;
   appendMessage('user', question);
@@ -115,17 +122,7 @@ function renderChat() {
     return;
   }
   
-  messages.forEach(msg => {
-    const msgDiv = document.createElement('div');
-    msgDiv.className = msg.role === 'user' ? 'chat-message user' : 'chat-message ai';
-    let html = `<p class="mb-1">${msg.text}</p>`;
-    if (msg.citation) {
-      html += `<small class="text-muted">${msg.citation}</small>`;
-    }
-    msgDiv.innerHTML = html;
-    chatContainer.appendChild(msgDiv);
-  });
-  
+  messages.forEach(msg => chatContainer.appendChild(messageNode(msg.role, msg.text, msg.citation)));
   chatContainer.scrollTop = chatContainer.scrollHeight;
 }
 
@@ -142,6 +139,8 @@ function askBylaw(question, bylawId = null) {
 async function initBylawChat() {
   console.log('[BYLAW] Initializing...');
   
+  if (initBylawChat.started) return;
+  initBylawChat.started = true;
   // Clear old chat on page load
   sessionStorage.removeItem('bylaw_chat');
   messages.length = 0;
@@ -173,13 +172,6 @@ async function initBylawChat() {
   } else {
     console.warn('[BYLAW] Input or send button not found');
   }
-  
-  // Quick question buttons
-  document.querySelectorAll('.quick-question').forEach(btn => {
-    btn.addEventListener('click', () => {
-      sendQuestion(btn.textContent);
-    });
-  });
   
   console.log('[BYLAW] Initialization complete');
 }

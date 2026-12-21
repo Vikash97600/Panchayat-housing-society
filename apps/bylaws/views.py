@@ -1,3 +1,4 @@
+import hashlib
 from rest_framework import generics, permissions, status
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
@@ -181,13 +182,6 @@ class BylawAskView(APIView):
                 'message': 'Admin cannot ask questions about bylaws'
             }, status=status.HTTP_403_FORBIDDEN)
 
-        # ── Cache check (keyed per society + question for isolation) ─────────
-        cache_key = f"bylaw_ask_{user.society_id}_{bylaw_id or 'auto'}_{question[:50]}"
-        cached = cache.get(cache_key)
-        if cached:
-            return Response({'success': True, 'data': cached, 'message': ''})
-
-        # ── Fetch bylaw (enforces society isolation) ──────────────────────────
         try:
             bylaw = get_bylaw_for_user(user, bylaw_id)
         except BylawNotFoundError as e:
@@ -222,6 +216,13 @@ class BylawAskView(APIView):
                 'success': False,
                 'message': 'Bylaw PDF missing or corrupted. No text could be extracted.'
             }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Validate society access before reusing a document-specific answer.
+        digest = hashlib.sha256((clean_question + '\0' + bylaw_text).encode()).hexdigest()
+        cache_key = f"bylaw_ask_{user.society_id}_{bylaw.pk}_{digest}"
+        cached = cache.get(cache_key)
+        if cached:
+            return Response({'success': True, 'data': cached, 'message': ''})
 
         chunks = chunk_text(bylaw_text, chunk_size=800, overlap=100)
         relevant_chunks = retrieve_relevant_chunks(chunks, clean_question, top_k=5)

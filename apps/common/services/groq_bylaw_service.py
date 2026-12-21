@@ -15,7 +15,6 @@ Key guarantees:
 """
 
 import re
-import time
 import logging
 from typing import List
 
@@ -152,8 +151,8 @@ def call_groq_bylaw(
     society_name: str,
     context_chunks: List[str],
     question: str,
-    model: str = "llama-3.1-8b-instant",
-    max_tokens: int = 512,
+    model: str | None = None,
+    max_tokens: int = 1024,
 ) -> str:
     """
     Call Groq LLM to answer a bylaw question using retrieved context.
@@ -162,7 +161,7 @@ def call_groq_bylaw(
         society_name:   Display name of the society (for system prompt personalisation).
         context_chunks: List of relevant bylaw text chunks.
         question:       Pre-sanitised user question.
-        model:          Groq model name (default: llama3-8b-8192).
+        model:          Optional override for the configured bylaw model.
         max_tokens:     Maximum tokens in the response.
 
     Returns:
@@ -173,74 +172,48 @@ def call_groq_bylaw(
         GroqRateLimitError:  Rate limit / quota exceeded.
         GroqServiceError:    Unrecoverable error after retries.
     """
-    api_key = getattr(settings, "GROQ_API_KEY", None)
-    if not api_key or api_key.strip() == "":
-        raise GroqConfigError(
-            "Groq API key is not configured. Please contact the administrator."
-        )
+    unavailable = "The bylaw assistant is temporarily unavailable. Please contact your committee."
+    if not settings.GROQ_API_KEY.strip():
+        raise GroqConfigError(unavailable)
 
-    # Lazy import so the module loads even if groq isn't installed
     try:
-        from groq import Groq, AuthenticationError, RateLimitError
-    except ImportError:
-        raise GroqConfigError(
-            "Groq Python library is not installed. Run: pip install groq"
-        )
+        from groq import Groq, APIError, RateLimitError, AuthenticationError
+    except ImportError as exc:
+        raise GroqConfigError(unavailable) from exc
 
-    context_text = "\n\n---\n\n".join(context_chunks) if context_chunks else "No bylaw text available."
-
-    system_prompt = _SYSTEM_PROMPT_TEMPLATE.format(
-        society_name=society_name,
-        context=context_text,
-    )
-
-    client = Groq(api_key=api_key)
-
-    for attempt in range(3):
-        try:
-            response = client.chat.completions.create(
-                model=model,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user",   "content": question},
-                ],
-                temperature=0.2,          # Low temperature → factual, deterministic
-                max_tokens=max_tokens,
-                top_p=0.9,
-            )
-            answer = response.choices[0].message.content.strip()
-            if not answer:
-                raise GroqServiceError("Groq returned an empty response.")
-            return answer
-
-        except Exception as exc:
-            err = str(exc).lower()
-
-            # Authentication / key issues — don't retry
-            if "authentication" in err or "api_key" in err or "invalid key" in err or "401" in err:
-                logger.error(f"Groq auth error: {exc}")
-                raise GroqConfigError(
-                    "Groq API key is invalid. Please contact the administrator."
+    messages = [
+        {"role": "system", "content": _SYSTEM_PROMPT_TEMPLATE.format(
+            society_name=society_name, context="\n\n---\n\n".join(context_chunks)
+        )},
+        {"role": "user", "content": question},
+    ]
+    candidates = (model or settings.GROQ_BYLAW_MODEL, settings.GROQ_BYLAW_FALLBACK_MODEL)
+    with Groq(api_key=settings.GROQ_API_KEY, timeout=20, max_retries=1) as client:
+        for name in dict.fromkeys(item.strip() for item in candidates if item.strip()):
+            options = {"reasoning_effort": "low", "include_reasoning": False} if name.startswith("openai/gpt-oss-") else {}
+            try:
+                response = client.chat.completions.create(
+                    model=name, messages=messages, temperature=0.2,
+                    max_completion_tokens=max_tokens, **options,
                 )
+            except AuthenticationError as exc:
+                raise GroqConfigError(unavailable) from exc
+            except RateLimitError as exc:
+                raise GroqRateLimitError("The assistant is busy. Please try again shortly.") from exc
+            except APIError as exc:
+                status = getattr(exc, "status_code", None)
+                if status in (403, 404) or getattr(exc, "code", None) in (
+                    "model_not_found", "model_decommissioned", "model_permission_blocked"
+                ):
+                    logger.warning("Bylaw model unavailable: %s (HTTP %s)", name, status)
+                    continue
+                logger.warning("Bylaw request failed (HTTP %s)", status)
+                raise GroqServiceError("Could not retrieve an answer. Please try again.") from exc
 
-            # Rate limit — don't retry, surface immediately
-            if "rate" in err or "429" in err or "quota" in err or "too many" in err:
-                logger.warning(f"Groq rate limit: {exc}")
-                raise GroqRateLimitError(
-                    "AI service is temporarily busy. Please try again in a few seconds."
-                )
-
-            # Permanent bad-request errors (e.g. model decommissioned) — don't retry
-            if "400" in err or "model_decommissioned" in err or "invalid_request" in err:
-                logger.error(f"Groq permanent request error: {exc}")
-                raise GroqServiceError(
-                    f"AI model configuration error: {exc}"
-                )
-
-            logger.error(f"Groq API error (attempt {attempt + 1}/3): {exc}")
-            if attempt < 2:
-                time.sleep(2 ** attempt)   # exponential back-off: 1s, 2s
-            else:
-                raise GroqServiceError(
-                    "Unable to process your request at the moment. Please try again later."
-                )
+            if response.choices:
+                choice = response.choices[0]
+                answer = (choice.message.content or "").strip()
+                if answer and choice.finish_reason != "length":
+                    return answer
+            raise GroqServiceError("Could not retrieve a complete answer. Please try again.")
+    raise GroqConfigError(unavailable)

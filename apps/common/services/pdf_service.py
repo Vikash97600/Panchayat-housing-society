@@ -82,6 +82,9 @@ def chunk_text(text: str, chunk_size: int = 800, overlap: int = 100) -> list:
         if chunk:
             chunks.append(chunk)
 
+        if end == length:
+            break
+
         # Advance with overlap so context isn't lost at chunk edges
         start = max(start + 1, end - overlap)
 

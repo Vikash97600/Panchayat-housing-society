@@ -186,6 +186,8 @@ DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER)
 # AI API Keys
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 GROQ_API_KEY = os.getenv('GROQ_API_KEY', '')
+GROQ_BYLAW_MODEL = os.getenv('GROQ_BYLAW_MODEL', 'openai/gpt-oss-20b')
+GROQ_BYLAW_FALLBACK_MODEL = os.getenv('GROQ_BYLAW_FALLBACK_MODEL', 'openai/gpt-oss-120b')
 
 # Django Channels Configuration
 if DEBUG:
