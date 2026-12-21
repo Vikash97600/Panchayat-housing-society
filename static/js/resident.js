@@ -255,7 +255,10 @@ function setupComplaintTabs() {
       }
       
       // Update active state
-      subtabLinks.forEach(l => l.classList.remove('active'));
+      subtabLinks.forEach(l => {
+        l.classList.remove('active');
+        l.setAttribute('aria-selected', String(l === link));
+      });
       link.classList.add('active');
       
       // Show/hide subtab content
@@ -717,7 +720,10 @@ function handleTranscript(data) {
 // Priority Selection
 // ============================================
 function selectPriority(element) {
-  document.querySelectorAll('.priority-option').forEach(opt => opt.classList.remove('selected'));
+  document.querySelectorAll('.priority-option').forEach(opt => {
+    opt.classList.remove('selected');
+    opt.setAttribute('aria-pressed', String(opt === element));
+  });
   element.classList.add('selected');
   const input = document.getElementById('complaint-priority');
   if (input && element.dataset.value) {
@@ -936,7 +942,7 @@ async function loadMyComplaints(filter = 'all') {
       </div>
     ` : '';
     return `
-      <div style="background:white;padding:15px;border-radius:8px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,0.1);border-left:4px solid ${c.status==='open'?'#dc3545':c.status==='in_progress'?'#ffc107':'#198754'};">
+      <div class="complaint-card" style="border-left:4px solid ${c.status==='open'?'#dc3545':c.status==='in_progress'?'#ffc107':'#198754'};">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
           <div>
             <strong>${c.title || 'Untitled'}</strong>
@@ -947,9 +953,9 @@ async function loadMyComplaints(filter = 'all') {
         ${c.description ? `<p style="color:#6c757d;font-size:14px;margin:8px 0;">${(c.description || '').substring(0,80)}${c.description.length > 80 ? '...' : ''}</p>` : ''}
         ${c.proof_image ? `
         <div style="margin: 8px 0;">
-          <span class="badge bg-primary text-white cursor-pointer" onclick="showComplaintPhotoModal('${c.proof_image}', '${c.title.replace(/'/g, "\\'")}')" style="font-size:11px; padding: 4px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
+          <button type="button" class="btn btn-primary" onclick="showComplaintPhotoModal('${c.proof_image}', '${c.title.replace(/'/g, "\\'")}')" style="font-size:11px; padding: 4px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
             <i class="fas fa-image"></i> View Proof
-          </span>
+          </button>
         </div>
         ` : ''}
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#6c757d;">
@@ -1049,11 +1055,11 @@ async function loadServices() {
         };
         tbody.innerHTML = myBookings.map(b => `
           <tr>
-            <td>${b.service_name || 'Service'}</td>
-            <td>${b.slot_date || '-'}</td>
-            <td>${b.start_time || '-'} - ${b.end_time || '-'}</td>
-            <td><span class="badge bg-${statusBadgeClass[b.status] || 'secondary'}">${b.status}</span></td>
-            <td>${b.status !== 'cancelled' && b.status !== 'completed' ? `<button class="btn btn-sm btn-danger" onclick="cancelBooking(${b.id})"><i class="fas fa-times"></i></button>` : '-'}</td>
+            <td data-label="Service">${b.service_name || 'Service'}</td>
+            <td data-label="Date">${b.slot_date || '-'}</td>
+            <td data-label="Time">${b.start_time || '-'} - ${b.end_time || '-'}</td>
+            <td data-label="Status"><span class="badge bg-${statusBadgeClass[b.status] || 'secondary'}">${b.status}</span></td>
+            <td data-label="Booking">${b.status !== 'cancelled' && b.status !== 'completed' ? `<button class="btn btn-sm btn-danger" onclick="cancelBooking(${b.id})"><i class="fas fa-times"></i> Cancel</button>` : '-'}</td>
           </tr>
         `).join('');
       }
@@ -1070,7 +1076,8 @@ async function loadServices() {
 // Booking Modal
 // ============================================
 
-function formatTime(timeStr) {
+// Slots contain wall-clock times, unlike the timestamps formatted by api.js.
+function formatResidentSlotTime(timeStr) {
   if (!timeStr) return '';
   const parts = timeStr.split(':');
   let hour = parseInt(parts[0], 10);
@@ -1144,12 +1151,12 @@ document.getElementById('booking-date')?.addEventListener('change', async (e) =>
     
     if (slotsEl) {
       slotsEl.innerHTML = slots.map(s => {
-        const startTimeStr = formatTime(s.start_time);
-        const endTimeStr = formatTime(s.end_time);
+        const startTimeStr = formatResidentSlotTime(s.start_time);
+        const endTimeStr = formatResidentSlotTime(s.end_time);
         const isBooked = s.is_booked || !s.is_available;
         
         return `
-          <button type="button" class="slot-btn" data-slot-id="${s.id}" ${isBooked ? 'disabled' : ''}>
+          <button type="button" class="slot-btn" aria-pressed="false" data-slot-id="${s.id}" ${isBooked ? 'disabled' : ''}>
             <i class="fas ${isBooked ? 'fa-lock' : 'fa-clock'} mb-1" style="font-size: 1.1rem; opacity: 0.8;"></i>
             <span>${startTimeStr}</span>
             <span style="font-size: 0.75rem; opacity: 0.75;">to ${endTimeStr}</span>
@@ -1164,10 +1171,16 @@ document.getElementById('booking-date')?.addEventListener('change', async (e) =>
       document.querySelectorAll('.slot-btn:not(:disabled)').forEach(btn => {
         btn.addEventListener('click', (event) => {
           // Remove selected class from all slot buttons
-          document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+          document.querySelectorAll('.slot-btn.selected').forEach(b => {
+            b.classList.remove('selected');
+            b.setAttribute('aria-pressed', 'false');
+            b.querySelector('.slot-status-indicator').textContent = 'Available';
+          });
           
           const clickedBtn = event.currentTarget;
           clickedBtn.classList.add('selected');
+          clickedBtn.setAttribute('aria-pressed', 'true');
+          clickedBtn.querySelector('.slot-status-indicator').textContent = 'Selected';
           selectedSlotId = clickedBtn.getAttribute('data-slot-id');
           
           if (confirmBtn) confirmBtn.disabled = false;
@@ -1333,10 +1346,10 @@ async function loadMyDues() {
     } else {
       pendingTbody.innerHTML = pendingDues.map(d => `
         <tr class="align-middle animate__animated animate__fadeIn">
-          <td class="ps-4 font-semibold">${d.month ? new Date(d.month).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : '-'}</td>
-          <td class="font-bold">₹${Number(d.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-          <td><span class="badge bg-danger-light text-danger" style="padding: 6px 12px; font-weight: 600;">Unpaid</span></td>
-          <td class="pe-4 text-end">
+          <td data-label="Month" class="ps-4 font-semibold">${d.month ? new Date(d.month).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : '-'}</td>
+          <td data-label="Amount due" class="font-bold">₹${Number(d.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td data-label="Status"><span class="badge bg-danger-light text-danger" style="padding: 6px 12px; font-weight: 600;">Unpaid</span></td>
+          <td data-label="Payment" class="pe-4 text-end">
             <span class="text-xs text-muted font-medium"><i class="fas fa-info-circle me-1"></i> Contact Secretary to confirm payment</span>
           </td>
         </tr>
@@ -1360,13 +1373,13 @@ async function loadMyDues() {
         
         return `
           <tr class="align-middle animate__animated animate__fadeIn">
-            <td class="ps-4 font-bold text-primary">${invoiceNum}</td>
-            <td class="font-medium">${d.month ? new Date(d.month).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '-'}</td>
-            <td class="font-bold text-success">₹${Number(d.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td class="text-muted">${d.paid_at ? new Date(d.paid_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : formatDate(d.paid_at)}</td>
-            <td><code class="text-xs font-semibold" style="color: var(--brand-secondary);">${d.payment_ref || '-'}</code></td>
-            <td><span class="badge bg-success-light text-success" style="padding: 6px 12px; font-weight: 600;">Paid</span></td>
-            <td class="pe-4 text-end">${downloadBtn}</td>
+            <td data-label="Invoice" class="ps-4 font-bold text-primary">${invoiceNum}</td>
+            <td data-label="Period" class="font-medium">${d.month ? new Date(d.month).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '-'}</td>
+            <td data-label="Amount paid" class="font-bold text-success">₹${Number(d.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td data-label="Payment date" class="text-muted">${d.paid_at ? new Date(d.paid_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : formatDate(d.paid_at)}</td>
+            <td data-label="Reference"><code class="text-xs font-semibold" style="color: var(--brand-secondary);">${d.payment_ref || '-'}</code></td>
+            <td data-label="Status"><span class="badge bg-success-light text-success" style="padding: 6px 12px; font-weight: 600;">Paid</span></td>
+            <td data-label="Receipt" class="pe-4 text-end">${downloadBtn}</td>
           </tr>
         `;
       }).join('');
@@ -1985,15 +1998,15 @@ async function loadResidentVisitors() {
 
         return `
           <tr>
-            <td>
+            <td data-label="Visitor">
               <div class="d-flex align-items-center gap-2">
                 ${photoHtml}
                 <strong>${v.name}</strong>
               </div>
             </td>
-            <td>${v.purpose}</td>
-            <td><span class="badge bg-${badgeClass}">${statusText}</span></td>
-            <td>${timeStr}</td>
+            <td data-label="Purpose">${v.purpose}</td>
+            <td data-label="Status"><span class="badge bg-${badgeClass}">${statusText}</span></td>
+            <td data-label="Time / passcode">${timeStr}</td>
           </tr>
         `;
       }).join('');
