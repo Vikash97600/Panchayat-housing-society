@@ -874,6 +874,7 @@
         
         <div class="sidebar-nav">
             <div class="sidebar-section-title">Getting Started</div>
+            <a href="#updates"><i class="fas fa-list"></i> Recent changes</a>
             <a href="#overview"><i class="fas fa-home"></i> Overview</a>
             <a href="#installation"><i class="fas fa-download"></i> Installation</a>
             <a href="#quick-start"><i class="fas fa-rocket"></i> Quick Start</a>
@@ -912,7 +913,6 @@
                 </h1>
                 <p class="lead text-muted">Complete documentation for the Housing Society Management System</p>
                 <div class="mt-4">
-                    <span class="badge bg-secondary me-2">v2.0</span>
                     <span class="badge bg-secondary me-2">Django 4.2</span>
                     <span class="badge bg-secondary me-2">Bootstrap 5</span>
                     <span class="badge bg-danger me-2">Emergency Alerts</span>
@@ -920,6 +920,17 @@
                 </div>
             </div>
             
+            <section id="updates">
+                <div class="section-header">
+                    <h2><i class="fas fa-list me-2"></i>Recent changes</h2>
+                </div>
+                <ul>
+                    <li><a href="#authentication">Getting started</a> covers the public tour, session checks, resident approval and email recovery.</li>
+                    <li><a href="#finance">Monthly billing</a> now splits expenses by occupied flat and protects settled bills during edits.</li>
+                    <li><a href="#complaints">Complaint assignments</a> survive status changes. <a href="#services">Booking cancellations</a> release only the associated slot.</li>
+                    <li>The <a href="#bylaws">bylaw assistant</a> can retry with a second Groq model. <a href="#emergency-alerts">Alert dashboards</a> refresh after missed WebSocket events.</li>
+                </ul>
+            </section>
             <!-- SECTION 1: PROJECT OVERVIEW -->
             <section id="overview">
                 <div class="section-header">
@@ -997,8 +1008,8 @@
                         </tr>
                         <tr>
                             <td class="tech-name">AI - Text</td>
-                            <td>Google Gemini 1.5 Flash</td>
-                            <td class="tech-desc">Free tier for bylaw Q&amp;A and summaries</td>
+                            <td>Groq and Google Gemini</td>
+                            <td class="tech-desc">Groq answers bylaw questions. Gemini summarises complaints.</td>
                         </tr>
                         <tr>
                             <td class="tech-name">AI - Voice</td>
@@ -1035,7 +1046,7 @@
                     </div>
                     <div class="mb-3">
                         <span class="arch-box arch-db">Gemini API</span>
-                        <span class="arch-box arch-db">Groq Whisper API</span>
+                        <span class="arch-box arch-db">Groq API (text and voice)</span>
                         <span class="arch-box arch-db">Media Storage</span>
                     </div>
                 </div>
@@ -1108,18 +1119,18 @@
                         <tr><td>Delete complaint</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-own">OWN ONLY (Open)</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>Resolve complaint</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>Upload bylaw PDF</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
-                        <tr><td>Ask bylaw bot</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td></tr>
+                        <tr><td>Ask bylaw bot</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>Book services</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>Manage services</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>View service bookings</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-own">OWN ONLY</span></td><td><span class="badge badge-no">NO</span></td></tr>
-                        <tr><td>Enter maintenance</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
+                        <tr><td>Enter maintenance (API)</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>View dues</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-own">OWN ONLY</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>Mark dues paid</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>Post notices</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>View notices</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>View AI summary</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>Approve users</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
-                        <tr><td>View audit logs</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
+                        <tr><td>View audit logs</td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <!-- New visitor rows -->
                         <tr><td>Pre-approve guests</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td><td><span class="badge badge-no">NO</span></td></tr>
                         <tr><td>Verify passcode</td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-no">NO</span></td><td><span class="badge badge-yes">YES</span></td></tr>
@@ -1143,6 +1154,9 @@
                     <h2><i class="fas fa-lock me-2"></i>3. Authentication System</h2>
                 </div>
                 
+                <h3>Home and product tour</h3>
+                <p>Open <code>http://127.0.0.1:8000/</code> to start. Guests and visitors with expired sessions see the landing page. With a valid saved token, <code>/api/auth/me/</code> confirms the role before the browser opens the dashboard.</p>
+                <p>Use <code>/welcome/</code> to explore the tour even while signed in. Switch between four role previews, browse screenshots with sample data and try the interactive workflows.</p>
                 <h3>Login Page</h3>
                 <p>Access the login page at:</p>
                 <pre>http://127.0.0.1:8000/login/</pre>
@@ -1154,22 +1168,22 @@
                     <li>Redirect based on role:
                         <ul>
                             <li>Admin → <code>/admin-panel/</code></li>
-                            <li>Committee → <code>/committee/</code></li>
+                            <li>Committee, secretary or treasurer → <code>/committee/</code></li>
+                            <li>Guard → <code>/security-panel/</code></li>
                             <li>Resident → <code>/resident/</code></li>
                         </ul>
                     </li>
                 </ul>
                 
-                <h3>Registration</h3>
-                <p>New residents can register at:</p>
-                <pre>http://127.0.0.1:8000/register/</pre>
-                
-                <p>After submission, the account is <strong>pending approval</strong>. An admin must approve the user before they can login.</p>
-                
-                <div class="callout callout-warning">
-                    <div class="callout-title"><i class="fas fa-exclamation-triangle"></i> Note</div>
-                    <div>New registrations require admin approval before the user can login. Until approved, login attempts return "Account not approved yet".</div>
-                </div>
+                <h3>Resident registration</h3>
+                <p>Use <code>/register/</code> to select an active society, provide contact and flat details and choose a password. Public applications always create pending resident accounts. An admin or committee member from the society verifies the flat and approves the account. Approval creates the resident profile. A pending application neither reserves the flat nor generates dues.</p>
+                <h3>Recover a password</h3>
+                <ol class="step-list">
+                    <li>On the login page, select <strong>Forgot password</strong> and enter the registered email address.</li>
+                    <li>Choose <strong>Email reset code</strong>. Only active, approved accounts receive a message. The API returns a generic acknowledgement and keeps the code out of the response.</li>
+                    <li>Choose <strong>I already have a code</strong>, paste the code and confirm the new password. Sign in again because older JWTs are invalidated.</li>
+                </ol>
+                <p>The single-use code expires in one hour. Wait at least one minute before requesting another. A new code replaces the previous one. See <a href="#installation">mail configuration</a> if recovery is unavailable.</p>
             </section>
 
             <section id="society-workflow">
@@ -1181,20 +1195,20 @@
                 <p>The system now implements a controlled onboarding flow to ensure proper society initialization:</p>
 
                 <ol class="step-list">
-                    <li>Admin logs in and seeds the society (via management command)</li>
+                    <li>Run <code>python manage.py seed_panchayat</code>, sign in as admin and create a society in the admin panel.</li>
                     <li>Society is created with <code>is_active: False</code> — residents cannot be added yet</li>
                     <li>Admin assigns committee members (Secretary & Treasurer) via Admin Panel</li>
                     <li>Society automatically becomes <code>is_active: True</code></li>
-                    <li>Secretary can now add residents to the society</li>
+                    <li>Committee members can add residents directly or review applications.</li>
                 </ol>
 
                 <div class="callout callout-success">
                     <div class="callout-title"><i class="fas fa-check-circle"></i> Why This Workflow?</div>
-                    <div>This ensures only legitimate committee members can add residents, preventing unauthorized registrations and maintaining proper society governance.</div>
+                    <div>Activation makes the society available on the public registration form.</div>
                 </div>
 
                 <h3>Assign Committee Members (Admin)</h3>
-                <p>Endpoint: <code>POST /api/auth/assign-committee/</code></p>
+                <p>Endpoint: <code>POST /api/auth/committee/assign/</code></p>
                 <p>Request body:</p>
                 <pre>{
   "society_id": 1,
@@ -1219,14 +1233,14 @@
                     <li>Audit log entries created</li>
                 </ul>
 
-                <h3>Add Resident (Secretary Only)</h3>
-                <p>Endpoint: <code>POST /api/auth/add-resident/</code></p>
-                <p>Only the Secretary can add residents. Public registration is disabled.</p>
+                <h3>Add a resident directly</h3>
+                <p>Secretaries, treasurers and committee members can use <code>POST /api/auth/resident/add/</code> for their society.</p>
                 <pre>{
   "email": "resident@example.com",
   "name": "New Resident",
   "mobile_no": "9876543212",
   "password": "Resident@123",
+  "confirm_password": "Resident@123",
   "flat_no": "101",
   "wing_no": "A"
 }</pre>
@@ -1234,8 +1248,8 @@
                 <div class="callout callout-info">
                     <div class="callout-title"><i class="fas fa-info-circle"></i> Key Changes</div>
                     <ul class="mb-0">
-                        <li>Public <code>/register/</code> page is disabled — only Secretary can add residents</li>
-                        <li>Residents added by Secretary are auto-approved</li>
+                        <li>Public applications require approval.</li>
+                        <li>Residents added directly by committee members are approved immediately.</li>
                         <li>Society must be active before residents can be added</li>
                     </ul>
                 </div>
@@ -1257,7 +1271,7 @@
                 <p>Auto-assigns to the resident's society with status <code>Open</code>.</p>
                 
                 <h3>4.2 Submit Voice Complaint (Resident)</h3>
-                <p>Voice complaints enable residents to speak in Hindi, Marathi, English, or Tamil:</p>
+                <p>Residents can record a complaint for transcription with Groq Whisper.</p>
                 <ol class="step-list">
                     <li>Click the microphone button</li>
                     <li>Allow microphone permission when browser asks</li>
@@ -1275,6 +1289,7 @@
                     <li>Title, status badge, priority badge, category, date</li>
                     <li>Click to expand: full description, timeline, assigned to, notes</li>
                     <li>Status timeline: Open → In Progress → Resolved → Closed</li>
+                <li>Choose an active, approved committee member from the same society. Changing only the status preserves the assignment.</li>
                 </ul>
                 
                 <h3>4.4 Edit Complaint</h3>
@@ -1384,15 +1399,11 @@
                     <li>"Can I renovate on Sunday?"</li>
                     <li>"Visitor parking rule?"</li>
                 </ul>
-                <p>Or type any question. Gemini reads bylaw text and answers, citing exact Rule numbers.</p>
-                
+                <p>Residents and committee members can also type a question. The assistant selects up to five relevant excerpts from the active society document and sends them to Groq. Check cited rule numbers against the PDF before relying on an answer.</p>
+                <p>Answers are cached for one hour by society, document, document contents and cleaned question. Changing the text or question starts a new lookup.</p>
                 <div class="callout callout-info">
-                    <div class="callout-title"><i class="fas fa-lightbulb"></i> Sample Questions</div>
-                    <ul class="mb-0">
-                        <li>Can I renovate on Sunday? → Rule 4.2: Not permitted...</li>
-                        <li>What are gym hours? → Rule 14.1: 6 AM to 10 PM...</li>
-                        <li>Can I keep a pet? → Rule 8.1: NOC required...</li>
-                    </ul>
+                    <div class="callout-title">Model availability</div>
+                    <p>If the primary model is unavailable or access is denied, the assistant tries the configured fallback. If both fail, the chat shows a short message without exposing the provider response.</p>
                 </div>
             </section>
             
@@ -1402,7 +1413,7 @@
                 </div>
                 
                 <h3>6.1 Available Services</h3>
-                <p>Default services seeded in the system:</p>
+                <p>Examples of services an administrator can configure include the following.</p>
                 <ul>
                     <li>Plumber - Fix taps, pipes, drainage</li>
                     <li>Electrician - Wiring, switches, MCB</li>
@@ -1428,8 +1439,8 @@
                 </ol>
                 
                 <h3>6.3 Booking Cancellations</h3>
-                <p>Residents can view their scheduled bookings under **My Bookings**. 
-                Cancellations are allowed up to 2 hours before the appointment. Upon cancellation, the booked slot is instantly marked as available again, allowing other residents to book it.</p>
+                <p>Residents can cancel pending, confirmed or informed bookings under <strong>My Bookings</strong>. Cancellation releases the slot only if it still belongs to that booking. Updating an older booking cannot free a slot someone else has reserved.</p>
+                <p>Committee members see the resident’s name and can move confirmed bookings to <strong>Informed</strong> and then <strong>Completed</strong>.</p>
                 
                 <h3>6.4 Slot Generation & Vendor Management (Admin)</h3>
                 <p>Admin users can add new services, set pricing, define vendors, and generate time slots in bulk for any service type.</p>
@@ -1598,11 +1609,11 @@
                 </div>
 
                 <h3>Overview</h3>
-                <p>The Emergency Alert System enables residents to trigger one-tap alerts for critical situations — Fire, Medical emergencies, or Theft. Alerts are instantly broadcast to all society members via WebSockets (Django Channels), with strict per-society isolation.</p>
+                <p>Residents can report a fire, medical emergency or theft to their society. The server saves the alert before attempting a WebSocket broadcast. Trigger, cancel and resolve responses report <code>broadcast</code> separately from <code>success</code> and <code>data</code>.</p>
 
                 <div class="callout callout-danger">
-                    <div class="callout-title"><i class="fas fa-exclamation-triangle"></i> Production-Level Design</div>
-                    <div>This is not a basic notification feature. It uses real-time WebSocket broadcasting, priority ordering, spam protection, emergency visitor lockout, and programmatic audio sirens — all scoped strictly to each society.</div>
+                    <div class="callout-title">How to read delivery status</div>
+                    <div><code>queued</code> means the channel accepted the event. It does not confirm that every recipient saw it. After one failed retry the server reports <code>failed</code> and logs the problem. Resident, committee and guard dashboards also fetch <code>/api/alerts/</code> every 15 seconds. The app does not dispatch emergency services.</div>
                 </div>
 
                 <h3>Alert Types &amp; Priority</h3>
@@ -1664,7 +1675,7 @@
 
                 <div class="callout callout-success">
                     <div class="callout-title"><i class="fas fa-vial"></i> Test Coverage</div>
-                    <div>9 automated tests verify: trigger success, cooldown enforcement, cancel window, unauthorized cancellation, resolve authorization, society isolation, visitor lockout, and cross-society lockout isolation. 3 additional WebSocket auth tests verify JWT-authenticated connection acceptance and rejection.</div>
+                    <div>Tests cover access, society isolation, cooldown, cancellation, visitor lockout, WebSocket authentication and broadcast failures.</div>
                 </div>
             </section>
             
@@ -1683,16 +1694,16 @@
                     <li>Sinking fund</li>
                     <li>Garden and misc</li>
                 </ul>
-                <p>Total auto-calculated. AI generates plain-language explanation.</p>
-                
-                <h3>7.2 Dues Management (Committee)</h3>
-                <p>When maintenance is saved, dues auto-generated for all flats using formula:</p>
-                <pre>per_flat_amount = total_maintenance / total_flats</pre>
-                
-                <p>Committee can mark dues as paid with payment reference number.</p>
-                
-                <h3>7.3 Resident Dues View</h3>
-                <p>Residents see current month dues with paid/unpaid status, AI explanation, and payment history.</p>
+                <h3>Monthly billing</h3>
+                <p>Use <code>POST /api/finance/maintenance/save/</code> with the month and at least one category. This example sets salaries and clears the previous garden charge. Omitted categories keep their amounts.</p>
+                <pre>{"month": "2026-11", "staff_salaries": "1000.00", "garden": "0.00"}</pre>
+                <p>Other keys include <code>lift_amc</code>, <code>generator_fuel</code>, <code>water_charges</code> and <code>sinking_fund</code>.</p>
+                <p>Billing counts each normalised wing and flat once among active, approved residents. The split uses whole paise. For example, three eligible flats share ₹1,000 as ₹333.34, ₹333.33 and ₹333.33.</p>
+                <p>Saving again removes obsolete unpaid dues and preserves settled bills, timestamps, references and receipts. A revision that would change a settled bill rolls back in full.</p>
+                <h3>Finding dues and receipts</h3>
+                <pre>GET /api/finance/dues/?month=2026-11&amp;page=1&amp;page_size=20&amp;search=101</pre>
+                <p>Search by resident name or flat. Use Previous and Next with 20, 50 or 100 rows. The response includes <code>count</code>, <code>next</code>, <code>previous</code>, <code>results</code> and <code>unpaid_count</code> across matching pages.</p>
+                <p>After payment commits, the system generates a PDF and attempts email delivery. If WeasyPrint cannot load, ReportLab renders the receipt. Downloads require the invoice owner or an authorised admin or committee member in the same society.</p>
             </section>
             
             <section id="notices">
@@ -1710,6 +1721,10 @@
                 <p>Delete button on each notice with confirmation.</p>
             </section>
             
+            <section id="polls">
+                <div class="section-header"><h2>Community polls</h2></div>
+                <p>Committee members create society polls. Residents can vote once during the voting period. Duplicate votes are rejected.</p>
+            </section>
             <section id="admin">
                 <div class="section-header">
                     <h2><i class="fas fa-user-shield me-2"></i>9. Admin Panel Features</h2>
@@ -1777,6 +1792,11 @@
                             <td><span class="method-badge method-put">PUT</span></td>
                             <td>Approve user registration</td>
                         </tr>
+                    <tr><td><code>/api/auth/forgot-password/</code></td><td><span class="method-badge method-post">POST</span></td><td>Request a reset code by email</td></tr>
+                    <tr><td><code>/api/auth/reset-password/</code></td><td><span class="method-badge method-post">POST</span></td><td>Send token, password and password_confirm</td></tr>
+                    <tr><td><code>/api/auth/change-password/</code></td><td><span class="method-badge method-post">POST</span></td><td>Change the signed-in user’s password</td></tr>
+                    <tr><td><code>/api/auth/committee/assign/</code></td><td><span class="method-badge method-post">POST</span></td><td>Assign secretary and treasurer</td></tr>
+                    <tr><td><code>/api/auth/resident/add/</code></td><td><span class="method-badge method-post">POST</span></td><td>Add an approved resident</td></tr>
                     </tbody>
                 </table>
                 
@@ -1849,7 +1869,7 @@
                             <td>Upload bylaw PDF</td>
                         </tr>
                         <tr>
-                            <td><code>/api/bylaw/ask/</code></td>
+                            <td><code>/api/bylaws/ask/</code></td>
                             <td><span class="method-badge method-post">POST</span></td>
                             <td>Ask bylaw question</td>
                         </tr>
@@ -1891,6 +1911,7 @@
                             <td><span class="method-badge method-put">PUT</span></td>
                             <td>Cancel booking</td>
                         </tr>
+                    <tr><td><code>/api/bookings/&lt;id&gt;/</code></td><td><span class="method-badge method-put">PUT</span></td><td>Update booking status</td></tr>
                     </tbody>
                 </table>
                 
@@ -1917,7 +1938,7 @@
                         <tr>
                             <td><code>/api/finance/dues/</code></td>
                             <td><span class="method-badge method-get">GET</span></td>
-                            <td>List all dues (Admin/Committee)</td>
+                            <td>Search and paginate dues for the society</td>
                         </tr>
                         <tr>
                             <td><code>/api/finance/dues/me/</code></td>
@@ -1929,6 +1950,8 @@
                             <td><span class="method-badge method-put">PUT</span></td>
                             <td>Mark dues as paid</td>
                         </tr>
+                    <tr><td><code>/api/finance/maintenance/save/</code></td><td><span class="method-badge method-post">POST</span></td><td>Save a month and recalculate dues</td></tr>
+                    <tr><td><code>/api/finance/invoices/&lt;id&gt;/download/</code></td><td><span class="method-badge method-get">GET</span></td><td>Download by invoice ID</td></tr>
                     </tbody>
                 </table>
 
@@ -2026,7 +2049,7 @@
                             <td>List notices</td>
                         </tr>
                         <tr>
-                            <td><code>/api/notices/</code></td>
+                            <td><code>/api/notices/create/</code></td>
                             <td><span class="method-badge method-post">POST</span></td>
                             <td>Create notice</td>
                         </tr>
@@ -2091,6 +2114,15 @@
                             <td><span class="method-badge" style="background:#EDE9FE;color:#5B21B6">WS</span></td>
                             <td>WebSocket endpoint. Joins society-isolated group. Receives triggered/cancelled/resolved events.</td>
                         </tr>
+                    </tbody>
+                </table>
+                <h3>Polls</h3>
+                <table class="table table-bordered">
+                    <thead><tr><th>Endpoint</th><th>Method</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>/api/polls/</code></td><td><span class="method-badge method-get">GET</span></td><td>List polls</td></tr>
+                        <tr><td><code>/api/polls/</code></td><td><span class="method-badge method-post">POST</span></td><td>Create a poll</td></tr>
+                        <tr><td><code>/api/polls/&lt;id&gt;/vote/</code></td><td><span class="method-badge method-post">POST</span></td><td>Vote once</td></tr>
                     </tbody>
                 </table>
             </section>
@@ -2232,7 +2264,7 @@
 
                 <h3>Step 1: Open the project folder / clone</h3>
                 <pre>git clone https://github.com/Vikash97600/Panchayat-housing-society.git
-cd Panchayat-housing-society-main</pre>
+cd Panchayat-housing-society</pre>
 
                 <h3>Step 2: Create a virtual environment</h3>
                 <pre>python -m venv venv
@@ -2261,7 +2293,17 @@ DB_PASSWORD=root
 DB_HOST=localhost
 DB_PORT=3306
 GEMINI_API_KEY=your-gemini-api-key
-GROQ_API_KEY=your-groq-api-key</pre>
+GROQ_API_KEY=your-groq-api-key
+GROQ_BYLAW_MODEL=openai/gpt-oss-20b
+GROQ_BYLAW_FALLBACK_MODEL=openai/gpt-oss-120b
+EMAIL_HOST=
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_USE_SSL=False
+EMAIL_HOST_USER=
+EMAIL_HOST_PASSWORD=
+DEFAULT_FROM_EMAIL=</pre>
+                <p>Set the SMTP host, credentials and authorised sender privately. Use your provider’s port and encryption settings. For implicit TLS, enable SSL and disable TLS. Restart Django after saving <code>.env</code>. Keep credentials out of Git.</p>
 
                 <div class="callout callout-info">
                     <div class="callout-title"><i class="fas fa-key"></i> API Keys</div>
@@ -2272,7 +2314,7 @@ GROQ_API_KEY=your-groq-api-key</pre>
                 <h3>Step 6: Run migrations</h3>
                 <pre>python manage.py migrate</pre>
 
-                <h3>Step 7: Seed sample data</h3>
+                <h3>Step 7. Create the local administrator</h3>
                 <pre>python manage.py seed_panchayat</pre>
 
                 <h3>Step 8: Run the server</h3>
@@ -2280,6 +2322,11 @@ GROQ_API_KEY=your-groq-api-key</pre>
 
 # If port 8000 is already in use:
 python manage.py runserver 8001</pre>
+                <h3>Verify the installation</h3>
+                <pre>python manage.py check
+            python manage.py makemigrations --check --dry-run
+            python manage.py test apps</pre>
+                <p>The 67 tests cover account recovery, routing, billing, bookings, complaints, bylaw queries, visitors and alerts. Use a development test database. Verify live SMTP and AI integrations separately.</p>
             </section>
             
             <!-- SECTION 7: CREDENTIALS -->
@@ -2295,22 +2342,15 @@ python manage.py runserver 8001</pre>
                         <span class="email">admin@panchayat.com</span>
                         <span class="password">Admin@123</span>
                     </div>
-                    <div class="credential-item">
-                        <span class="role">Committee</span>
-                        <span class="email">secretary@splendour.com</span>
-                        <span class="password">Committee@123</span>
-                    </div>
-                    <div class="credential-item">
-                        <span class="role">Committee</span>
-                        <span class="email">treasurer@splendour.com</span>
-                        <span class="password">Committee@123</span>
-                    </div>
                 </div>
                 
+                <p>The seed command creates only a missing administrator. Change the default password immediately. Follow the <a href="#society-workflow">society setup steps</a> to add other users.</p>
                 <h3>Page URLs</h3>
                 <table class="table table-bordered">
                     <thead><tr><th>Page</th><th>URL</th></tr></thead>
                     <tbody>
+                        <tr><td>Home or resume session</td><td><code>/</code></td></tr>
+                        <tr><td>Public product tour</td><td><code>/welcome/</code></td></tr>
                         <tr><td>Login</td><td><code>/login/</code></td></tr>
                         <tr><td>Register</td><td><code>/register/</code></td></tr>
                         <tr><td>Admin Panel</td><td><code>/admin-panel/</code></td></tr>
@@ -2328,7 +2368,7 @@ python manage.py runserver 8001</pre>
                         <tr><td>Activate venv (Mac)</td><td><code>source venv/bin/activate</code></td></tr>
                         <tr><td>Install deps</td><td><code>pip install -r requirements.txt</code></td></tr>
                         <tr><td>Create DB</td><td><code>python manage.py migrate</code></td></tr>
-                        <tr><td>Seed data</td><td><code>python manage.py seed_panchayat</code></td></tr>
+                        <tr><td>Seed admin</td><td><code>python manage.py seed_panchayat</code></td></tr>
                         <tr><td>Start server</td><td><code>python manage.py runserver</code></td></tr>
                     </tbody>
                 </table>
@@ -2365,8 +2405,7 @@ python manage.py runserver 8001</pre>
                 <div class="card">
                     <div class="card-header">ERROR: Invalid credentials</div>
                     <div class="card-body">
-                        <strong>Fix:</strong> Run seed command again:
-                        <pre>python manage.py seed_panchayat</pre>
+                        Check account approval and use <strong>Forgot password</strong>. Running the seed command again leaves existing passwords unchanged.
                     </div>
                 </div>
                 
@@ -2377,6 +2416,8 @@ python manage.py runserver 8001</pre>
                     </div>
                 </div>
                 
+                <h3>Missing password reset email</h3>
+                <p>A missing SMTP host or sender causes a 503 response. Check the registered address, spam folder and server logs. A copy in the sending mailbox’s Sent folder is expected. Inspect the message’s To field to verify the recipient.</p>
                 <h3>Voice Recording Errors</h3>
                 <div class="card">
                     <div class="card-header">ERROR: Microphone permission denied</div>
@@ -2389,7 +2430,7 @@ python manage.py runserver 8001</pre>
                 <div class="card">
                     <div class="card-header">ERROR: Bot says "Bylaws not found"</div>
                     <div class="card-body">
-                        <strong>Fix:</strong> Admin must upload bylaw PDF first. Go to /admin-panel/ → Bylaws → Upload PDF.
+                        Upload a PDF with selectable text for the correct society. For model errors, verify <code>GROQ_API_KEY</code> and access to the configured models. Restart Django after changing the environment.
                     </div>
                 </div>
                 
@@ -2444,10 +2485,12 @@ python manage.py runserver 8001</pre>
 │   │   ├── consumers.py          ← AlertConsumer WebSocket handler
 │   │   ├── routing.py            ← WebSocket URL routing
 │   │   ├── serializers.py        ← Cooldown + auth validation
-│   │   └── tests.py              ← 9 alert + 3 WebSocket auth tests
+│   │   └── tests.py              ← Alert delivery and WebSocket authentication
 │   ├── bylaws/                   ← PDF upload + AI Q&amp;A
 │   ├── services/                 ← Service booking
 │   ├── finance/                  ← Maintenance + dues + PDF invoices
+│   │   └── billing.py            ← Flat allocation and payment safeguards
+│   ├── polls/                    ← Society polls and voting
 │   ├── notices/                  ← Notice board
 │   ├── chat/                     ← Real-time messaging (WebSocket)
 │   └── ai_engine/                ← AI integrations
@@ -2455,6 +2498,7 @@ python manage.py runserver 8001</pre>
 │       ├── groq_client.py
 │       └── views.py
 ├── templates/
+│   ├── landing/                  ← Public tour and role previews
 │   ├── base.html
 │   ├── login.html
 │   ├── register.html
@@ -2463,6 +2507,7 @@ python manage.py runserver 8001</pre>
 │   ├── resident.html             ← Resident dashboard (emergency buttons, proof capture)
 │   └── security_panel.html       ← Guard dashboard (photo capture, emergency panel)
 ├── static/
+│   ├── landing/                  ← Tour images, styles and scripts
 │   ├── css/
 │   │   ├── panchayat.css         ← Core styles
 │   │   └── themes.css            ← 6 theme system
@@ -2480,7 +2525,7 @@ python manage.py runserver 8001</pre>
             
             <!-- Footer -->
             <footer>
-                <p><strong>Panchayat v2.0</strong> | Mahindra Splendour CHS</p>
+                <p><strong>Panchayat</strong> | Mahindra Splendour CHS</p>
                 <p class="mb-0">Housing Society Management System Documentation</p>
                 <p class="mt-2 text-muted">Built with Django 4.2 · Django Channels · Bootstrap 5 · Google Gemini · Groq Whisper · Web Audio API</p>
             </footer>
