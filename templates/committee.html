@@ -2,601 +2,46 @@
 
 {% block title %}Committee Dashboard - Panchayat{% endblock %}
 
+{% block application_css %}
+<link rel="stylesheet" href="/static/css/admin.css">
+{% endblock %}
 {% block extra_css %}
-<style>
-  .sidebar-committee {
-    background: var(--sidebar-bg) !important;
-    border-right: 1px solid var(--sidebar-border) !important;
-  }
-  
-  .sidebar-committee .sidebar-header {
-    background: var(--gradient-primary) !important;
-  }
-  
-  .sidebar-committee .nav-link {
-    color: var(--sidebar-text) !important;
-  }
-  
-  .sidebar-committee .nav-link:hover {
-    color: var(--brand-primary) !important;
-    background: var(--sidebar-hover) !important;
-  }
-  
-  .sidebar-committee .nav-link.active {
-    background: var(--gradient-primary) !important;
-    color: white !important;
-  }
-  
-  .sidebar-committee .role-badge {
-    font-size: 10px;
-    background: rgba(255,255,255,0.2);
-    padding: 2px 8px;
-    border-radius: 4px;
-    text-transform: uppercase;
-  }
-  
-  .sidebar-committee .society-name {
-    font-size: 12px;
-    color: rgba(255,255,255,0.8);
-    margin-top: 4px;
-    font-weight: 500;
-  }
-  
-  /* Navigation Section Styles */
-  .sidebar-committee .nav-section {
-    margin-bottom: 16px;
-  }
-  
-  .sidebar-committee .nav-section-title {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: rgba(255, 255, 255, 0.4);
-    padding: 8px 16px;
-    margin-top: 8px;
-    font-weight: 600;
-  }
-  
-  .sidebar-committee .nav-section:first-child .nav-section-title {
-    display: none;
-  }
-
-  /* Header Theme Toggle */
-  .main-header {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    padding: 12px 24px;
-    background: var(--card-bg);
-    border-bottom: 1px solid var(--border-color);
-    gap: 16px;
-  }
-  
-  .header-right {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  
-  .header-theme-toggle {
-    position: relative;
-  }
-  
-  .header-theme-btn {
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
-    border: 1px solid var(--border-color);
-    background: var(--card-bg);
-    color: var(--text-primary);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-  }
-  
-  .header-theme-btn:hover {
-    background: var(--brand-light);
-    color: var(--brand-primary);
-  }
-  
-  .header-theme-menu {
-    display: none;
-    position: absolute;
-    right: 0;
-    top: 100%;
-    margin-top: 8px;
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    box-shadow: var(--shadow-lg);
-    min-width: 140px;
-    z-index: 1000;
-    padding: 8px;
-  }
-  
-  .header-theme-menu.show {
-    display: block;
-    animation: fadeIn 0.2s ease;
-  }
-  
-  .header-user-info {
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
-
-  /* Enhanced Stats Grid */
-  .committee-stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 20px;
-    margin-bottom: 32px;
-  }
-  
-  .stat-card-committee {
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    padding: 24px;
-    box-shadow: var(--shadow-sm);
-    transition: var(--transition);
-    position: relative;
-    overflow: hidden;
-    animation: fadeInUp 0.5s ease forwards;
-    opacity: 0;
-  }
-  
-  .stat-card-committee:nth-child(1) { animation-delay: 0.1s; }
-  .stat-card-committee:nth-child(2) { animation-delay: 0.2s; }
-  .stat-card-committee:nth-child(3) { animation-delay: 0.3s; }
-  .stat-card-committee:nth-child(4) { animation-delay: 0.4s; }
-  
-  .stat-card-committee::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 4px;
-  }
-  
-  .stat-card-committee.primary::before { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
-  .stat-card-committee.success::before { background: linear-gradient(135deg, #10b981, #059669); }
-  .stat-card-committee.warning::before { background: linear-gradient(135deg, #f59e0b, #d97706); }
-  .stat-card-committee.info::before { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
-  
-  .stat-card-committee:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-lg);
-    cursor: pointer;
-  }
-  
-  .stat-card-committee .stat-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: var(--radius-md);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    margin-bottom: 12px;
-  }
-  
-  .stat-card-committee.primary .stat-icon { background: var(--brand-light); color: var(--brand-primary); }
-  .stat-card-committee.success .stat-icon { background: var(--success-light); color: var(--success); }
-  .stat-card-committee.warning .stat-icon { background: var(--warning-light); color: var(--warning); }
-  .stat-card-committee.info .stat-icon { background: var(--info-light); color: var(--info); }
-  
-  .stat-card-committee .stat-value {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--dark);
-    margin-bottom: 4px;
-  }
-  
-  .stat-card-committee .stat-label {
-    font-size: 14px;
-    color: var(--gray);
-  }
-
-  /* Quick stats row */
-  .quick-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 20px;
-    margin-bottom: 32px;
-  }
-  
-  /* Filter bar enhanced */
-  .filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 20px;
-    padding: 20px;
-    background: var(--bg-white);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
-    align-items: center;
-  }
-  
-  .filter-bar .form-select {
-    min-width: 150px;
-    border: 2px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 10px 16px;
-  }
-  
-  .filter-bar .form-select:focus {
-    border-color: var(--brand-primary);
-    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
-  }
-
-  /* Table enhancements */
-  .table-container-enhanced {
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
-    overflow: hidden;
-  }
-  
-  .table-actions {
-    display: flex;
-    gap: 8px;
-  }
-  
-  .table-actions .btn {
-    padding: 6px 10px;
-    font-size: 12px;
-  }
-
-  /* Page header */
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-  
-  .page-header h2 {
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  
-  /* Animated sections */
-  .tab-content {
-    animation: fadeIn 0.3s ease;
-  }
-
-  /* Status pill styles */
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-  }
-  
-  .status-pill::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-  }
-  
-  .status-pill.open { background: var(--danger-light); color: #991b1b; }
-  .status-pill.open::before { background: var(--danger); }
-  
-  .status-pill.in_progress { background: var(--warning-light); color: #92400e; }
-  .status-pill.in_progress::before { background: var(--warning); }
-  
-  .status-pill.resolved { background: var(--success-light); color: #065f46; }
-  .status-pill.resolved::before { background: var(--success); }
-  
-  .status-pill.confirmed { background: var(--success-light); color: #065f46; }
-  .status-pill.confirmed::before { background: var(--success); }
-  
-  .status-pill.pending { background: var(--warning-light); color: #92400e; }
-  .status-pill.pending::before { background: var(--warning); }
-
-  @media (max-width: 768px) {
-    .committee-stats-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-  
-  /* Profile Card Styles */
-  .profile-card {
-    background: var(--bg-white);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
-    overflow: hidden;
-    animation: fadeInUp 0.5s ease forwards;
-  }
-  
-  .profile-card-header {
-    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-    padding: 32px;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-  }
-  
-  .profile-avatar-large {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 32px;
-    color: var(--text-inverse, white);
-    border: 3px solid rgba(255, 255, 255, 0.3);
-  }
-  
-  .profile-header-info h3 {
-    margin: 0;
-    color: var(--text-inverse, white);
-    font-size: 24px;
-    font-weight: 600;
-  }
-  
-  .badge-role {
-    display: inline-block;
-    padding: 6px 14px;
-    background: rgba(255, 255, 255, 0.2);
-    color: var(--text-inverse, white);
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 500;
-    margin-top: 8px;
-  }
-  
-  .profile-card-body {
-    padding: 24px;
-  }
-  
-  .profile-detail-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 20px;
-  }
-  
-  .profile-detail-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 16px;
-    background: var(--bg-light);
-    border-radius: var(--radius-md);
-    transition: var(--transition);
-  }
-  
-  .profile-detail-item:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-sm);
-  }
-  
-  .detail-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-inverse, white);
-    font-size: 16px;
-    flex-shrink: 0;
-  }
-  
-  .detail-content label {
-    display: block;
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-bottom: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  
-  .detail-content p {
-    margin: 0;
-    font-size: 15px;
-    color: var(--text-primary);
-    font-weight: 500;
-  }
-  
-  @media (max-width: 576px) {
-    .profile-card-header {
-      flex-direction: column;
-      text-align: center;
-    }
-    
-    .profile-detail-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-  
-  /* Sidebar Theme Switcher */
-  .sidebar-theme-switcher {
-    margin-bottom: 12px;
-    position: relative;
-  }
-  
-  .theme-toggle-btn {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 12px 16px;
-    background: transparent;
-    border: none;
-    border-radius: 8px;
-    color: var(--sidebar-text);
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-  
-  .theme-toggle-btn:hover {
-    background: var(--sidebar-hover);
-  }
-  
-  .theme-toggle-btn i:first-child {
-    color: var(--brand-primary);
-  }
-  
-  .theme-toggle-btn .fa-chevron-right {
-    margin-left: auto;
-    font-size: 10px;
-    transition: transform 0.3s ease;
-  }
-  
-  .sidebar-theme-menu {
-    display: none;
-    padding: 8px;
-    background: var(--card-bg);
-    border-radius: 8px;
-    margin-bottom: 8px;
-    box-shadow: var(--shadow-md);
-  }
-  
-  .sidebar-theme-menu.show {
-    display: block;
-    animation: fadeIn 0.2s ease;
-  }
-  
-  .sidebar-theme-menu .theme-option {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 10px 12px;
-    background: transparent;
-    border: none;
-    border-radius: 6px;
-    color: var(--text-primary);
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-  
-  .sidebar-theme-menu .theme-option:hover {
-    background: var(--bg-light);
-  }
-  
-  .sidebar-theme-menu .theme-option.active {
-    background: var(--brand-primary);
-    color: var(--text-inverse, white);
-  }
-  
-  .theme-dot {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  
-  .theme-dot.light { background: linear-gradient(135deg, #394864, #F5F4F0); }
-  .theme-dot.dark { background: linear-gradient(135deg, #374151, #1f2937); }
-
-  /* Emergency Alert Styles */
-  .alert-card-fire {
-    background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%) !important;
-    color: #ffffff !important;
-    border: none !important;
-    animation: flash-red-card 1.2s infinite alternate;
-  }
-  .alert-card-medical {
-    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
-    color: #ffffff !important;
-    border: none !important;
-    animation: flash-orange-card 1.5s infinite alternate;
-  }
-  .alert-card-theft {
-    background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%) !important;
-    color: #000000 !important;
-    border: none !important;
-    animation: flash-yellow-card 1.8s infinite alternate;
-  }
-  @keyframes flash-red-card {
-    0% { box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
-    100% { box-shadow: 0 0 24px rgba(239, 68, 68, 1); }
-  }
-  @keyframes flash-orange-card {
-    0% { box-shadow: 0 0 8px rgba(249, 115, 22, 0.6); }
-    100% { box-shadow: 0 0 20px rgba(249, 115, 22, 1); }
-  }
-  @keyframes flash-yellow-card {
-    0% { box-shadow: 0 0 8px rgba(234, 179, 8, 0.4); }
-    100% { box-shadow: 0 0 16px rgba(234, 179, 8, 0.8); }
-  }
-  .emergency-glow {
-    box-shadow: inset 0 0 40px rgba(220, 53, 69, 0.6);
-    border: 5px solid #dc3545;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    pointer-events: none;
-    z-index: 10000;
-    animation: pulse-glow 1s infinite alternate;
-  }
-  @keyframes pulse-glow {
-    0% { opacity: 0.3; }
-    100% { opacity: 1; }
-  }
-
-  /* Fullscreen Fire Emergency Modal Styling Override */
-  #fireAlertModal {
-    padding: 0 !important;
-  }
-  #fireAlertModal .modal-dialog {
-    margin: 0 !important;
-    max-width: 100% !important;
-    width: 100vw !important;
-    height: 100vh !important;
-  }
-  #fireAlertModal .modal-content {
-    max-width: 100% !important;
-    max-height: 100vh !important;
-    height: 100vh !important;
-    width: 100vw !important;
-    border-radius: 0 !important;
-    transform: none !important;
-    margin: 0 !important;
-    border: none !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
-    align-items: center !important;
-    padding: 3rem !important;
-    overflow-y: auto !important;
-  }
-  @keyframes flash-red-banner {
-    0% { background-color: #dc3545; }
-    100% { background-color: #721c24; }
-  }
-</style>
+<link rel="stylesheet" href="/static/css/committee.css">
 {% endblock %}
 
 {% block content %}
+<svg width="0" height="0" aria-hidden="true" class="position-absolute">
+  <symbol id="icon-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+  <symbol id="icon-building" viewBox="0 0 24 24"><path d="M3 21h18M5 21V4a1 1 0 0 1 1-1h9v18M15 9h4v12M9 7h2M9 11h2M9 15h2M9 21v-2h2v2"/></symbol>
+  <symbol id="icon-committee" viewBox="0 0 24 24"><path d="M3 21v-2a6 6 0 0 1 11-3M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M18 12l4 2v3q0 3-4 5-4-2-4-5v-3z"/></symbol>
+  <symbol id="icon-users" viewBox="0 0 24 24"><path d="M2 20v-2q0-4 6-4t6 4v2M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 4q6 3 0 7M17 14q5 1 5 5v1"/></symbol>
+  <symbol id="icon-book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="icon-profile" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0M6 18q6-8 12 0"/></symbol>
+  <symbol id="icon-audit" viewBox="0 0 24 24"><path d="M3 4v5h5M3 9a9 9 0 1 1 0 6M12 7v5l3 2"/></symbol>
+  <symbol id="icon-exit" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></symbol>
+  <symbol id="icon-message" viewBox="0 0 24 24"><path d="M5 4h14q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 2-2M8 9h8M8 13h4"/></symbol>
+  <symbol id="icon-wallet" viewBox="0 0 24 24"><path d="M4 7l13-4v4M5 7h15v13H5q-2 0-2-2V9q0-2 2-2M20 12h-5v4h5"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="icon-add" viewBox="0 0 24 24"><path d="M2 20q0-6 6-6t6 6M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M15 10h7m-3.5-3.5v7"/></symbol>
+  <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5"/></symbol>
+  <symbol id="icon-star" viewBox="0 0 24 24"><path d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M19 2v6m-3-3h6"/></symbol>
+  <symbol id="icon-sun" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+  <symbol id="icon-notice" viewBox="0 0 24 24"><path d="M3 9h5l12-5v16L8 15H3zM8 9v6m-3 0 1 5h4l-2-5"/></symbol>
+  <symbol id="icon-ledger" viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 7h8M8 12h2m4 0h2M8 16h2m4 0h2"/></symbol>
+  <symbol id="icon-calendar" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15l3 3 5-5"/></symbol>
+  <symbol id="icon-guard" viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/></symbol>
+  <symbol id="icon-poll" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 16v-4m4 4V8m4 8v-6"/></symbol>
+  <symbol id="icon-tools" viewBox="0 0 24 24"><path d="M21 6l-4 4-3-3 4-4a6 6 0 0 0-8 7L3 17a3 3 0 0 0 4 4l7-7a6 6 0 0 0 7-8Z"/></symbol>
+  <symbol id="icon-chat" viewBox="0 0 24 24"><path d="M3 4h14v11H8l-5 4zM17 8h4v13l-4-3h-6"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"/></symbol>
+</svg>
 <!-- Viewport Emergency Glow Border -->
 <div id="emergency-viewport-glow" class="emergency-glow d-none"></div>
 
 <!-- Fullscreen Fire Emergency Modal Override -->
 <div class="modal fade" id="fireAlertModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true" style="z-index: 99999;">
   <div class="modal-dialog modal-fullscreen">
-    <div class="modal-content bg-danger text-white text-center d-flex flex-column justify-content-center align-items-center p-5" style="animation: flash-red-banner 1s infinite alternate;">
+    <div class="modal-content bg-danger text-white text-center d-flex flex-column justify-content-center align-items-center p-5">
       <div class="mb-4">
         <i class="fas fa-fire-alt fa-10x animate__animated animate__pulse animate__infinite"></i>
       </div>
@@ -620,11 +65,14 @@
 
 <div class="page-wrapper">
   <!-- Sidebar -->
-  <aside class="sidebar sidebar-committee" role="navigation" aria-label="Committee navigation">
+  <aside id="sidebarDrawer" class="sidebar sidebar-committee" role="navigation" aria-label="Committee navigation">
     <div class="sidebar-header">
       <div class="brand">
         <div class="brand-icon">
-          <i class="fas fa-users-cog"></i>
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path fill="#34d399" d="M2 14 20 3l18 11v21h-7V18L20 11 9 18v17H2z"/>
+            <path fill="white" d="m13 20 7-4 7 4v15h-5v-8h-4v8h-5z"/>
+          </svg>
         </div>
         <div>
           <h3>Panchayat</h3>
@@ -633,94 +81,113 @@
         </div>
       </div>
     </div>
-    
+
     <nav class="sidebar-nav">
       <div class="nav-section">
+        <div class="nav-section-title">Overview</div>
         <ul class="nav flex-column">
           <li class="nav-item">
             <a class="nav-link active" href="#" data-tab="dashboard">
-              <i class="fas fa-chart-line"></i> Dashboard
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-grid"/></svg> Dashboard
             </a>
           </li>
         </ul>
       </div>
-      
       <div class="nav-section">
-        <div class="nav-section-title">Management</div>
+        <div class="nav-section-title">Society operations</div>
         <ul class="nav flex-column">
           <li class="nav-item">
             <a class="nav-link" href="#" data-tab="residents">
-              <i class="fas fa-users"></i> Residents
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-users"/></svg> Residents
             </a>
           </li>
           <li class="nav-item">
             <a class="nav-link" href="#" data-tab="complaints">
-              <i class="fas fa-ticket-alt"></i> Complaints
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#" data-tab="notices">
-              <i class="fas fa-bullhorn"></i> Notices
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#" data-tab="maintenance">
-              <i class="fas fa-wrench"></i> Maintenance
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#" data-tab="dues">
-              <i class="fas fa-rupee-sign"></i> Dues
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#" data-tab="bookings">
-              <i class="fas fa-calendar-check"></i> Bookings
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#" data-tab="chat">
-              <i class="fas fa-comments"></i> Chat
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#" data-tab="services">
-              <i class="fas fa-tools"></i> Services
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#" data-tab="guards">
-              <i class="fas fa-shield-halved"></i> Guards
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#" data-tab="visitors">
-              <i class="fas fa-users-viewfinder"></i> Visitor Logs
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#" data-tab="polls">
-              <i class="fas fa-vote-yea"></i> Polls & Voting
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-message"/></svg> Complaints
             </a>
           </li>
         </ul>
       </div>
-      
+      <div class="nav-section">
+        <div class="nav-section-title">Finance</div>
+        <ul class="nav flex-column">
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="maintenance">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-ledger"/></svg> Maintenance
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="dues">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-wallet"/></svg> Dues
+            </a>
+          </li>
+        </ul>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">Communication</div>
+        <ul class="nav flex-column">
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="notices">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-notice"/></svg> Notices
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="chat">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-chat"/></svg> Chat
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="polls">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-poll"/></svg> Polls & Voting
+            </a>
+          </li>
+        </ul>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">Services</div>
+        <ul class="nav flex-column">
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="services">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-tools"/></svg> Services
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="bookings">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-calendar"/></svg> Bookings
+            </a>
+          </li>
+        </ul>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">Security</div>
+        <ul class="nav flex-column">
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="guards">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-guard"/></svg> Guards
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" data-tab="visitors">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-committee"/></svg> Visitor Logs
+            </a>
+          </li>
+        </ul>
+      </div>
       <div class="nav-section">
         <div class="nav-section-title">Account</div>
         <ul class="nav flex-column">
           <li class="nav-item">
             <a class="nav-link" href="#" data-tab="profile">
-              <i class="fas fa-user"></i> Profile
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-profile"/></svg> Profile
             </a>
           </li>
         </ul>
       </div>
     </nav>
-    
+
     <div class="sidebar-footer">
       <a class="nav-link logout-link" href="#" onclick="auth.logout()">
-        <i class="fas fa-sign-out-alt"></i> Logout
+        <svg class="ui-icon" aria-hidden="true"><use href="#icon-exit"/></svg> Logout
       </a>
     </div>
   </aside>
@@ -730,14 +197,12 @@
     <!-- Header with Theme Toggle -->
     <div class="main-header">
       <div class="header-left">
-        <button class="mobile-toggle d-lg-none" onclick="toggleSidebarDrawer()" aria-label="Toggle navigation" aria-controls="sidebarDrawer" aria-expanded="false">
-          <i class="fas fa-bars"></i>
-        </button>
+        <span id="header-society">Committee</span><i class="fas fa-chevron-right" aria-hidden="true"></i><strong id="current-section">Dashboard</strong>
       </div>
       <div class="header-right">
         <div class="header-theme-toggle">
-          <button class="header-theme-btn" onclick="toggleHeaderThemeMenu()" title="Change Theme">
-            <i class="fas fa-palette"></i>
+          <button class="header-theme-btn" onclick="toggleHeaderThemeMenu()" title="Change Theme" aria-label="Change theme" aria-controls="headerThemeMenu">
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-sun"/></svg>
           </button>
           <div class="header-theme-menu" id="headerThemeMenu">
             <button class="theme-option" data-theme="light" onclick="setTheme('light')">
@@ -752,155 +217,161 @@
           </div>
         </div>
         <div class="header-user-info">
-          <span id="header-user-name">User</span>
+          <span id="header-avatar" aria-hidden="true"></span>
+          <div><strong id="header-user-name">User</strong><small id="header-role">Committee</small></div>
         </div>
       </div>
     </div>
-    
+
     <!-- Dashboard -->
      <div id="tab-dashboard" class="tab-content active">
        <div class="page-header">
          <h2><i class="fas fa-chart-line me-2" style="color: var(--brand-primary);"></i>Dashboard</h2>
          <span class="text-muted" id="dashboard-date"></span>
        </div>
-       
+
        <!-- Emergency Response Center -->
-       <div id="committee-emergency-panel" class="card border-danger mb-4 d-none">
+       <div id="committee-emergency-panel" role="alert" class="card border-danger mb-4 d-none">
          <div class="card-header bg-danger text-white d-flex align-items-center justify-content-between">
            <h5 class="mb-0"><i class="fas fa-bullhorn me-2"></i>Emergency Response Center</h5>
            <span class="badge bg-white text-danger">ACTIVE</span>
          </div>
          <div class="card-body">
-           <div id="committee-active-alerts-list" class="d-flex flex-column gap-3">
+           <div id="committee-active-alerts-list" aria-live="assertive" class="d-flex flex-column gap-3">
              <!-- Active alerts will be rendered here dynamically -->
            </div>
          </div>
+       </div>
+
+       <!-- Enhanced Stats Grid -->
+       <div class="committee-stats-grid stats-grid">
+         <button type="button" class="stat-card-committee stat-card primary" onclick="switchTab('complaints')">
+           <span class="stat-icon">
+             <svg class="ui-icon" aria-hidden="true"><use href="#icon-message"/></svg>
+           </span>
+           <span class="stat-value" id="stat-open">0</span>
+           <span class="stat-label">Open Tickets</span>
+         </button>
+         <button type="button" class="stat-card-committee stat-card success" onclick="switchTab('complaints')">
+           <span class="stat-icon">
+             <svg class="ui-icon" aria-hidden="true"><use href="#icon-check"/></svg>
+           </span>
+           <span class="stat-value" id="stat-resolved">0</span>
+           <span class="stat-label">Resolved Today</span>
+         </button>
+         <button type="button" class="stat-card-committee stat-card warning" onclick="switchTab('dues')">
+           <span class="stat-icon">
+             <svg class="ui-icon" aria-hidden="true"><use href="#icon-wallet"/></svg>
+           </span>
+           <span class="stat-value" id="stat-pending-dues">0</span>
+           <span class="stat-label">Pending Dues</span>
+         </button>
+         <button type="button" class="stat-card-committee stat-card info" onclick="switchTab('notices')">
+           <span class="stat-icon">
+             <svg class="ui-icon" aria-hidden="true"><use href="#icon-notice"/></svg>
+           </span>
+           <span class="stat-value" id="stat-notices">0</span>
+           <span class="stat-label">Active Notices</span>
+         </button>
        </div>
 
        <!-- AI Summary -->
        <div class="ai-card mb-4">
          <div class="ai-header">
            <div class="ai-label">
-             <div class="ai-icon"><i class="fas fa-robot"></i></div>
-             AI INBOX SUMMARY
+             <svg class="ui-icon" aria-hidden="true"><use href="#icon-star"/></svg>
+             AI Inbox Summary
            </div>
            <button class="btn btn-sm btn-outline-primary" onclick="loadAISummary()">
              <i class="fas fa-sync-alt"></i> Refresh
            </button>
          </div>
-         <div id="ai-summary-content">
+         <div id="ai-summary-content" aria-live="polite">
            <div class="empty-state py-3">
              <div class="spinner"></div>
              <p class="mt-3 text-muted">Loading AI summary...</p>
            </div>
          </div>
        </div>
-       
-       <!-- Enhanced Stats Grid -->
-       <div class="committee-stats-grid">
-         <div class="stat-card-committee primary" onclick="switchTab('complaints')">
-           <div class="stat-icon">
-             <i class="fas fa-ticket-alt"></i>
-           </div>
-           <div class="stat-value" id="stat-open">0</div>
-           <div class="stat-label">Open Tickets</div>
-         </div>
-         <div class="stat-card-committee success" onclick="switchTab('complaints')">
-           <div class="stat-icon">
-             <i class="fas fa-check-circle"></i>
-           </div>
-           <div class="stat-value" id="stat-resolved">0</div>
-           <div class="stat-label">Resolved Today</div>
-         </div>
-         <div class="stat-card-committee warning" onclick="switchTab('dues')">
-           <div class="stat-icon">
-             <i class="fas fa-money-bill-wave"></i>
-           </div>
-           <div class="stat-value" id="stat-pending-dues">0</div>
-           <div class="stat-label">Pending Dues</div>
-         </div>
-         <div class="stat-card-committee info" onclick="switchTab('notices')">
-           <div class="stat-icon">
-             <i class="fas fa-bullhorn"></i>
-           </div>
-           <div class="stat-value" id="stat-notices">0</div>
-           <div class="stat-label">Active Notices</div>
-         </div>
+
+       <div class="society-update">
+         <svg class="ui-icon" aria-hidden="true"><use href="#icon-notice"/></svg>
+         <strong>Society update</strong>
+         <span id="dashboard-upcoming"></span>
        </div>
-       
        <!-- Quick Actions -->
-       <div class="card mb-4">
+       <div class="card mb-4 operations">
          <div class="card-header">
            <h5 class="mb-0"><i class="fas fa-bolt me-2" style="color: var(--brand-primary);"></i>Quick Actions</h5>
          </div>
          <div class="card-body">
            <div class="quick-actions-grid">
-             <div class="quick-action-card" onclick="switchTab('complaints'); document.querySelector('#complaint-tab-btn')?.click();">
-               <div class="action-icon">
-                 <i class="fas fa-plus-circle"></i>
-               </div>
-               <div class="action-label">New Complaint</div>
-             </div>
-             <div class="quick-action-card" onclick="switchTab('notices'); document.querySelector('#noticeModalBtn')?.click();">
-               <div class="action-icon">
-                 <i class="fas fa-bullhorn"></i>
-               </div>
-               <div class="action-label">Post Notice</div>
-             </div>
-             <div class="quick-action-card" onclick="switchTab('residents');">
-               <div class="action-icon">
-                 <i class="fas fa-user-plus"></i>
-               </div>
-               <div class="action-label">Add Resident</div>
-             </div>
-             <div class="quick-action-card" onclick="switchTab('maintenance');">
-               <div class="action-icon">
-                 <i class="fas fa-wrench"></i>
-               </div>
-               <div class="action-label">Maintenance</div>
-             </div>
-             <div class="quick-action-card" onclick="switchTab('dues');">
-               <div class="action-icon">
-                 <i class="fas fa-rupee-sign"></i>
-               </div>
-               <div class="action-label">Collect Dues</div>
-             </div>
-             <div class="quick-action-card" onclick="switchTab('bookings');">
-               <div class="action-icon">
-                 <i class="fas fa-calendar-check"></i>
-               </div>
-               <div class="action-label">View Bookings</div>
-             </div>
-             <div class="quick-action-card" onclick="switchTab('services');">
-               <div class="action-icon">
-                 <i class="fas fa-tools"></i>
-               </div>
-               <div class="action-label">Manage Services</div>
-             </div>
-             <div class="quick-action-card" onclick="switchTab('visitors');">
-               <div class="action-icon">
-                 <i class="fas fa-clipboard-list"></i>
-               </div>
-               <div class="action-label">View visitor logs</div>
-             </div>
-             <div class="quick-action-card" onclick="switchTab('chat');">
-               <div class="action-icon">
-                 <i class="fas fa-comments"></i>
-               </div>
-               <div class="action-label">Chat with residents</div>
-             </div>
+             <button type="button" class="quick-action-card" onclick="switchTab('complaints'); document.querySelector('#complaint-tab-btn')?.click();">
+               <span class="action-icon">
+                 <svg class="ui-icon" aria-hidden="true"><use href="#icon-message"/></svg>
+               </span>
+               <span class="action-label">View Complaints</span>
+         </button>
+             <button type="button" class="quick-action-card" onclick="switchTab('notices'); document.querySelector('#noticeModalBtn')?.click();">
+               <span class="action-icon">
+                 <svg class="ui-icon" aria-hidden="true"><use href="#icon-notice"/></svg>
+               </span>
+               <span class="action-label">Post Notice</span>
+         </button>
+             <button type="button" class="quick-action-card" onclick="switchTab('residents');">
+               <span class="action-icon">
+                 <svg class="ui-icon" aria-hidden="true"><use href="#icon-add"/></svg>
+               </span>
+               <span class="action-label">Add Resident</span>
+         </button>
+             <button type="button" class="quick-action-card" onclick="switchTab('maintenance');">
+               <span class="action-icon">
+                 <svg class="ui-icon" aria-hidden="true"><use href="#icon-ledger"/></svg>
+               </span>
+               <span class="action-label">Maintenance</span>
+         </button>
+             <button type="button" class="quick-action-card" onclick="switchTab('dues');">
+               <span class="action-icon">
+                 <svg class="ui-icon" aria-hidden="true"><use href="#icon-wallet"/></svg>
+               </span>
+               <span class="action-label">Collect Dues</span>
+         </button>
+             <button type="button" class="quick-action-card" onclick="switchTab('bookings');">
+               <span class="action-icon">
+                 <svg class="ui-icon" aria-hidden="true"><use href="#icon-calendar"/></svg>
+               </span>
+               <span class="action-label">View Bookings</span>
+         </button>
+             <button type="button" class="quick-action-card" onclick="switchTab('services');">
+               <span class="action-icon">
+                 <svg class="ui-icon" aria-hidden="true"><use href="#icon-tools"/></svg>
+               </span>
+               <span class="action-label">Manage Services</span>
+         </button>
+             <button type="button" class="quick-action-card" onclick="switchTab('visitors');">
+               <span class="action-icon">
+                 <svg class="ui-icon" aria-hidden="true"><use href="#icon-committee"/></svg>
+               </span>
+               <span class="action-label">Visitor Logs</span>
+         </button>
+             <button type="button" class="quick-action-card" onclick="switchTab('chat');">
+               <span class="action-icon">
+                 <svg class="ui-icon" aria-hidden="true"><use href="#icon-chat"/></svg>
+               </span>
+               <span class="action-label">Resident Chat</span>
+         </button>
            </div>
          </div>
        </div>
     </div>
-    
+
     <!-- Residents -->
     <div id="tab-residents" class="tab-content d-none">
       <div class="page-header">
         <h2><i class="fas fa-users me-2"></i>Residents</h2>
         <span class="badge bg-primary" id="resident-count">0</span>
       </div>
-      
+
       <div class="card mb-4">
         <div class="card-header">
           <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>Add New Resident</h5>
@@ -909,35 +380,35 @@
           <form id="resident-form">
             <div class="row">
               <div class="col-md-6 mb-3">
-                <label class="form-label">Name *</label>
+                <label class="form-label" for="resident-name">Name <span class="required">*</span></label>
                 <input type="text" class="form-control" id="resident-name" required placeholder="Enter resident name">
               </div>
               <div class="col-md-6 mb-3">
-                <label class="form-label">Email *</label>
+                <label class="form-label" for="resident-email">Email <span class="required">*</span></label>
                 <input type="email" class="form-control" id="resident-email" required placeholder="resident@example.com">
               </div>
             </div>
             <div class="row">
               <div class="col-md-6 mb-3">
-                <label class="form-label">Mobile No *</label>
+                <label class="form-label" for="resident-mobile">Mobile No <span class="required">*</span></label>
                 <input type="text" class="form-control" id="resident-mobile" required placeholder="Enter mobile number">
               </div>
               <div class="col-md-3 mb-3">
-                <label class="form-label">Flat No *</label>
+                <label class="form-label" for="resident-flat">Flat No <span class="required">*</span></label>
                 <input type="text" class="form-control" id="resident-flat" required placeholder="e.g., 101">
               </div>
               <div class="col-md-3 mb-3">
-                <label class="form-label">Wing No *</label>
+                <label class="form-label" for="resident-wing">Wing No <span class="required">*</span></label>
                 <input type="text" class="form-control" id="resident-wing" required placeholder="e.g., A">
               </div>
             </div>
             <div class="row">
               <div class="col-md-6 mb-3">
-                <label class="form-label">Password *</label>
+                <label class="form-label" for="resident-password">Password <span class="required">*</span></label>
                 <input type="password" class="form-control" id="resident-password" required placeholder="Enter password">
               </div>
               <div class="col-md-6 mb-3">
-                <label class="form-label">Confirm Password *</label>
+                <label class="form-label" for="resident-confirm-password">Confirm Password <span class="required">*</span></label>
                 <input type="password" class="form-control" id="resident-confirm-password" required placeholder="Confirm password">
               </div>
             </div>
@@ -947,7 +418,7 @@
           </form>
         </div>
       </div>
-      
+
       <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
           <h5 class="mb-0"><i class="fas fa-list me-2"></i>Resident List</h5>
@@ -956,15 +427,15 @@
           </button>
         </div>
         <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover mb-0" id="residents-table">
+          <div class="table-responsive" tabindex="0">
+            <table class="table table-hover mb-0" role="table" id="residents-table">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Flat No</th>
-                  <th>Wing No</th>
-                  <th>Mobile No</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Flat No</th>
+                  <th scope="col">Wing No</th>
+                  <th scope="col">Mobile No</th>
                 </tr>
               </thead>
               <tbody id="residents-tbody">
@@ -983,27 +454,27 @@
         </div>
       </div>
     </div>
-    
+
     <!-- Complaints -->
     <div id="tab-complaints" class="tab-content d-none">
       <div class="page-header">
         <h2><i class="fas fa-ticket-alt me-2"></i>Complaints</h2>
       </div>
-      
+
       <div class="filter-bar">
-        <select class="form-select" id="complaint-status">
+        <select class="form-select" id="complaint-status" aria-label="Complaint status">
           <option value="">All Status</option>
           <option value="open">Open</option>
           <option value="in_progress">In Progress</option>
           <option value="resolved">Resolved</option>
         </select>
-        <select class="form-select" id="complaint-priority">
+        <select class="form-select" id="complaint-priority" aria-label="Complaint priority">
           <option value="">All Priority</option>
           <option value="urgent">Urgent</option>
           <option value="medium">Medium</option>
           <option value="low">Low</option>
         </select>
-        <select class="form-select" id="complaint-category">
+        <select class="form-select" id="complaint-category" aria-label="Complaint category">
           <option value="">All Categories</option>
           <option value="plumbing">Plumbing</option>
           <option value="electrical">Electrical</option>
@@ -1013,22 +484,22 @@
           <option value="cleanliness">Cleanliness</option>
         </select>
       </div>
-      
+
       <div class="card">
         <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover mb-0">
+          <div class="table-responsive" tabindex="0">
+            <table id="complaints-table" class="table table-hover mb-0" role="table">
               <thead>
                 <tr>
-                  <th></th>
-                  <th>ID</th>
-                  <th>Flat</th>
-                  <th>Title</th>
-                  <th>Category</th>
-                  <th>Priority</th>
-                  <th>Status</th>
-                  <th>Assigned</th>
-                  <th>Date</th>
+                  <th scope="col"></th>
+                  <th scope="col">ID</th>
+                  <th scope="col">Flat</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Priority</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Assigned</th>
+                  <th scope="col">Date</th>
                 </tr>
               </thead>
               <tbody id="complaints-tbody">
@@ -1039,7 +510,7 @@
         </div>
       </div>
     </div>
-    
+
     <!-- Notices -->
     <div id="tab-notices" class="tab-content d-none">
       <div class="page-header">
@@ -1048,19 +519,19 @@
           <i class="fas fa-plus me-2"></i>Post Notice
         </button>
       </div>
-      
+
       <div class="card">
-        <div class="card-body p-0">
-          <table class="table table-hover mb-0">
+        <div class="card-body p-0" tabindex="0">
+          <table id="notices-table" class="table table-hover mb-0" role="table">
             <thead>
               <tr>
-                <th></th>
-                <th>Title</th>
-                <th>Body</th>
-                <th>Status</th>
-                <th>Expires</th>
-                <th>Created</th>
-                <th>Actions</th>
+                <th scope="col"></th>
+                <th scope="col">Title</th>
+                <th scope="col">Body</th>
+                <th scope="col">Status</th>
+                <th scope="col">Expires</th>
+                <th scope="col">Created</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody id="notices-tbody">
@@ -1070,7 +541,7 @@
         </div>
       </div>
     </div>
-    
+
     <!-- Polls & Voting -->
     <div id="tab-polls" class="tab-content d-none animate__animated animate__fadeIn">
       <div class="page-header d-flex justify-content-between align-items-center mb-4">
@@ -1098,55 +569,57 @@
         </div>
       </div>
     </div>
-    
+
     <!-- Maintenance -->
     <div id="tab-maintenance" class="tab-content d-none">
       <div class="page-header">
         <h2><i class="fas fa-wrench me-2"></i>Maintenance</h2>
-        <input type="month" class="form-control" id="maintenance-month" style="width: 180px;">
+        <input type="month" class="form-control" id="maintenance-month" aria-label="Maintenance month" style="width: 180px;">
       </div>
-      
+
+      <div class="finance-grid">
       <div class="card mb-3">
+        <div class="card-header"><h5 class="mb-0">Monthly expenses</h5></div>
         <div class="card-body">
           <form id="maintenance-form">
             <div class="row g-3">
               <div class="col-md-6">
-                <label class="form-label">Staff Salaries (₹)</label>
+                <label class="form-label" for="maintenance-staff-salaries">Staff Salaries (₹)</label>
                 <div class="input-group">
                   <span class="input-group-text">₹</span>
                   <input type="number" class="form-control" id="maintenance-staff-salaries" name="staff_salaries" min="0" step="0.01" placeholder="0.00">
                 </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">Lift AMC (₹)</label>
+                <label class="form-label" for="maintenance-lift-amc">Lift AMC (₹)</label>
                 <div class="input-group">
                   <span class="input-group-text">₹</span>
                   <input type="number" class="form-control" id="maintenance-lift-amc" name="lift_amc" min="0" step="0.01" placeholder="0.00">
                 </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">Generator Fuel (₹)</label>
+                <label class="form-label" for="maintenance-generator-fuel">Generator Fuel (₹)</label>
                 <div class="input-group">
                   <span class="input-group-text">₹</span>
                   <input type="number" class="form-control" id="maintenance-generator-fuel" name="generator_fuel" min="0" step="0.01" placeholder="0.00">
                 </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">Water Charges (₹)</label>
+                <label class="form-label" for="maintenance-water-charges">Water Charges (₹)</label>
                 <div class="input-group">
                   <span class="input-group-text">₹</span>
                   <input type="number" class="form-control" id="maintenance-water-charges" name="water_charges" min="0" step="0.01" placeholder="0.00">
                 </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">Sinking Fund (₹)</label>
+                <label class="form-label" for="maintenance-sinking-fund">Sinking Fund (₹)</label>
                 <div class="input-group">
                   <span class="input-group-text">₹</span>
                   <input type="number" class="form-control" id="maintenance-sinking-fund" name="sinking_fund" min="0" step="0.01" placeholder="0.00">
                 </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">Garden (₹)</label>
+                <label class="form-label" for="maintenance-garden">Garden (₹)</label>
                 <div class="input-group">
                   <span class="input-group-text">₹</span>
                   <input type="number" class="form-control" id="maintenance-garden" name="garden" min="0" step="0.01" placeholder="0.00">
@@ -1161,14 +634,15 @@
           </form>
         </div>
       </div>
-      
+
       <div class="card mb-3">
-        <div class="card-body p-0">
-          <table class="table table-hover mb-0">
+        <div class="card-header"><h5 class="mb-0">Maintenance ledger</h5></div>
+        <div class="card-body p-0" tabindex="0">
+          <table id="maintenance-table" class="table table-hover mb-0" role="table">
             <thead>
               <tr>
-                <th>Category</th>
-                <th>Amount (₹)</th>
+                <th scope="col">Category</th>
+                <th scope="col">Amount (₹)</th>
               </tr>
             </thead>
             <tbody id="maintenance-tbody">
@@ -1176,43 +650,45 @@
             </tbody>
             <tfoot>
               <tr class="table-primary">
-                <th>Total Maintenance</th>
-                <th><span id="maintenance-total">₹0.00</span></th>
+                <th scope="row">Total Maintenance</th>
+                <th scope="col"><span id="maintenance-total">₹0.00</span></th>
               </tr>
             </tfoot>
           </table>
         </div>
       </div>
-      
+
+      </div>
       <div class="ai-card" id="maintenance-ai" style="display: none;">
         <div class="ai-label mb-2">
-          <div class="ai-icon"><i class="fas fa-robot"></i></div>
-          AI EXPLANATION
+          <svg class="ui-icon" aria-hidden="true"><use href="#icon-star"/></svg>
+          Expense summary
         </div>
         <p id="maintenance-ai-text"></p>
       </div>
     </div>
-    
+
     <!-- Dues -->
     <div id="tab-dues" class="tab-content d-none">
       <div class="page-header">
         <h2><i class="fas fa-rupee-sign me-2"></i>Dues</h2>
-        <input type="month" class="form-control" id="dues-month" style="width: 180px;">
+        <input type="month" class="form-control" id="dues-month" aria-label="Dues month" style="width: 180px;">
       </div>
-      
+
       <div class="card">
-        <div class="card-body p-0">
-          <table class="table table-hover mb-0">
+        <div class="card-header"><h5 class="mb-0">Resident dues</h5></div>
+        <div class="card-body p-0" tabindex="0">
+          <table id="dues-table" class="table table-hover mb-0" role="table">
             <thead>
               <tr>
-                <th>Month</th>
-                <th>Flat</th>
-                <th>Resident</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Paid At</th>
-                <th>Ref</th>
-                <th>Actions</th>
+                <th scope="col">Month</th>
+                <th scope="col">Flat</th>
+                <th scope="col">Resident</th>
+                <th scope="col">Amount</th>
+                <th scope="col">Status</th>
+                <th scope="col">Paid At</th>
+                <th scope="col">Ref</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody id="dues-tbody">
@@ -1222,35 +698,35 @@
         </div>
       </div>
     </div>
-    
+
     <!-- Bookings -->
     <div id="tab-bookings" class="tab-content d-none">
       <div class="page-header">
         <h2><i class="fas fa-calendar-check me-2"></i>Bookings</h2>
         <div class="d-flex gap-2">
-          <select class="form-select" id="booking-service-filter" style="width: 180px;">
+          <select class="form-select" id="booking-service-filter" aria-label="Booking service filter" style="width: 180px;">
             <option value="">All Services</option>
           </select>
-          <input type="date" class="form-control" id="booking-date-filter" style="width: 180px;">
+          <input type="date" class="form-control" id="booking-date-filter" aria-label="Booking date filter" style="width: 180px;">
           <button class="btn btn-primary" onclick="loadBookings()">
             <i class="fas fa-filter me-1"></i>Filter
           </button>
         </div>
       </div>
-      
+
       <div class="card">
-        <div class="card-body p-0">
-          <table class="table table-hover mb-0">
+        <div class="card-body p-0" tabindex="0">
+          <table id="bookings-table" class="table table-hover mb-0" role="table">
             <thead>
               <tr>
-                <th>Service</th>
-                <th>Date</th>
-                <th>Time</th>
-                <th>Resident</th>
-                <th>Flat</th>
-                <th>Phone</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th scope="col">Service</th>
+                <th scope="col">Date</th>
+                <th scope="col">Time</th>
+                <th scope="col">Resident</th>
+                <th scope="col">Flat</th>
+                <th scope="col">Phone</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody id="bookings-tbody">
@@ -1260,16 +736,16 @@
         </div>
       </div>
     </div>
-    
+
     <!-- Chat Tab -->
     <div id="tab-chat" class="tab-content d-none">
       <div class="page-header">
         <h2><i class="fas fa-comments me-2"></i>Chat with Residents</h2>
       </div>
-      
-      <div class="chat-container" style="display: flex; gap: 20px; height: calc(100vh - 200px);">
+
+      <div class="chat-container">
         <!-- Chat Rooms List -->
-        <div class="chat-rooms-list" style="width: 300px; min-width: 280px;">
+        <div class="chat-rooms-list">
           <div class="card" style="height: 100%;">
             <div class="card-header">
               <h5 class="mb-0">Conversations</h5>
@@ -1286,9 +762,9 @@
             </div>
           </div>
         </div>
-        
+
         <!-- Chat Window -->
-        <div class="chat-window" style="flex: 1;">
+        <div class="chat-window">
           <div class="card" style="height: 100%;">
             <div class="card-header d-flex justify-content-between align-items-center" id="chat-header">
               <div>
@@ -1306,8 +782,8 @@
             </div>
             <div class="card-footer">
               <div class="input-group">
-                <input type="text" class="form-control" id="message-input" placeholder="Type a message..." onkeypress="handleMessageKeyPress(event)">
-                <button class="btn btn-primary" onclick="sendMessage()">
+                <input type="text" class="form-control" id="message-input" aria-label="Message input" placeholder="Type a message..." onkeypress="handleMessageKeyPress(event)">
+                <button class="btn btn-primary" onclick="sendMessage()" aria-label="Send message">
                   <i class="fas fa-paper-plane"></i>
                 </button>
               </div>
@@ -1316,7 +792,7 @@
         </div>
       </div>
     </div>
-    
+
     <!-- Services Tab -->
     <div id="tab-services" class="tab-content d-none">
       <div class="page-header">
@@ -1339,15 +815,15 @@
           </button>
         </div>
       </div>
-      
+
       <!-- Search and Filter Bar -->
       <div class="filter-bar">
         <div class="d-flex gap-2 align-items-center flex-wrap">
           <div class="input-group" style="max-width: 300px;">
             <span class="input-group-text"><i class="fas fa-search"></i></span>
-            <input type="text" class="form-control" id="service-search" placeholder="Search services...">
+            <input type="text" class="form-control" id="service-search" aria-label="Service search" placeholder="Search services...">
           </div>
-          <select class="form-select" id="service-status-filter" style="min-width: 150px;">
+          <select class="form-select" id="service-status-filter" aria-label="Service status filter" style="min-width: 150px;">
             <option value="">All Status</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
@@ -1357,23 +833,23 @@
           </button>
         </div>
       </div>
-      
+
       <div class="card">
         <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover mb-0" id="services-table">
+          <div class="table-responsive" tabindex="0">
+            <table class="table table-hover mb-0" role="table" id="services-table">
               <thead>
                 <tr>
                   <th width="40" class="text-center">
-                    <input type="checkbox" id="select-all-services" title="Select All">
+                    <input type="checkbox" id="select-all-services" aria-label="Select all services" title="Select All"><span class="select-all-caption">Select all services</span>
                   </th>
-                  <th>Service</th>
-                  <th>Vendor Name</th>
-                  <th>Vendor Phone</th>
-                  <th>Price</th>
-                  <th>Status</th>
-                  <th>Last Modified</th>
-                  <th>Actions</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Vendor Name</th>
+                  <th scope="col">Vendor Phone</th>
+                  <th scope="col">Price</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Last Modified</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody id="services-tbody">
@@ -1388,7 +864,7 @@
         </div>
       </div>
     </div>
-    
+
     <!-- Security Guards Tab -->
     <div id="tab-guards" class="tab-content d-none">
       <div class="page-header">
@@ -1400,16 +876,16 @@
 
       <div class="card">
         <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover mb-0">
+          <div class="table-responsive" tabindex="0">
+            <table id="guards-table" class="table table-hover mb-0" role="table">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Email / Username</th>
-                  <th>Phone</th>
-                  <th>Status</th>
-                  <th>Date Joined</th>
-                  <th>Actions</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Email / Username</th>
+                  <th scope="col">Phone</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Date Joined</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody id="guards-tbody">
@@ -1437,15 +913,15 @@
       <div class="p-3 bg-light border rounded mb-3">
         <div class="row g-2 align-items-end">
           <div class="col-md-3 col-sm-6">
-            <label class="form-label small mb-1 fw-bold text-secondary">Search Name</label>
+            <label class="form-label small mb-1 fw-bold text-secondary" for="comm-log-filter-name">Search Name</label>
             <input type="text" id="comm-log-filter-name" class="form-control form-control-sm" placeholder="Visitor Name">
           </div>
           <div class="col-md-2 col-sm-6">
-            <label class="form-label small mb-1 fw-bold text-secondary">Filter Date</label>
+            <label class="form-label small mb-1 fw-bold text-secondary" for="comm-log-filter-date">Filter Date</label>
             <input type="date" id="comm-log-filter-date" class="form-control form-control-sm">
           </div>
           <div class="col-md-2 col-sm-6">
-            <label class="form-label small mb-1 fw-bold text-secondary">Filter Month</label>
+            <label class="form-label small mb-1 fw-bold text-secondary" for="comm-log-filter-month">Filter Month</label>
             <input type="month" id="comm-log-filter-month" class="form-control form-control-sm">
           </div>
           <div class="col-md-5 col-sm-6 d-flex gap-1 justify-content-md-end flex-wrap mt-2 mt-md-0">
@@ -1467,18 +943,18 @@
 
       <div class="card">
         <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover mb-0">
+          <div class="table-responsive" tabindex="0">
+            <table id="visitors-table" class="table table-hover mb-0" role="table">
               <thead>
                 <tr>
-                  <th>Visitor Name</th>
-                  <th>Phone</th>
-                  <th>Flat / Wing</th>
-                  <th>Purpose</th>
-                  <th>Host Resident</th>
-                  <th>Status</th>
-                  <th>Check-In / Out</th>
-                  <th>Actions</th>
+                  <th scope="col">Visitor Name</th>
+                  <th scope="col">Phone</th>
+                  <th scope="col">Flat / Wing</th>
+                  <th scope="col">Purpose</th>
+                  <th scope="col">Host Resident</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Check-In / Out</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody id="visitors-tbody">
@@ -1493,13 +969,13 @@
         </div>
       </div>
     </div>
-    
+
     <!-- Profile -->
      <div id="tab-profile" class="tab-content d-none">
        <div class="page-header">
          <h2><i class="fas fa-user me-2"></i>Profile</h2>
        </div>
-       
+
        <div class="row">
          <div class="col-lg-8">
            <div class="profile-card premium committee" id="profile-card">
@@ -1513,12 +989,15 @@
                <div class="profile-header-content">
                  <h3 id="profile-name">Loading...</h3>
                  <span class="badge-role" id="profile-role-badge">
-                   <i class="fas fa-users-cog"></i> Committee Member
+                   <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path fill="#34d399" d="M2 14 20 3l18 11v21h-7V18L20 11 9 18v17H2z"/>
+            <path fill="white" d="m13 20 7-4 7 4v15h-5v-8h-4v8h-5z"/>
+          </svg> Committee Member
                  </span>
                  <span class="profile-department" id="profile-department">Society Management Committee</span>
                </div>
              </div>
-             
+
              <div class="profile-card-body">
                <div class="profile-detail-grid">
                  <div class="profile-detail-item">
@@ -1530,7 +1009,7 @@
                      <p id="profile-email">-</p>
                    </div>
                  </div>
-                 
+
                  <div class="profile-detail-item">
                    <div class="detail-icon phone">
                      <i class="fas fa-phone"></i>
@@ -1540,7 +1019,7 @@
                      <p id="profile-phone">-</p>
                    </div>
                  </div>
-                 
+
                  <div class="profile-detail-item">
                    <div class="detail-icon role">
                      <i class="fas fa-id-card"></i>
@@ -1550,7 +1029,7 @@
                      <p id="profile-role">-</p>
                    </div>
                  </div>
-                 
+
                  <div class="profile-detail-item">
                    <div class="detail-icon location">
                      <i class="fas fa-building"></i>
@@ -1560,7 +1039,7 @@
                      <p id="profile-society">-</p>
                    </div>
                  </div>
-                 
+
                  <div class="profile-detail-item">
                    <div class="detail-icon team">
                      <i class="fas fa-users"></i>
@@ -1571,7 +1050,7 @@
                    </div>
                  </div>
                </div>
-               
+
                <div class="profile-actions">
                  <button class="btn btn-primary btn-modern" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
                    <i class="fas fa-key me-2"></i>Change Password
@@ -1583,7 +1062,7 @@
              </div>
            </div>
          </div>
-         
+
          <div class="col-lg-4">
            <div class="card">
              <div class="card-header">
@@ -1602,7 +1081,7 @@
                </div>
              </div>
            </div>
-           
+
            <div class="card mt-3">
              <div class="card-header">
                <h5 class="mb-0"><i class="fas fa-calendar-check me-2"></i>Upcoming</h5>
@@ -1619,27 +1098,27 @@
 
 <!-- Notice Modal -->
 <div class="modal fade" id="noticeModal" tabindex="-1" aria-labelledby="noticeModalLabel">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="noticeModalLabel">
           <i class="fas fa-bullhorn me-2"></i>Post Notice
         </h5>
-        <button type="button" class="modal-close" data-bs-dismiss="modal">
+        <button type="button" class="modal-close" data-bs-dismiss="modal" aria-label="Close">
           <i class="fas fa-times"></i>
         </button>
       </div>
       <div class="modal-body">
         <div class="form-group mb-3">
-          <label class="form-label">Title *</label>
+          <label class="form-label" for="notice-title">Title <span class="required">*</span></label>
           <input type="text" class="form-control" id="notice-title" placeholder="Notice title" required>
         </div>
         <div class="form-group mb-3">
-          <label class="form-label">Body *</label>
+          <label class="form-label" for="notice-body">Body <span class="required">*</span></label>
           <textarea class="form-control" id="notice-body" rows="4" placeholder="Notice content" required></textarea>
         </div>
         <div class="form-group mb-3">
-          <label class="form-label">Expiry Date & Time (optional)</label>
+          <label class="form-label" for="notice-expires">Expiry Date & Time (optional)</label>
           <input type="datetime-local" class="form-control" id="notice-expires">
           <small class="text-muted">Leave empty for no expiration</small>
         </div>
@@ -1660,28 +1139,28 @@
 
 <!-- Edit Notice Modal -->
 <div class="modal fade" id="editNoticeModal" tabindex="-1" aria-labelledby="editNoticeModalLabel">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="editNoticeModalLabel">
           <i class="fas fa-edit me-2"></i>Edit Notice
         </h5>
-        <button type="button" class="modal-close" data-bs-dismiss="modal">
+        <button type="button" class="modal-close" data-bs-dismiss="modal" aria-label="Close">
           <i class="fas fa-times"></i>
         </button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="edit-notice-id">
         <div class="form-group mb-3">
-          <label class="form-label">Title *</label>
+          <label class="form-label" for="edit-notice-title">Title <span class="required">*</span></label>
           <input type="text" class="form-control" id="edit-notice-title" placeholder="Notice title" required>
         </div>
         <div class="form-group mb-3">
-          <label class="form-label">Body *</label>
+          <label class="form-label" for="edit-notice-body">Body <span class="required">*</span></label>
           <textarea class="form-control" id="edit-notice-body" rows="4" placeholder="Notice content" required></textarea>
         </div>
         <div class="form-group mb-3">
-          <label class="form-label">Expiry Date & Time (optional)</label>
+          <label class="form-label" for="edit-notice-expires">Expiry Date & Time (optional)</label>
           <input type="datetime-local" class="form-control" id="edit-notice-expires">
           <small class="text-muted">Leave empty for no expiration</small>
         </div>
@@ -1702,7 +1181,7 @@
 
 <!-- Create Poll Modal -->
 <div class="modal fade" id="createPollModal" tabindex="-1" aria-labelledby="createPollModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
     <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
       <div class="modal-header bg-primary text-white border-0 py-3" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
         <h5 class="modal-title fw-bold" id="createPollModalLabel">
@@ -1713,20 +1192,20 @@
       <div class="modal-body p-4">
         <form id="create-poll-form" onsubmit="event.preventDefault(); submitCreatePoll();">
           <div class="mb-3">
-            <label class="form-label fw-semibold">Poll Title *</label>
+            <label class="form-label fw-semibold" for="poll-title">Poll Title <span class="required">*</span></label>
             <input type="text" class="form-control" id="poll-title" required placeholder="e.g. Paint Society Building?">
           </div>
           <div class="mb-3">
-            <label class="form-label fw-semibold">Description / Context</label>
+            <label class="form-label fw-semibold" for="poll-description">Description / Context</label>
             <textarea class="form-control" id="poll-description" rows="3" placeholder="Provide background context for residents to vote..."></textarea>
           </div>
           <div class="row mb-3">
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Start Time *</label>
+              <label class="form-label fw-semibold" for="poll-start-time">Start Time <span class="required">*</span></label>
               <input type="datetime-local" class="form-control" id="poll-start-time" required>
             </div>
             <div class="col-md-6">
-              <label class="form-label fw-semibold">End Time *</label>
+              <label class="form-label fw-semibold" for="poll-end-time">End Time <span class="required">*</span></label>
               <input type="datetime-local" class="form-control" id="poll-end-time" required>
             </div>
           </div>
@@ -1779,7 +1258,7 @@
 
 <!-- Edit Poll Modal -->
 <div class="modal fade" id="editPollModal" tabindex="-1" aria-labelledby="editPollModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
     <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
       <div class="modal-header bg-primary text-white border-0 py-3" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
         <h5 class="modal-title fw-bold" id="editPollModalLabel">
@@ -1791,20 +1270,20 @@
         <form id="edit-poll-form" onsubmit="event.preventDefault(); submitEditPoll();">
           <input type="hidden" id="edit-poll-id">
           <div class="mb-3">
-            <label class="form-label fw-semibold">Poll Title *</label>
+            <label class="form-label fw-semibold" for="edit-poll-title">Poll Title <span class="required">*</span></label>
             <input type="text" class="form-control" id="edit-poll-title" required placeholder="e.g. Paint Society Building?">
           </div>
           <div class="mb-3">
-            <label class="form-label fw-semibold">Description / Context</label>
+            <label class="form-label fw-semibold" for="edit-poll-description">Description / Context</label>
             <textarea class="form-control" id="edit-poll-description" rows="3" placeholder="Provide background context for residents to vote..."></textarea>
           </div>
           <div class="row mb-3">
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Start Time *</label>
+              <label class="form-label fw-semibold" for="edit-poll-start-time">Start Time <span class="required">*</span></label>
               <input type="datetime-local" class="form-control" id="edit-poll-start-time" required>
             </div>
             <div class="col-md-6">
-              <label class="form-label fw-semibold">End Time *</label>
+              <label class="form-label fw-semibold" for="edit-poll-end-time">End Time <span class="required">*</span></label>
               <input type="datetime-local" class="form-control" id="edit-poll-end-time" required>
             </div>
           </div>
@@ -1860,28 +1339,28 @@
 
 <!-- Edit Profile Modal -->
 <div class="modal fade" id="editProfileModal" tabindex="-1" aria-labelledby="editProfileModalLabel">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="editProfileModalLabel">
           <i class="fas fa-user-edit me-2"></i>Edit Profile
         </h5>
-        <button type="button" class="modal-close" data-bs-dismiss="modal">
+        <button type="button" class="modal-close" data-bs-dismiss="modal" aria-label="Close">
           <i class="fas fa-times"></i>
         </button>
       </div>
       <div class="modal-body">
         <form id="edit-profile-form">
           <div class="form-group mb-3">
-            <label class="form-label">Full Name</label>
+            <label class="form-label" for="edit-profile-name">Full Name</label>
             <input type="text" class="form-control" id="edit-profile-name" disabled>
           </div>
           <div class="form-group mb-3">
-            <label class="form-label">Email Address *</label>
+            <label class="form-label" for="edit-profile-email">Email Address <span class="required">*</span></label>
             <input type="email" class="form-control" id="edit-profile-email" required placeholder="user@example.com">
           </div>
           <div class="form-group mb-3">
-            <label class="form-label">Phone Number</label>
+            <label class="form-label" for="edit-profile-phone">Phone Number</label>
             <input type="tel" class="form-control" id="edit-profile-phone" placeholder="Enter phone number">
           </div>
         </form>
@@ -1898,29 +1377,29 @@
 
 <!-- Change Password Modal -->
 <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="changePasswordModalLabel">
           <i class="fas fa-key me-2"></i>Change Password
         </h5>
-        <button type="button" class="modal-close" data-bs-dismiss="modal">
+        <button type="button" class="modal-close" data-bs-dismiss="modal" aria-label="Close">
           <i class="fas fa-times"></i>
         </button>
       </div>
       <div class="modal-body">
         <form id="change-password-form">
           <div class="form-group">
-            <label class="form-label">Current Password *</label>
+            <label class="form-label" for="current-password">Current Password <span class="required">*</span></label>
             <input type="password" class="form-control" id="current-password" required>
           </div>
           <div class="form-group">
-            <label class="form-label">New Password *</label>
+            <label class="form-label" for="new-password">New Password <span class="required">*</span></label>
             <input type="password" class="form-control" id="new-password" required minlength="8">
             <small class="form-text text-muted">Password must be at least 8 characters long</small>
           </div>
           <div class="form-group">
-            <label class="form-label">Confirm New Password *</label>
+            <label class="form-label" for="confirm-password">Confirm New Password <span class="required">*</span></label>
             <input type="password" class="form-control" id="confirm-password" required minlength="8">
           </div>
         </form>
@@ -1937,7 +1416,7 @@
 
 <!-- Service Modal -->
 <div class="modal fade" id="serviceModal" tabindex="-1" aria-labelledby="serviceModalLabel">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="serviceModalLabel">
@@ -1950,23 +1429,23 @@
       <div class="modal-body">
         <form id="service-form">
           <div class="form-group">
-            <label class="form-label">Service Name *</label>
+            <label class="form-label" for="service-name">Service Name <span class="required">*</span></label>
             <input type="text" class="form-control" id="service-name" required placeholder="e.g., Plumber">
           </div>
           <div class="form-group">
-            <label class="form-label">Description</label>
+            <label class="form-label" for="service-desc">Description</label>
             <textarea class="form-control" id="service-desc" rows="2" placeholder="Service description"></textarea>
           </div>
           <div class="form-group">
-            <label class="form-label">Vendor Name</label>
+            <label class="form-label" for="service-vendor">Vendor Name</label>
             <input type="text" class="form-control" id="service-vendor" placeholder="Vendor name">
           </div>
           <div class="form-group">
-            <label class="form-label">Vendor Phone</label>
+            <label class="form-label" for="service-phone">Vendor Phone</label>
             <input type="tel" class="form-control" id="service-phone" placeholder="Vendor contact">
           </div>
           <div class="form-group">
-            <label class="form-label">Price per Slot (₹)</label>
+            <label class="form-label" for="service-price">Price per Slot (₹)</label>
             <input type="number" class="form-control" id="service-price" value="0" min="0">
           </div>
           <div class="form-group form-check">
@@ -1989,7 +1468,7 @@
 
 <!-- Generate Slots Modal -->
 <div class="modal fade" id="generateSlotsModal" tabindex="-1" aria-labelledby="generateSlotsModalLabel">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="generateSlotsModalLabel">
@@ -2002,29 +1481,29 @@
       <div class="modal-body">
         <form id="generate-slots-form">
           <div class="form-group">
-            <label class="form-label">Select Service *</label>
+            <label class="form-label" for="slot-service">Select Service <span class="required">*</span></label>
             <select class="form-select" id="slot-service" required>
               <option value="">Choose a service...</option>
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Start Date *</label>
+            <label class="form-label" for="slot-start-date">Start Date <span class="required">*</span></label>
             <input type="date" class="form-control" id="slot-start-date" required>
           </div>
           <div class="form-group">
-            <label class="form-label">End Date *</label>
+            <label class="form-label" for="slot-end-date">End Date <span class="required">*</span></label>
             <input type="date" class="form-control" id="slot-end-date" required>
           </div>
           <div class="row">
             <div class="col-md-6">
               <div class="form-group">
-                <label class="form-label">Start Time</label>
+                <label class="form-label" for="slot-start-time">Start Time</label>
                 <input type="time" class="form-control" id="slot-start-time" value="09:00">
               </div>
             </div>
             <div class="col-md-6">
               <div class="form-group">
-                <label class="form-label">End Time</label>
+                <label class="form-label" for="slot-end-time">End Time</label>
                 <input type="time" class="form-control" id="slot-end-time" value="18:00">
               </div>
             </div>
@@ -2043,7 +1522,7 @@
 
 <!-- Guard Modal -->
 <div class="modal fade" id="guardModal" tabindex="-1" aria-labelledby="guardModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="guardModalLabel">
@@ -2056,24 +1535,24 @@
       <div class="modal-body">
         <form id="guard-form" onsubmit="event.preventDefault();">
           <div class="form-group mb-3">
-            <label class="form-label">Full Name *</label>
+            <label class="form-label" for="guard-name">Full Name <span class="required">*</span></label>
             <input type="text" class="form-control" id="guard-name" required placeholder="e.g. Ramesh Singh">
           </div>
           <div class="form-group mb-3">
-            <label class="form-label">Email / Login ID *</label>
+            <label class="form-label" for="guard-email">Email / Login ID <span class="required">*</span></label>
             <input type="email" class="form-control" id="guard-email" required placeholder="guard@panchayat.com">
             <div class="form-text">This will be their username to log in.</div>
           </div>
           <div class="form-group mb-3">
-            <label class="form-label">Mobile Number</label>
+            <label class="form-label" for="guard-phone">Mobile Number</label>
             <input type="tel" class="form-control" id="guard-phone" placeholder="Enter mobile number">
           </div>
           <div class="form-group mb-3">
-            <label class="form-label">Password *</label>
+            <label class="form-label" for="guard-password">Password <span class="required">*</span></label>
             <input type="password" class="form-control" id="guard-password" required placeholder="Minimum 6 characters">
           </div>
           <div class="form-group mb-3">
-            <label class="form-label">Confirm Password *</label>
+            <label class="form-label" for="guard-confirm-password">Confirm Password <span class="required">*</span></label>
             <input type="password" class="form-control" id="guard-confirm-password" required placeholder="Retype password">
           </div>
         </form>
@@ -2090,7 +1569,7 @@
 
 <!-- Edit Guard Modal -->
 <div class="modal fade" id="editGuardModal" tabindex="-1" aria-labelledby="editGuardModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="editGuardModalLabel">
@@ -2104,26 +1583,26 @@
         <form id="edit-guard-form" onsubmit="event.preventDefault();">
           <input type="hidden" id="edit-guard-id">
           <div class="form-group mb-3">
-            <label class="form-label">Full Name *</label>
+            <label class="form-label" for="edit-guard-name">Full Name <span class="required">*</span></label>
             <input type="text" class="form-control" id="edit-guard-name" required placeholder="e.g. Ramesh Singh">
           </div>
           <div class="form-group mb-3">
-            <label class="form-label">Email / Login ID *</label>
+            <label class="form-label" for="edit-guard-email">Email / Login ID <span class="required">*</span></label>
             <input type="email" class="form-control" id="edit-guard-email" required placeholder="guard@panchayat.com">
             <div class="form-text">This will be their username to log in.</div>
           </div>
           <div class="form-group mb-3">
-            <label class="form-label">Mobile Number</label>
+            <label class="form-label" for="edit-guard-phone">Mobile Number</label>
             <input type="tel" class="form-control" id="edit-guard-phone" placeholder="Enter mobile number">
           </div>
           <div class="form-group mb-3 border-top pt-3 mt-3">
             <label class="form-label fw-bold text-muted text-uppercase small">Change Password (Optional)</label>
             <div class="form-text mb-2">Leave blank if you do not want to reset the guard's password.</div>
-            <label class="form-label">New Password</label>
+            <label class="form-label" for="edit-guard-password">New Password</label>
             <input type="password" class="form-control" id="edit-guard-password" placeholder="Minimum 6 characters">
           </div>
           <div class="form-group mb-3">
-            <label class="form-label">Confirm New Password</label>
+            <label class="form-label" for="edit-guard-confirm-password">Confirm New Password</label>
             <input type="password" class="form-control" id="edit-guard-confirm-password" placeholder="Retype password">
           </div>
         </form>
@@ -2140,13 +1619,13 @@
 
 <!-- Complaint Detail Modal -->
 <div class="modal fade" id="complaintDetailModal" tabindex="-1" aria-labelledby="complaintDetailModalLabel">
-  <div class="modal-dialog modal-lg">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="complaintDetailModalLabel">
           <i class="fas fa-ticket-alt me-2"></i>Complaint Details
         </h5>
-        <button type="button" class="modal-close" data-bs-dismiss="modal">
+        <button type="button" class="modal-close" data-bs-dismiss="modal" aria-label="Close">
           <i class="fas fa-times"></i>
         </button>
       </div>
@@ -2165,20 +1644,20 @@
 
 <script>
   console.log('[COMMITTEE-INLINE] Template script starting...');
-  
+
   // Check if committee.js loaded
   console.log('[COMMITTEE-INLINE] typeof loadProfile:', typeof loadProfile);
   console.log('[COMMITTEE-INLINE] typeof api:', typeof api);
   console.log('[COMMITTEE-INLINE] typeof auth:', typeof auth);
-  
+
   // Set current date
-  document.getElementById('dashboard-date').textContent = new Date().toLocaleDateString('en-IN', { 
-    weekday: 'long', 
-    year: 'numeric', 
-    month: 'long', 
-    day: 'numeric' 
+  document.getElementById('dashboard-date').textContent = new Date().toLocaleDateString('en-IN', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
   });
-  
+
   // Set default month
   const now = new Date();
   const monthStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');

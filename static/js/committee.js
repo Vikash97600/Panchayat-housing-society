@@ -97,6 +97,7 @@ function renderCommitteeUpcoming() {
   if (!upcomingEl) return;
 
   upcomingEl.textContent = committeeState.upcomingMeetingText;
+  document.getElementById('dashboard-upcoming').textContent = committeeState.upcomingMeetingText;
   upcomingEl.className = `small ${committeeState.upcomingMeetingText.startsWith('No meetings') ? 'text-muted' : 'text-dark'}`;
 }
 
@@ -178,6 +179,7 @@ function switchTab(tabId) {
   const activeLink = document.querySelector('.sidebar [data-tab="' + tabId + '"]');
   if (activeLink) {
     activeLink.classList.add('active');
+    document.getElementById('current-section').textContent = activeLink.textContent.trim();
     console.log('[COMMITTEE] Active link found');
   }
 }
@@ -214,12 +216,12 @@ async function loadAISummary(forceRefresh = false) {
       } else {
         const headline = d.headline || `${count} complaint${count !== 1 ? 's' : ''} submitted today related to ${categories.join(', ')}.`;
         const categoryBadges = categories.map(cat =>
-          `<span style="display:inline-block;padding:2px 8px;background:rgba(255,255,255,0.25);border-radius:12px;font-size:12px;margin-right:2px;">${cat}</span>`
+          `<span class="summary-topic">${cat}</span>`
         ).join('');
         headlineHtml = `
-          <div style="background:linear-gradient(135deg,#1565c0,#1e88e5);color:#fff;border-radius:10px;padding:14px 16px;margin-bottom:12px;">
+          <div class="summary-headline">
             <div style="font-size:15px;font-weight:700;margin-bottom:6px;">
-              <i class="fas fa-exclamation-circle me-2" style="color:#FFD54F;"></i>${headline}
+              <i class="fas fa-exclamation-circle me-2" style="color:var(--warning)"></i>${headline}
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;">${categoryBadges}</div>
           </div>`;
@@ -319,15 +321,15 @@ async function loadComplaints(status = '', priority = '', category = '') {
 
     tbody.innerHTML = complaints.map(c => `
       <tr class="complaint-row" data-id="${c.id}">
-        <td><button class="btn btn-sm btn-outline-primary toggle-details"><i class="fas fa-chevron-right"></i></button></td>
-        <td>#${c.id}</td>
-        <td>${c.flat_no || c.wing ? (c.wing ? c.wing + '-' : '') + (c.flat_no || '-') : '-'}</td>
-        <td>${c.title}</td>
-        <td><span class="badge badge-secondary">${c.category}</span></td>
-        <td><span class="badge badge-${c.priority === 'urgent' ? 'danger' : c.priority === 'medium' ? 'warning' : 'info'}">${c.priority}</span></td>
-        <td><span class="badge badge-${c.status === 'open' ? 'danger' : c.status === 'resolved' ? 'success' : 'warning'}">${c.status.replace('_', ' ')}</span></td>
-        <td>${c.assigned_to_name || '-'}</td>
-        <td>${formatDate(c.created_at)}</td>
+        <td data-label="Details"><button class="btn btn-sm btn-outline-primary toggle-details" aria-label="Toggle complaint details"><i class="fas fa-chevron-right"></i></button></td>
+        <td data-label="ID">#${c.id}</td>
+        <td data-label="Flat">${c.flat_no || c.wing ? (c.wing ? c.wing + '-' : '') + (c.flat_no || '-') : '-'}</td>
+        <td data-label="Title">${c.title}</td>
+        <td data-label="Category"><span class="badge badge-secondary">${c.category}</span></td>
+        <td data-label="Priority"><span class="badge badge-${c.priority === 'urgent' ? 'danger' : c.priority === 'medium' ? 'warning' : 'info'}">${c.priority}</span></td>
+        <td data-label="Status"><span class="badge badge-${c.status === 'open' ? 'danger' : c.status === 'resolved' ? 'success' : 'warning'}">${c.status.replace('_', ' ')}</span></td>
+        <td data-label="Assigned">${c.assigned_to_name || '-'}</td>
+        <td data-label="Date">${formatDate(c.created_at)}</td>
       </tr>
       <tr class="complaint-details-row d-none">
         <td colspan="9" class="bg-light p-3">
@@ -441,7 +443,7 @@ async function loadComplaintDetails(complaintId) {
           </div>
           ${canEdit ? `
           <div class="input-group mb-3">
-            <input type="text" class="form-control" id="note-input-${c.id}" placeholder="Add internal note...">
+            <input type="text" class="form-control" id="note-input-${c.id}" placeholder="Add internal note..." aria-label="Internal note">
             <button class="btn btn-outline-primary" id="add-note-btn-${c.id}" data-id="${c.id}">Add Note</button>
           </div>
           ` : ''}
@@ -450,7 +452,7 @@ async function loadComplaintDetails(complaintId) {
           <h6 class="fw-bold">Actions</h6>
           ${canEdit ? `
           <div class="mb-3">
-            <label class="form-label small">Status</label>
+            <label class="form-label small" for="status-${c.id}">Status</label>
             <select class="form-select" id="status-${c.id}" onchange="updateComplaint(${c.id})">
               <option value="open" ${c.status === 'open' ? 'selected' : ''}>Open</option>
               <option value="in_progress" ${c.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
@@ -458,7 +460,7 @@ async function loadComplaintDetails(complaintId) {
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label small">Assign To</label>
+            <label class="form-label small" for="assignee-${c.id}">Assign To</label>
             <select class="form-select" id="assignee-${c.id}" onchange="updateComplaint(${c.id})">
               <option value="">-- Unassigned --</option>
             </select>
@@ -661,25 +663,25 @@ async function loadNotices() {
 
     tbody.innerHTML = notices.map(n => `
       <tr class="${n.is_pinned ? 'pinned-notice' : ''}">
-        <td>
-          <button class="btn btn-sm btn-outline-primary toggle-notice" onclick="toggleNoticeBody(${n.id})">
+        <td data-label="Details">
+          <button class="btn btn-sm btn-outline-primary toggle-notice" aria-label="Toggle notice body" onclick="toggleNoticeBody(${n.id})">
             <i class="fas fa-chevron-right" id="toggle-icon-${n.id}"></i>
           </button>
         </td>
-        <td>${n.title}</td>
-        <td>
+        <td data-label="Title">${n.title}</td>
+        <td data-label="Body">
           <div id="notice-body-${n.id}" class="notice-body collapsed">
             ${n.body}
           </div>
         </td>
-        <td>${n.is_pinned ? '<span class="badge bg-warning"><i class="fas fa-thumbtack me-1"></i>Pinned</span>' : '-'}</td>
-        <td>${n.expires_at ? '<span class="badge ' + (new Date(n.expires_at) < new Date() ? 'bg-danger' : 'bg-info') + '">' + formatDate(n.expires_at) + '</span>' : '<span class="text-muted">No expiry</span>'}</td>
-        <td>${formatDate(n.created_at)}</td>
-        <td>
-          <button class="btn btn-sm btn-primary me-1" onclick="openEditNoticeModal(${n.id}, '${n.title.replace(/'/g, "\\'")}', '${n.body.replace(/'/g, "\\'").replace(/\n/g, "\\n")}', ${n.is_pinned}, '${n.expires_at || ''}')">
+        <td data-label="Status">${n.is_pinned ? '<span class="badge bg-warning"><i class="fas fa-thumbtack me-1"></i>Pinned</span>' : '-'}</td>
+        <td data-label="Expires">${n.expires_at ? '<span class="badge ' + (new Date(n.expires_at) < new Date() ? 'bg-danger' : 'bg-info') + '">' + formatDate(n.expires_at) + '</span>' : '<span class="text-muted">No expiry</span>'}</td>
+        <td data-label="Created">${formatDate(n.created_at)}</td>
+        <td data-label="Actions">
+          <button class="btn btn-sm btn-primary me-1" aria-label="Edit notice" onclick="openEditNoticeModal(${n.id}, '${n.title.replace(/'/g, "\\'")}', '${n.body.replace(/'/g, "\\'").replace(/\n/g, "\\n")}', ${n.is_pinned}, '${n.expires_at || ''}')">
             <i class="fas fa-edit"></i>
           </button>
-          <button class="btn btn-sm btn-danger" onclick="deleteNotice(${n.id})">
+          <button class="btn btn-sm btn-danger" aria-label="Delete notice" onclick="deleteNotice(${n.id})">
             <i class="fas fa-trash"></i>
           </button>
         </td>
@@ -1006,14 +1008,14 @@ async function loadDues() {
 
     tbody.innerHTML = dues.map(d => `
       <tr>
-        <td>${d.month ? new Date(d.month).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '-'}</td>
-        <td>${d.flat_no || '-'}</td>
-        <td>${d.resident_name || '-'}</td>
-        <td>₹${d.amount}</td>
-        <td>${d.is_paid ? '<span class="badge badge-success">Paid</span>' : '<span class="badge badge-danger">Unpaid</span>'}</td>
-        <td>${d.paid_at ? formatDate(d.paid_at) : '-'}</td>
-        <td>${d.payment_ref || '-'}</td>
-        <td>${!d.is_paid ? `<button class="btn btn-sm btn-success" onclick="markPaid(${d.id})"><i class="fas fa-check"></i> Mark Paid</button>` : '-'}</td>
+        <td data-label="Month">${d.month ? new Date(d.month).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '-'}</td>
+        <td data-label="Flat">${d.flat_no || '-'}</td>
+        <td data-label="Resident">${d.resident_name || '-'}</td>
+        <td data-label="Amount">₹${d.amount}</td>
+        <td data-label="Status">${d.is_paid ? '<span class="badge badge-success">Paid</span>' : '<span class="badge badge-danger">Unpaid</span>'}</td>
+        <td data-label="Paid at">${d.paid_at ? formatDate(d.paid_at) : '-'}</td>
+        <td data-label="Reference">${d.payment_ref || '-'}</td>
+        <td data-label="Actions">${!d.is_paid ? `<button class="btn btn-sm btn-success" onclick="markPaid(${d.id})"><i class="fas fa-check"></i> Mark Paid</button>` : '-'}</td>
       </tr>
     `).join('');
   } catch (e) {
@@ -1096,14 +1098,14 @@ async function loadBookings() {
 
     tbody.innerHTML = bookings.map(b => `
       <tr>
-        <td>${b.service_name}</td>
-        <td>${b.slot_date}</td>
-        <td>${b.start_time} - ${b.end_time}</td>
-        <td>${b.resident_name || '-'}</td>
-        <td>${b.resident_wing ? b.resident_wing + '-' : ''}${b.resident_flat || '-'}</td>
-        <td>${b.resident_phone ? `<a href="tel:${b.resident_phone}" class="btn btn-sm btn-outline-primary"><i class="fas fa-phone"></i> ${b.resident_phone}</a>` : '-'}</td>
-        <td><span class="badge bg-${statusBadgeClass[b.status] || 'secondary'}">${b.status}</span></td>
-        <td>
+        <td data-label="Service">${b.service_name}</td>
+        <td data-label="Date">${b.slot_date}</td>
+        <td data-label="Time">${b.start_time} - ${b.end_time}</td>
+        <td data-label="Resident">${b.resident_name || '-'}</td>
+        <td data-label="Flat">${b.resident_wing ? b.resident_wing + '-' : ''}${b.resident_flat || '-'}</td>
+        <td data-label="Phone">${b.resident_phone ? `<a href="tel:${b.resident_phone}" class="btn btn-sm btn-outline-primary"><i class="fas fa-phone"></i> ${b.resident_phone}</a>` : '-'}</td>
+        <td data-label="Status"><span class="badge bg-${statusBadgeClass[b.status] || 'secondary'}">${b.status}</span></td>
+        <td data-label="Actions">
           ${b.status === 'confirmed' ? `<button class="btn btn-sm btn-info" onclick="updateBookingStatus(${b.id}, 'informed')"><i class="fas fa-bell"></i> Inform</button>` : ''}
           ${b.status === 'informed' ? `<button class="btn btn-sm btn-success" onclick="updateBookingStatus(${b.id}, 'completed')"><i class="fas fa-check"></i> Complete</button>` : ''}
         </td>
@@ -1178,10 +1180,10 @@ tbody.innerHTML = services.map(s => {
       
       return `
         <tr data-service-id="${s.id}">
-          <td style="width: 40px;" class="text-center">
-            <input type="checkbox" class="service-checkbox" value="${s.id}">
+          <td data-label="Select" style="width: 40px;" class="text-center">
+            <input type="checkbox" class="service-checkbox" aria-label="Select service" value="${s.id}">
           </td>
-          <td>
+          <td data-label="Service">
             <div class="d-flex align-items-center gap-2">
               <div class="avatar avatar-sm" style="background: var(--brand-light); color: var(--brand-primary);">
                 <i class="fas fa-tools"></i>
@@ -1189,16 +1191,16 @@ tbody.innerHTML = services.map(s => {
               <strong>${serviceName}</strong>
             </div>
           </td>
-          <td>${vendorName}</td>
-          <td>${vendorPhone}</td>
-          <td>₹${price}</td>
-          <td>${statusBadge}</td>
-          <td>
+          <td data-label="Vendor">${vendorName}</td>
+          <td data-label="Phone">${vendorPhone}</td>
+          <td data-label="Price">₹${price}</td>
+          <td data-label="Status">${statusBadge}</td>
+          <td data-label="Last modified">
             <small class="text-muted">
               ${lastModified}${modifiedBy}
             </small>
           </td>
-          <td>
+          <td data-label="Actions">
             <button class="btn btn-sm btn-outline-primary edit-btn" onclick="editService(${s.id})" data-service-id="${s.id}" title="Edit Service">
               <i class="fas fa-edit"></i> Edit
             </button>
@@ -1725,6 +1727,10 @@ async function loadProfile() {
     const roleDisplay = user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'User';
     
     // Update DOM elements
+    document.getElementById('header-user-name').textContent = nameValue;
+    document.getElementById('header-avatar').textContent = avatarInitial;
+    document.getElementById('header-role').textContent = roleDisplay;
+    document.getElementById('header-society').textContent = user.society_name || 'Committee';
     if (nameEl) nameEl.textContent = nameValue;
     if (emailEl) emailEl.textContent = user.email || 'N/A';
     if (phoneEl) phoneEl.textContent = user.phone || 'N/A';
@@ -2262,11 +2268,11 @@ async function loadResidents() {
       
       tbody.innerHTML = result.data.map(r => `
         <tr>
-          <td>${r.user_name || 'N/A'}</td>
-          <td>${r.user_email || 'N/A'}</td>
-          <td>${r.flat_no || 'N/A'}</td>
-          <td>${r.wing_no || 'N/A'}</td>
-          <td>${r.mobile_no || 'N/A'}</td>
+          <td data-label="Name">${r.user_name || 'N/A'}</td>
+          <td data-label="Email">${r.user_email || 'N/A'}</td>
+          <td data-label="Flat number">${r.flat_no || 'N/A'}</td>
+          <td data-label="Wing">${r.wing_no || 'N/A'}</td>
+          <td data-label="Mobile">${r.mobile_no || 'N/A'}</td>
         </tr>
       `).join('');
     } else {
@@ -2351,12 +2357,12 @@ async function loadGuards() {
 
       tbody.innerHTML = guards.map(g => `
         <tr>
-          <td><strong>${g.name}</strong></td>
-          <td>${g.email}</td>
-          <td>${g.phone || '-'}</td>
-          <td><span class="badge bg-${g.is_active ? 'success' : 'danger'}">${g.is_active ? 'Active' : 'Inactive'}</span></td>
-          <td>${new Date(g.created_at).toLocaleDateString()}</td>
-          <td>
+          <td data-label="Name"><strong>${g.name}</strong></td>
+          <td data-label="Email">${g.email}</td>
+          <td data-label="Phone">${g.phone || '-'}</td>
+          <td data-label="Status"><span class="badge bg-${g.is_active ? 'success' : 'danger'}">${g.is_active ? 'Active' : 'Inactive'}</span></td>
+          <td data-label="Joined">${new Date(g.created_at).toLocaleDateString()}</td>
+          <td data-label="Actions">
             <button class="btn btn-sm btn-primary me-1" onclick="editGuard(${g.id})">
               <i class="fas fa-edit me-1"></i> Edit
             </button>
@@ -2547,22 +2553,22 @@ async function loadVisitorLogs() {
 
         return `
           <tr>
-            <td>
+            <td data-label="Visitor">
               <div class="d-flex align-items-center gap-2">
                 ${photoHtml}
                 <strong>${v.name}</strong>
               </div>
             </td>
-            <td>${v.phone}</td>
-            <td>Flat ${v.wing}-${v.flat_no}</td>
-            <td>${v.purpose}</td>
-            <td>${v.resident_name}</td>
-            <td><span class="badge bg-${badgeClass}">${statusText}</span></td>
-            <td>
+            <td data-label="Phone">${v.phone}</td>
+            <td data-label="Flat / Wing">Flat ${v.wing}-${v.flat_no}</td>
+            <td data-label="Purpose">${v.purpose}</td>
+            <td data-label="Host">${v.resident_name}</td>
+            <td data-label="Status"><span class="badge bg-${badgeClass}">${statusText}</span></td>
+            <td data-label="Check-in / out">
               <div class="small">In: ${entryTime}</div>
               <div class="small text-muted">Out: ${exitTime}</div>
             </td>
-            <td>
+            <td data-label="Actions">
               <button class="btn btn-sm btn-outline-danger border-0" onclick="deleteVisitorLog(${v.id})" title="Delete Visitor Log">
                 <i class="fas fa-trash-alt"></i>
               </button>
