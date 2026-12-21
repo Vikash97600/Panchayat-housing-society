@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 328 116" fill="none">
+  <defs>
+    <pattern id="windows" width="12" height="13" patternUnits="userSpaceOnUse">
+      <path d="M3 2h5v7H3z" fill="#087e73" opacity=".55"/>
+    </pattern>
+    <g id="tower" stroke="#148979" stroke-linejoin="round" stroke-width="1.2">
+      <path d="M0 92V10L32 0l18 9v83" fill="#daf7ed"/>
+      <path d="M32 0v92h18V9z" fill="#7dcfbd"/>
+      <path d="M2 12h28v80H2z" stroke="none" fill="url(#windows)"/>
+      <path d="M37 14v78m7-75v75"/>
+    </g>
+    <g id="tree">
+      <ellipse cy="-15" rx="9" ry="17" fill="#58b7a4"/>
+      <path d="M0 6v-27m0 14-5-6m5 1 5-5" stroke="#127666" stroke-width="1.4"/>
+    </g>
+  </defs>
+  <circle cx="230" cy="83" r="74" fill="#4dd7ad" opacity=".14"/>
+  <path fill="#39b897" opacity=".17" d="M8 116Q80 35 171 83T328 40V116"/>
+  <path d="M39 87h34V68h24v19h12V50h44V31h31v72h67V45h25v22h20V31h26v85H39z" fill="#5bbfae" opacity=".28"/>
+  <path d="M88 30q5-1 9 4 3-6 9-7m-37 19q5 0 8 4 3-5 8-6m203-27q5-1 8 3 2-5 8-6" stroke="#148979" stroke-linecap="round"/>
+  <use xlink:href="#tower" x="124" y="48"/>
+  <use xlink:href="#tower" x="176" y="17"/>
+  <use xlink:href="#tower" x="236" y="56"/>
+  <path d="M161 114V76l32-13 23 13v38" stroke="#148979" fill="#cbf2e7"/>
+  <path d="M193 64v52h23V76z" fill="#4dab99"/>
+  <path d="M166 78h25v36h-25z" fill="url(#windows)"/>
+  <path d="M36 116q55-27 110-7t87-8q48-28 95-6v21" fill="#a1dfca"/>
+  <use xlink:href="#tree" x="95" y="111"/>
+  <use xlink:href="#tree" transform="translate(113 109) scale(1.4)"/>
+  <use xlink:href="#tree" x="151" y="114"/>
+  <use xlink:href="#tree" x="224" y="110"/>
+  <use xlink:href="#tree" transform="translate(292 108) scale(1.65)"/>
+  <use xlink:href="#tree" transform="translate(312 106) scale(1.2)"/>
+  <path d="M54 116q48-15 85-2t110-9q30-12 79 1v10" fill="#148979"/>
+</svg>

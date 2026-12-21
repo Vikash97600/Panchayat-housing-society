@@ -80,6 +80,7 @@ function switchTab(tabId) {
   const activeLink = document.querySelector(`.sidebar [data-tab="${tabId}"]`);
   if (activeLink) {
     activeLink.classList.add('active');
+    document.getElementById('current-section').textContent = activeLink.textContent.trim();
   }
 }
 
@@ -144,6 +145,10 @@ function animateValue(id, start, end, duration) {
   const el = document.getElementById(id);
   if (!el) return;
   
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = end;
+    return;
+  }
   const range = end - start;
   const startTime = performance.now();
   
@@ -251,12 +256,12 @@ async function loadSocieties() {
     
     tbody.innerHTML = societies.map(s => `
       <tr data-society-id="${s.id}">
-        <td>${s.name}</td>
-        <td>${s.city}</td>
-        <td>${s.total_flats}</td>
-        <td><span class="badge badge-${s.plan_type === 'premium' ? 'primary' : s.plan_type === 'standard' ? 'warning' : 'info'}">${s.plan_type || 'N/A'}</span></td>
-        <td><span class="badge badge-${s.is_active ? 'success' : 'secondary'}">${s.is_active ? 'Active' : 'Inactive'}</span></td>
-        <td>
+        <td data-label="Name">${s.name}</td>
+        <td data-label="City">${s.city}</td>
+        <td data-label="Flats">${s.total_flats}</td>
+        <td data-label="Plan"><span class="badge badge-${s.plan_type === 'premium' ? 'primary' : s.plan_type === 'standard' ? 'warning' : 'info'}">${s.plan_type || 'N/A'}</span></td>
+        <td data-label="Status"><span class="badge badge-${s.is_active ? 'success' : 'secondary'}">${s.is_active ? 'Active' : 'Inactive'}</span></td>
+        <td data-label="Actions">
           <div class="btn-group" role="group">
             <button class="btn btn-sm btn-outline-primary" onclick="editSociety(${s.id})" data-society-id="${s.id}" title="Edit Society">
               <i class="fas fa-edit"></i> Edit
@@ -399,21 +404,21 @@ async function loadUsers(role = '') {
     
     tbody.innerHTML = filtered.map(u => `
       <tr>
-        <td>
+        <td data-label="User">
           <div class="d-flex align-items-center gap-2">
-            <div class="avatar avatar-sm">${u.first_name ? u.first_name.charAt(0).toUpperCase() : 'U'}</div>
+            <div class="avatar avatar-sm">${(u.full_name || u.first_name || 'U').charAt(0).toUpperCase()}</div>
             <div>
               <div class="font-semibold">${u.full_name || u.first_name || '-'}</div>
               <small class="text-muted">${u.flat_no ? 'Flat ' + u.flat_no + (u.wing ? '/' + u.wing : '') : ''}</small>
             </div>
           </div>
         </td>
-        <td>${u.email}</td>
-        <td><span class="badge badge-${u.role === 'admin' ? 'danger' : u.role === 'secretary' || u.role === 'treasurer' ? 'warning' : u.role === 'committee' ? 'warning' : 'info'}">${u.role}</span></td>
-        <td>${u.society_name || '-'}</td>
-        <td>${u.flat_no ? u.flat_no + (u.wing ? '/' + u.wing : '') : '-'}</td>
-        <td>${u.is_approved ? '<span class="badge badge-success">Approved</span>' : '<span class="badge badge-warning">Pending</span>'}</td>
-        <td>
+        <td data-label="Email">${u.email}</td>
+        <td data-label="Role"><span class="badge badge-${u.role === 'admin' ? 'danger' : u.role === 'secretary' || u.role === 'treasurer' ? 'warning' : u.role === 'committee' ? 'warning' : 'info'}">${u.role}</span></td>
+        <td data-label="Society">${u.society_name || '-'}</td>
+        <td data-label="Flat">${u.flat_no ? u.flat_no + (u.wing ? '/' + u.wing : '') : '-'}</td>
+        <td data-label="Status">${u.is_approved ? '<span class="badge badge-success">Approved</span>' : '<span class="badge badge-warning">Pending</span>'}</td>
+        <td data-label="Actions">
           ${!u.is_approved ? `<button class="btn btn-sm btn-success" onclick="approveUser(${u.id})">
             <i class="fas fa-check"></i> Approve
           </button>` : ''}
@@ -500,11 +505,11 @@ async function loadBylaws() {
       const tr = document.createElement('tr');
       tr.id = `bylaw-row-${b.id}`;
       tr.innerHTML = `
-        <td>${b.title || '-'}</td>
-        <td>${b.society_name || 'N/A'}</td>
-        <td>v${b.version || '1.0'}</td>
-        <td>${formatDate(b.uploaded_at)}</td>
-        <td>
+        <td data-label="Title">${b.title || '-'}</td>
+        <td data-label="Society">${b.society_name || 'N/A'}</td>
+        <td data-label="Version">v${b.version || '1.0'}</td>
+        <td data-label="Uploaded">${formatDate(b.uploaded_at)}</td>
+        <td data-label="Actions">
           <div class="btn-group" role="group">
             <button class="btn btn-sm btn-outline-primary bylaw-download-btn" data-id="${b.id}" title="Download PDF">
               <i class="fas fa-download me-1"></i>Download
@@ -720,10 +725,10 @@ async function loadAuditLog() {
     if (logs.length > 0) {
       const rows = logs.map(log => `
         <tr>
-          <td>${formatDate(log.timestamp)}</td>
-          <td>${log.user_name || 'System'}</td>
-          <td><span class="badge badge-primary">${log.action}</span></td>
-          <td>${formatAuditDetails(log)}</td>
+          <td data-label="Time">${formatDate(log.timestamp)}</td>
+          <td data-label="User">${log.user_name || 'System'}</td>
+          <td data-label="Action"><span class="badge badge-primary">${log.action.replace(/_/g, ' ')}</span></td>
+          <td data-label="Details">${formatAuditDetails(log)}</td>
         </tr>
       `).join('');
       
@@ -998,6 +1003,8 @@ async function loadProfile() {
     const roleDisplay = user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'User';
     
     // Update DOM elements
+    document.getElementById('header-user-name').textContent = nameValue;
+    document.getElementById('header-avatar').textContent = avatarInitial;
     if (nameEl) nameEl.textContent = nameValue;
     if (emailEl) emailEl.textContent = user.email || 'N/A';
     if (phoneEl) phoneEl.textContent = user.phone || 'N/A';
@@ -1021,6 +1028,8 @@ async function loadProfile() {
       const nameValue = user.full_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || user.email || 'User';
       const avatarInitial = (user.full_name || user.first_name || user.last_name || user.username || user.email || 'U')[0].toUpperCase();
       
+      document.getElementById('header-user-name').textContent = nameValue;
+      document.getElementById('header-avatar').textContent = avatarInitial;
       if (nameEl) nameEl.textContent = nameValue;
       if (emailEl) emailEl.textContent = user.email || 'N/A';
       if (phoneEl) phoneEl.textContent = user.phone || 'N/A';
@@ -1221,7 +1230,7 @@ function generateAdminReport(title, columns, rows) {
       <style>
         body {
           font-family: 'Inter', system-ui, -apple-system, sans-serif;
-          color: #333;
+          color: #1E293B;
           margin: 0;
           padding: 40px;
         }
@@ -1229,16 +1238,16 @@ function generateAdminReport(title, columns, rows) {
           text-align: center;
           margin-bottom: 30px;
           padding-bottom: 20px;
-          border-bottom: 2px solid #394864;
+          border-bottom: 3px solid #059669;
         }
         .header h1 {
           margin: 0;
-          color: #394864;
+          color: #0F172A;
           font-size: 28px;
         }
         .header p {
           margin: 5px 0 0;
-          color: #666;
+          color: #475569;
           font-size: 14px;
         }
         table {
@@ -1247,23 +1256,25 @@ function generateAdminReport(title, columns, rows) {
           margin-bottom: 30px;
         }
         th, td {
-          padding: 12px 15px;
+          padding: 12px;
+          overflow-wrap: anywhere;
+          font-size: 13px;
           text-align: left;
-          border-bottom: 1px solid #ddd;
+          border-bottom: 1px solid #E2E8F0;
         }
         th {
-          background-color: #f8f9fa;
+          background-color: #F1F5F9;
           font-weight: 600;
-          color: #394864;
+          color: #0F172A;
         }
         tr:nth-child(even) {
-          background-color: #fcfcfc;
+          background-color: #F8FAFC;
         }
         .footer {
           margin-top: 50px;
           text-align: center;
           font-size: 12px;
-          color: #888;
+          color: #475569;
           border-top: 1px solid #eee;
           padding-top: 20px;
         }
