@@ -1,104 +1,93 @@
-{% extends 'base.html' %}
+{% extends 'auth_base.html' %}
 
 {% block title %}Register - Panchayat{% endblock %}
 
-{% block content %}
-<div class="register-page">
-  <div class="register-card animate__animated animate__scaleIn">
-    <!-- Logo Section -->
-    <div class="login-logo">
-      <div class="login-logo-icon animate__animated animate__pulse animate__infinite">
-        <i class="fas fa-building"></i>
-      </div>
-      <h1>Panchayat</h1>
-      <p>Create your Resident Account</p>
-    </div>
-    
-    <form id="register-form" novalidate>
-      <div class="form-group mb-3">
-        <label class="form-label" for="full_name">Full Name</label>
+{% block auth_form %}
+<div class="register-card">
+  <h1>Create your account</h1>
+  <p class="auth-subtitle">Register as a resident. An administrator will review your account before you can sign in.</p>
+
+  <form id="register-form" novalidate>
+    <fieldset>
+      <legend>Personal details</legend>
+      <div class="auth-field">
+        <label for="full_name" class="form-label">Full name</label>
         <div class="form-icon-wrapper">
-          <i class="fas fa-user"></i>
+          <svg aria-hidden="true"><use href="#auth-user"/></svg>
           <input type="text" class="form-control form-control-lg" id="full_name" placeholder="Enter your full name" required>
         </div>
       </div>
-      
-      <div class="form-group mb-3">
-        <label class="form-label" for="email">Email Address</label>
+      <div class="auth-field">
+        <label for="email" class="form-label">Email address</label>
         <div class="form-icon-wrapper">
-          <i class="fas fa-envelope"></i>
+          <svg aria-hidden="true"><use href="#auth-mail"/></svg>
           <input type="email" class="form-control form-control-lg" id="email" placeholder="Enter your email" required>
         </div>
       </div>
-      
-      <div class="form-group mb-3">
-        <label class="form-label" for="phone">Phone Number</label>
+      <div class="auth-field">
+        <label for="phone" class="form-label">Phone number</label>
         <div class="form-icon-wrapper">
-          <i class="fas fa-phone"></i>
+          <svg aria-hidden="true"><use href="#auth-phone"/></svg>
           <input type="tel" class="form-control form-control-lg" id="phone" placeholder="Enter phone number" required>
         </div>
       </div>
-      
-      <div class="row">
-        <div class="col-6 mb-3">
-          <div class="form-group">
-            <label class="form-label" for="flat_no">Flat Number</label>
-            <div class="form-icon-wrapper">
-              <i class="fas fa-door-open"></i>
-              <input type="text" class="form-control form-control-lg" id="flat_no" placeholder="e.g. 402" required>
-            </div>
-          </div>
-        </div>
-        <div class="col-6 mb-3">
-          <div class="form-group">
-            <label class="form-label" for="wing">Wing / Block</label>
-            <div class="form-icon-wrapper">
-              <i class="fas fa-building"></i>
-              <input type="text" class="form-control form-control-lg" id="wing" placeholder="e.g. A" required>
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      <div class="form-group mb-3">
-        <label class="form-label" for="password">Password</label>
+    </fieldset>
+    <fieldset>
+      <legend>Your home</legend>
+      <div class="auth-field">
+        <label for="flat_no" class="form-label">Flat number</label>
         <div class="form-icon-wrapper">
-          <i class="fas fa-lock"></i>
-          <input type="password" class="form-control form-control-lg" id="password" placeholder="Create strong password" required>
+          <svg aria-hidden="true"><use href="#auth-door"/></svg>
+          <input type="text" class="form-control form-control-lg" id="flat_no" placeholder="e.g. 402" required>
         </div>
       </div>
-      
-      <div class="form-group mb-4">
-        <label class="form-label" for="password_confirm">Confirm Password</label>
+      <div class="auth-field">
+        <label for="wing" class="form-label">Wing / Block</label>
         <div class="form-icon-wrapper">
-          <i class="fas fa-shield-halved"></i>
-          <input type="password" class="form-control form-control-lg" id="password_confirm" placeholder="Confirm password" required>
+          <svg aria-hidden="true"><use href="#auth-tower"/></svg>
+          <input type="text" class="form-control form-control-lg" id="wing" placeholder="e.g. A" required>
         </div>
       </div>
-      
-      <button type="submit" class="btn btn-primary w-100 btn-lg btn-modern" id="register-btn">
-        <i class="fas fa-user-plus me-2"></i> Register Account
-      </button>
-    </form>
-    
-    <!-- Divider -->
-    <div class="divider">
-      <span>or</span>
-    </div>
-    
-    <div class="text-center">
-      <p class="text-muted mb-3">Already have an account?</p>
-      <a href="/login/" class="btn btn-outline w-100">
-        <i class="fas fa-sign-in-alt me-2"></i> Sign In
-      </a>
-    </div>
-  </div>
+    </fieldset>
+    <fieldset>
+      <legend>Account security</legend>
+      <div class="auth-field">
+        <label for="password" class="form-label">Password</label>
+        <div class="form-icon-wrapper">
+          <svg aria-hidden="true"><use href="#auth-lock"/></svg>
+          <input type="password" class="form-control form-control-lg" id="password" placeholder="New password" required>
+        </div>
+      </div>
+      <div class="auth-field">
+        <label for="password_confirm" class="form-label">Confirm password</label>
+        <div class="form-icon-wrapper">
+          <svg aria-hidden="true"><use href="#auth-shield"/></svg>
+          <input type="password" class="form-control form-control-lg" id="password_confirm" placeholder="Repeat password" required>
+        </div>
+      </div>
+    </fieldset>
+    <div class="alert alert-danger d-none" id="registration-error" role="alert"></div>
+    <button type="submit" class="btn btn-primary w-100 btn-lg btn-modern" id="register-btn">
+      Create Account <svg aria-hidden="true"><use href="#auth-arrow"/></svg>
+    </button>
+  </form>
+  <p class="auth-switch">Already have an account? <a href="/login/">Sign in</a></p>
 </div>
+{% endblock %}
 
+{% block auth_dialogs %}
 <script>
 document.getElementById('register-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   
+  // Keep errors next to the submit button until the next attempt.
+  const feedback = document.getElementById('registration-error');
+  feedback.classList.add('d-none');
+  function showRegistrationError(message) {
+    feedback.textContent = message;
+    feedback.classList.remove('d-none');
+  }
+
   const fullName = document.getElementById('full_name').value.split(' ');
   const firstName = fullName[0] || '';
   const lastName = fullName.slice(1).join(' ') || '';
@@ -116,11 +105,12 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
   };
   
   if (data.password !== data.password_confirm) {
-    showToast('Passwords do not match', 'error');
+    showRegistrationError('Passwords do not match');
     return;
   }
   
   const btn = document.getElementById('register-btn');
+  btn.dataset.originalHTML = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Registering...';
   
@@ -137,14 +127,14 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
       showToast('Registration successful! Waiting for admin approval.', 'success');
       setTimeout(() => window.location.href = '/login/', 2000);
     } else {
-      showToast(result.message || 'Registration failed', 'error');
+      showRegistrationError(result.message || 'Registration failed');
     }
   } catch (error) {
-    showToast('Registration failed. Please try again.', 'error');
+    showRegistrationError('Registration failed. Please try again.');
   }
   
   btn.disabled = false;
-  btn.innerHTML = 'Register';
+  btn.innerHTML = btn.dataset.originalHTML;
 });
 </script>
 {% endblock %}
