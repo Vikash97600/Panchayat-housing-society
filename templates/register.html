@@ -7,7 +7,7 @@
   <h1>Create your account</h1>
   <p class="auth-subtitle">Register as a resident. An administrator will review your account before you can sign in.</p>
 
-  <form id="register-form" novalidate>
+  <form id="register-form">
     <fieldset>
       <legend>Personal details</legend>
       <div class="auth-field">
@@ -34,6 +34,19 @@
     </fieldset>
     <fieldset>
       <legend>Your home</legend>
+      <div class="auth-field society-field">
+        <label for="society" class="form-label">Housing society</label>
+        <div class="form-icon-wrapper">
+          <svg aria-hidden="true"><use href="#auth-tower"/></svg>
+          <select class="form-control form-select" id="society" required>
+            <option value="">Select your society</option>
+            {% for society in societies %}
+              <option value="{{ society.id }}">{{ society.name }} · {{ society.city }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% if not societies %}<p role="status">No active societies are available. Ask your administrator to activate your society.</p>{% endif %}
+      </div>
       <div class="auth-field">
         <label for="flat_no" class="form-label">Flat number</label>
         <div class="form-icon-wrapper">
@@ -55,19 +68,19 @@
         <label for="password" class="form-label">Password</label>
         <div class="form-icon-wrapper">
           <svg aria-hidden="true"><use href="#auth-lock"/></svg>
-          <input type="password" class="form-control form-control-lg" id="password" placeholder="New password" required>
+          <input type="password" class="form-control form-control-lg" id="password" minlength="8" autocomplete="new-password" placeholder="8+ characters" required>
         </div>
       </div>
       <div class="auth-field">
         <label for="password_confirm" class="form-label">Confirm password</label>
         <div class="form-icon-wrapper">
           <svg aria-hidden="true"><use href="#auth-shield"/></svg>
-          <input type="password" class="form-control form-control-lg" id="password_confirm" placeholder="Repeat password" required>
+          <input type="password" class="form-control form-control-lg" id="password_confirm" autocomplete="new-password" placeholder="Repeat password" required>
         </div>
       </div>
     </fieldset>
     <div class="alert alert-danger d-none" id="registration-error" role="alert"></div>
-    <button type="submit" class="btn btn-primary w-100 btn-lg btn-modern" id="register-btn">
+    <button type="submit" class="btn btn-primary w-100 btn-lg btn-modern" id="register-btn"{% if not societies %} disabled{% endif %}>
       Create Account <svg aria-hidden="true"><use href="#auth-arrow"/></svg>
     </button>
   </form>
@@ -88,7 +101,7 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
     feedback.classList.remove('d-none');
   }
 
-  const fullName = document.getElementById('full_name').value.split(' ');
+  const fullName = document.getElementById('full_name').value.trim().split(/\s+/);
   const firstName = fullName[0] || '';
   const lastName = fullName.slice(1).join(' ') || '';
   
@@ -101,6 +114,7 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
     wing: document.getElementById('wing').value,
     password: document.getElementById('password').value,
     password_confirm: document.getElementById('password_confirm').value,
+    society: document.getElementById('society').value,
     role: 'resident'
   };
   
@@ -126,8 +140,14 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
     if (result.success) {
       showToast('Registration successful! Waiting for admin approval.', 'success');
       setTimeout(() => window.location.href = '/login/', 2000);
+      return;
     } else {
-      showRegistrationError(result.message || 'Registration failed');
+      const errors = Object.entries(result).filter(([, messages]) => Array.isArray(messages));
+      const [field, messages] = errors[0] || [];
+      const labels = {first_name: 'Full name', last_name: 'Full name', flat_no: 'Flat number',
+                      non_field_errors: 'Registration', password_confirm: 'Confirm password'};
+      const label = labels[field] || document.querySelector('label[for="' + field + '"]')?.textContent || 'Registration';
+      showRegistrationError(messages ? label + ' — ' + messages.join(' ') : result.message || 'Registration failed');
     }
   } catch (error) {
     showRegistrationError('Registration failed. Please try again.');

@@ -1,3 +1,6 @@
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as ModelError
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
 from .models import CustomUser, Society, AuditLog, CommitteeMember, Resident
 
@@ -39,37 +42,64 @@ class CustomUserSerializer(serializers.ModelSerializer):
         return None
 
 
-class CustomUserCreateSerializer(serializers.ModelSerializer):
-    full_name = serializers.SerializerMethodField()
-    password = serializers.CharField(write_only=True)
-    password_confirm = serializers.CharField(write_only=True)
+class CustomUserCreateSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=150)
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150, allow_blank=True, default='')
+    phone = serializers.RegexField(r'^\+?[0-9]{10,14}$', error_messages={
+        'invalid': 'Enter a phone number with 10 to 14 digits.'
+    })
+    society = serializers.PrimaryKeyRelatedField(queryset=Society.objects.filter(is_active=True))
+    flat_no = serializers.CharField(max_length=20)
+    wing = serializers.CharField(max_length=10)
+    role = serializers.ChoiceField(choices=['resident'], default='resident')
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+    password_confirm = serializers.CharField(write_only=True, trim_whitespace=False)
 
-    class Meta:
-        model = CustomUser
-        fields = ['email', 'password', 'password_confirm', 'full_name', 'role', 
-                  'flat_no', 'wing', 'phone', 'society']
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get('request')
+        if request and request.user.is_authenticated and getattr(request.user, 'role', None) == 'admin':
+            fields['role'] = serializers.ChoiceField(choices=['resident', 'committee', 'admin'])
+            values = getattr(self, 'initial_data', {})
+            if isinstance(values, dict) and values.get('role') in ('committee', 'admin'):
+                for name in ('flat_no', 'wing', 'phone'):
+                    fields[name].required = False
+                    fields[name].allow_blank = True
+                if values['role'] == 'admin':
+                    fields['society'].required = False
+        return fields
 
-    def get_full_name(self, obj):
-        return obj.get_full_name() if obj else ''
+    def validate_email(self, value):
+        if CustomUser.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError('This email is already registered.')
+        return value.lower()
 
     def validate(self, data):
-        if data['password'] != data['password_confirm']:
-            raise serializers.ValidationError("Passwords do not match")
+        for field in ('first_name', 'last_name', 'flat_no', 'wing'):
+            if any(char in data.get(field, '') for char in '<>'):
+                raise serializers.ValidationError({field: 'Enter plain text without angle brackets.'})
+        if data.pop('password_confirm') != data['password']:
+            raise serializers.ValidationError({'password_confirm': 'Passwords do not match.'})
+        data['username'] = data['email']
+        validate_password(data['password'], CustomUser(**data))
+        if data['role'] == 'resident' and Resident.objects.filter(
+                                   society=data['society'], flat_no__iexact=data['flat_no'],
+                                   wing_no__iexact=data['wing']).exists():
+            raise serializers.ValidationError({'flat_no': 'This flat already has a resident. Contact your committee.'})
         return data
 
     def create(self, validated_data):
-        validated_data.pop('password_confirm')
-        password = validated_data.pop('password')
-        user = CustomUser(**validated_data)
-        user.set_password(password)
-        user.is_approved = False
-        user.save()
-        return user
+        try:
+            with transaction.atomic():
+                return CustomUser.objects.create_user(is_approved=False, **validated_data)
+        except (IntegrityError, ModelError) as exc:
+            raise serializers.ValidationError({'email': 'Unable to register with these details.'}) from exc
 
 
 class UserLoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
-    password = serializers.CharField()
+    password = serializers.CharField(trim_whitespace=False)
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -82,7 +112,12 @@ class UserProfileSerializer(serializers.ModelSerializer):
         model = CustomUser
         fields = ['id', 'email', 'full_name', 'role', 'flat_no', 'wing', 'phone', 
                   'society', 'society_name', 'is_approved', 'is_active', 'created_at', 'last_login']
-        read_only_fields = ['created_at', 'last_login']
+        read_only_fields = ['created_at', 'last_login', 'role', 'society', 'is_approved', 'is_active']
+
+    def validate_email(self, value):
+        if CustomUser.objects.filter(email__iexact=value).exclude(pk=self.instance.pk).exists():
+            raise serializers.ValidationError('This email is already registered.')
+        return value
 
     def get_full_name(self, obj):
         return obj.get_full_name()
@@ -107,9 +142,9 @@ class ForgotPasswordSerializer(serializers.Serializer):
 
 
 class ResetPasswordSerializer(serializers.Serializer):
-    token = serializers.CharField()
-    password = serializers.CharField(min_length=6)
-    password_confirm = serializers.CharField(min_length=6)
+    token = serializers.CharField(max_length=128)
+    password = serializers.CharField(trim_whitespace=False)
+    password_confirm = serializers.CharField(trim_whitespace=False)
 
     def validate(self, data):
         if data['password'] != data['password_confirm']:

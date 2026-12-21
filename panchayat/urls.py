@@ -1,9 +1,10 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, reverse_lazy
 from django.conf import settings
 from django.conf.urls.static import static
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
+from django.views.generic import TemplateView
 from django.shortcuts import render
 from apps.accounts.views_template import login_view, register_view, admin_view, committee_view, resident_view, security_panel_view
 
@@ -96,6 +97,11 @@ def api_root(request):
 
 urlpatterns = [
     path('', api_root, name='api-root'),
+    # The API also names a route "login". Reverse the HTML view unambiguously.
+    path('welcome/', TemplateView.as_view(
+        template_name='landing/home.html',
+        extra_context={'login_url': reverse_lazy(login_view), 'register_url': reverse_lazy(register_view)},
+    ), name='welcome'),
     path('django-admin/', admin.site.urls),
     
     # Template views

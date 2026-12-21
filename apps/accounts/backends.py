@@ -11,8 +11,8 @@ class EmailBackend(ModelBackend):
             return None
 
         try:
-            user = CustomUser.objects.get(email=username)
-        except CustomUser.DoesNotExist:
+            user = CustomUser.objects.get(email__iexact=username)
+        except (CustomUser.DoesNotExist, CustomUser.MultipleObjectsReturned):
             return None
 
         if user.check_password(password) and self.user_can_authenticate(user):
@@ -27,5 +27,5 @@ class EmailBackend(ModelBackend):
     def get_user(self, user_id):
         try:
             return CustomUser.objects.get(pk=user_id)
-        except CustomUser.DoesNotExist:
+        except (CustomUser.DoesNotExist, CustomUser.MultipleObjectsReturned):
             return None

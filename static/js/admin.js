@@ -435,8 +435,40 @@ document.getElementById('role-filter')?.addEventListener('change', (e) => {
   loadUsers(e.target.value);
 });
 
+function updateUserRequirements() {
+  const role = document.getElementById('user-role').value;
+  const society = document.getElementById('user-society');
+  society.required = role !== 'admin';
+  society.disabled = role === 'admin';
+  for (const field of ['flat', 'wing', 'phone']) {
+    document.getElementById('user-' + field).required = role === 'resident';
+  }
+}
+
+document.getElementById('user-role')?.addEventListener('change', updateUserRequirements);
+document.getElementById('userModal')?.addEventListener('show.bs.modal', async () => {
+  updateUserRequirements();
+  const select = document.getElementById('user-society');
+  select.replaceChildren(new Option('Select an active society', ''));
+  try {
+    const response = await api.get('/auth/societies/');
+    if (!response.ok) throw new Error();
+    const {data} = await response.json();
+    for (const society of data.filter(s => s.is_active)) {
+      select.add(new Option(society.name + ' · ' + society.city, society.id));
+    }
+  } catch {
+    showToast('Could not load societies. Reopen the form to retry.', 'error');
+  }
+});
+document.getElementById('userModal')?.addEventListener('hidden.bs.modal', () => {
+  document.getElementById('user-password').value = '';
+});
+
 async function saveUser() {
-  const name = document.getElementById('user-name').value.split(' ');
+  if (!document.getElementById('user-form').reportValidity()) return;
+  const name = document.getElementById('user-name').value.trim().split(/\s+/);
+  const password = document.getElementById('user-password').value;
   const data = {
     first_name: name[0] || '',
     last_name: name.slice(1).join(' ') || '',
@@ -445,9 +477,10 @@ async function saveUser() {
     flat_no: document.getElementById('user-flat').value,
     wing: document.getElementById('user-wing').value,
     phone: document.getElementById('user-phone').value,
-    password: 'Temp@123',
-    password_confirm: 'Temp@123'
+    password,
+    password_confirm: password
   };
+  if (data.role !== 'admin') data.society = document.getElementById('user-society').value;
   
   const btn = document.querySelector('#userModal .btn-primary');
   setButtonLoading(btn, true);
@@ -462,7 +495,7 @@ async function saveUser() {
       document.getElementById('user-form').reset();
       loadUsers();
     } else {
-      showToast(result.message || 'Failed to create user', 'error');
+      showToast(result.message || Object.values(result).find(Array.isArray)?.[0] || 'Failed to create user', 'error');
     }
   } catch (e) {
     showToast('Error creating user', 'error');

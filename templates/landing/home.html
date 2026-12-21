@@ -1,0 +1,58 @@
+{% extends "landing/base.html" %}
+{% load static %}
+{% block content %}
+<header>
+  <div class="wrap bar">
+    {% include "landing/brand.html" %}
+    <nav id="navigation" aria-label="Main">{% include "landing/links.html" %}</nav>
+    <a class="login" href="{{ login_url }}">Login</a>
+    <a class="btn" href="#tour">Explore Product Tour <svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg></a>
+    <button id="menu" hidden aria-controls="navigation" aria-expanded="false" aria-label="Menu"><svg aria-hidden="true" class="icon"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+<main id="main">
+  <section id="home" class="hero dark">
+    <picture>
+      <source media="(max-width: 760px)" srcset="{% static 'landing/images/society-small.webp' %}">
+      <img src="{{ cover }}" alt="" width="1921" height="819" fetchpriority="high">
+    </picture>
+    <div class="wrap stage">
+      <div class="intro">
+        <span class="badge"><svg aria-hidden="true" class="icon"><use href="#i-spark"/></svg> AI-Powered Housing Society Management</span>
+        <h1>Smarter Societies.<br><em>Better Living.</em></h1>
+        <p>From maintenance dues and visitor approvals to voice complaints and real-time emergency alerts, Panchayat brings your housing society together.</p>
+        <div class="actions"><a class="btn" href="#tour">Explore Product Tour <svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg></a><a class="btn outline" href="#features">Explore Features <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></a></div>
+      </div>
+      <a href="#roles" class="peek"><img src="{% static 'landing/images/committee.webp' %}" alt="" width="144" height="90"><span>Inside Panchayat<strong>See all four dashboards <svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg></strong></span></a>
+    </div>
+  </section>
+  <div class="strip"><div class="wrap">
+    <span><svg aria-hidden="true" class="icon"><use href="#i-spark"/></svg>AI assistance</span>
+    <span><svg aria-hidden="true" class="icon"><use href="#i-gate"/></svg>Visitor management</span>
+    <span><svg aria-hidden="true" class="icon"><use href="#i-ledger"/></svg>Maintenance</span>
+    <span><svg aria-hidden="true" class="icon"><use href="#i-bell"/></svg>Emergency alerts</span>
+    <span><svg aria-hidden="true" class="icon"><use href="#i-grid"/></svg>Role-based views</span>
+  </div></div>
+  {% include "landing/features.html" %}
+  {% include "landing/ai.html" %}
+  {% include "landing/showcase.html" %}
+  {% include "landing/faq.html" %}
+  <section id="contact" class="dark section">
+    <div class="wrap">
+      <span class="eyebrow">For your next committee meeting</span>
+      <h2>Ready to transform<br>your housing society?</h2>
+      <p>Explore the screens together, from the front gate to the monthly ledger.</p>
+      <a class="btn" href="#tour">Explore Product Tour <svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg></a>
+    </div>
+  </section>
+</main>
+<footer class="dark">
+  <div class="wrap">
+    <div class="split">
+      <div>{% include "landing/brand.html" %}<p>Housing society management for connected Indian communities.</p></div>
+      <nav aria-label="Footer">{% include "landing/links.html" %}<a href="{{ login_url }}">Login</a><a href="{{ register_url }}">Register</a></nav>
+    </div>
+    <div class="end">© {% now "Y" %} Panchayat. All rights reserved.<a href="#home">Back to top ↑</a></div>
+  </div>
+</footer>
+{% endblock %}

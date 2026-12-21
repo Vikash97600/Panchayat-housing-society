@@ -208,7 +208,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <p class="text-muted mb-4">Enter your account email to request a password reset token.</p>
+        <p class="text-muted mb-4">Enter your account email to receive a one-time reset code.</p>
         <form id="forgot-password-form">
           <div class="auth-field">
             <label for="forgot-email" class="form-label">Email address</label>
@@ -220,9 +220,10 @@ document.addEventListener('DOMContentLoaded', function() {
           </div>
           <div id="forgot-password-message" class="alert d-none" role="alert"></div>
           <button type="submit" class="btn btn-primary w-100" id="forgot-password-btn">
-            <i class="fas fa-paper-plane me-2"></i>Send Reset Token
+            <i class="fas fa-paper-plane me-2"></i>Email reset code
           </button>
         </form>
+        <button type="button" class="btn btn-link w-100 mt-2" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">I already have a code</button>
       </div>
     </div>
   </div>
@@ -239,12 +240,13 @@ document.addEventListener('DOMContentLoaded', function() {
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
+        <p id="reset-instructions" role="status">Enter the code from your email. It expires in one hour.</p>
         <form id="reset-password-form">
           <div class="auth-field">
-            <label for="reset-token" class="form-label">Reset token</label>
+            <label for="reset-token" class="form-label">Email reset code</label>
             <div class="form-icon-wrapper">
               <svg aria-hidden="true"><use href="#auth-shield"/></svg>
-              <input type="text" class="form-control" id="reset-token" placeholder="Paste your reset token" required aria-describedby="reset-token-error">
+              <input type="text" class="form-control" id="reset-token" placeholder="Paste your code" autocomplete="one-time-code" spellcheck="false" autocapitalize="none" required aria-describedby="reset-token-error">
             </div>
             <div class="form-error d-none" role="alert" id="reset-token-error"></div>
           </div>
@@ -254,7 +256,7 @@ document.addEventListener('DOMContentLoaded', function() {
               <svg aria-hidden="true"><use href="#auth-lock"/></svg>
               <input type="password" class="form-control" id="reset-password" placeholder="New password" required aria-describedby="reset-password-hint reset-password-error">
             </div>
-            <small class="text-muted" id="reset-password-hint">Use at least 6 characters.</small>
+            <small class="text-muted" id="reset-password-hint">Use at least 8 characters. Avoid common or entirely numeric passwords.</small>
             <div class="form-error d-none" role="alert" id="reset-password-error"></div>
           </div>
           <div class="auth-field">
@@ -311,32 +313,19 @@ document.getElementById('forgot-password-form').addEventListener('submit', async
     const data = await response.json();
     
     messageDiv.classList.remove('d-none');
-    if (data.success && data.data.token) {
-      messageDiv.classList.add('alert-success');
-      messageDiv.classList.remove('alert-danger');
-      messageDiv.innerHTML = `
-        <div class="mb-3">
-          <strong>Reset Token Generated!</strong>
-          <p class="mb-2">Your password reset token is:</p>
-          <div class="alert alert-light border mb-2" style="word-break: break-all; font-family: monospace;">
-            ${data.data.token}
-          </div>
-          <small class="text-muted">This token will expire in 1 hour. Copy it and use it to reset your password.</small>
-        </div>
-      `;
-      
-      // Show reset password modal after 2 seconds
-      setTimeout(() => {
-        const forgotModal = bootstrap.Modal.getInstance(document.getElementById('forgotPasswordModal'));
-        if (forgotModal) forgotModal.hide();
-        document.getElementById('reset-token').value = data.data.token;
-        const resetModal = new bootstrap.Modal(document.getElementById('resetPasswordModal'));
-        resetModal.show();
-      }, 1500);
+    if (data.success) {
+      messageDiv.classList.add('d-none');
+      const forgot = document.getElementById('forgotPasswordModal');
+      if (forgot.classList.contains('show')) {
+        forgot.addEventListener('hidden.bs.modal', () => {
+          document.getElementById('reset-instructions').textContent = data.message;
+          bootstrap.Modal.getOrCreateInstance(document.getElementById('resetPasswordModal')).show();
+        }, {once: true});
+        bootstrap.Modal.getInstance(forgot).hide();
+      }
     } else {
       messageDiv.classList.add('alert-danger');
-      messageDiv.classList.remove('alert-success');
-      messageDiv.textContent = data.message || 'Failed to generate reset token';
+      messageDiv.textContent = data.message || data.detail || 'Unable to send a code. Please try again.';
     }
   } catch (error) {
     console.error('Error:', error);
@@ -347,7 +336,12 @@ document.getElementById('forgot-password-form').addEventListener('submit', async
   }
   
   btn.disabled = false;
-  btn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send Reset Token';
+  btn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Email reset code';
+});
+
+document.getElementById('resetPasswordModal').addEventListener('hidden.bs.modal', () => {
+  document.getElementById('reset-password-form').reset();
+  document.querySelectorAll('#reset-password-form [role="alert"]').forEach(el => el.classList.add('d-none'));
 });
 
 // Reset Password Form Handler
@@ -364,15 +358,15 @@ document.getElementById('reset-password-form').addEventListener('submit', async 
   let hasError = false;
   
   if (!token) {
-    document.getElementById('reset-token-error').textContent = 'Token is required';
+    document.getElementById('reset-token-error').textContent = 'Enter the code from your email';
     document.getElementById('reset-token-error').classList.remove('d-none');
     hasError = true;
   } else {
     document.getElementById('reset-token-error').classList.add('d-none');
   }
   
-  if (!password || password.length < 6) {
-    document.getElementById('reset-password-error').textContent = 'Password must be at least 6 characters';
+  if (!password || password.length < 8) {
+    document.getElementById('reset-password-error').textContent = 'Password must be at least 8 characters';
     document.getElementById('reset-password-error').classList.remove('d-none');
     hasError = true;
   } else {
@@ -425,7 +419,7 @@ document.getElementById('reset-password-form').addEventListener('submit', async 
     } else {
       messageDiv.classList.add('alert-danger');
       messageDiv.classList.remove('alert-success');
-      messageDiv.textContent = data.message || 'Failed to reset password';
+      messageDiv.textContent = data.message || data.detail || 'Check your code and password.';
     }
   } catch (error) {
     console.error('Error:', error);

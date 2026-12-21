@@ -5,7 +5,19 @@ from django.contrib.auth import authenticate
 from django.utils import timezone
 from django.db import transaction
 from datetime import timedelta
-import uuid
+import hashlib
+import logging
+import secrets
+from smtplib import SMTPException
+
+from django.conf import settings
+from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
+from django.db import IntegrityError
+from rest_framework.exceptions import ValidationError as APIValidationError
+from rest_framework.throttling import SimpleRateThrottle
 
 from .models import CustomUser, Society, AuditLog, PasswordResetToken, CommitteeMember, Resident
 from .serializers import (
@@ -49,6 +61,7 @@ class RegisterView(generics.CreateAPIView):
     serializer_class = CustomUserCreateSerializer
     permission_classes = [permissions.AllowAny]
 
+    @transaction.atomic
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -161,8 +174,12 @@ class MeView(generics.RetrieveUpdateAPIView):
         instance = self.get_object()
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
-        
+        with transaction.atomic():
+            old_email = instance.email
+            serializer.save()
+            if old_email != instance.email:
+                PasswordResetToken.objects.filter(user=instance).delete()
+
         log_audit(request.user, 'user_updated', 'CustomUser', instance.id, request=request)
         
         return Response({
@@ -193,11 +210,27 @@ class UserListView(generics.ListAPIView):
 
 
 class ApproveUserView(generics.UpdateAPIView):
-    queryset = CustomUser.objects.all()
     permission_classes = [IsCommittee]
 
+    def get_queryset(self):
+        users = CustomUser.objects.select_for_update()
+        if self.request.user.role == 'admin':
+            return users
+        return users.filter(society=self.request.user.society, role='resident')
+
+    @transaction.atomic
     def update(self, request, *args, **kwargs):
         user = self.get_object()
+        # Pending requests must not reserve a flat or enter billing and gate lists.
+        if user.role == 'resident' and not hasattr(user, 'resident_profile'):
+            if not (user.society_id and user.society.is_active and user.flat_no and user.wing and user.phone):
+                raise APIValidationError({'message': 'Check the active society and resident details before approval.'})
+            try:
+                with transaction.atomic():
+                    Resident.objects.create(user=user, society=user.society, flat_no=user.flat_no,
+                                            wing_no=user.wing, mobile_no=user.phone)
+            except IntegrityError:
+                return Response({'success': False, 'message': 'This flat already has a resident.'}, status=409)
         user.is_approved = True
         user.save(update_fields=['is_approved'])
         
@@ -283,96 +316,100 @@ class SocietyDetailView(generics.RetrieveUpdateDestroyAPIView):
         })
 
 
+class RecoveryThrottle(SimpleRateThrottle):
+    rate = '20/min'
+    scope = 'recovery'
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {'scope': self.scope, 'ident': request.META.get('REMOTE_ADDR')}
+
+
+def reset_digest(code):
+    # Legacy plaintext tokens are intentionally never accepted.
+    return hashlib.sha256(code.encode()).hexdigest()
+
+
 class ForgotPasswordView(generics.GenericAPIView):
     serializer_class = ForgotPasswordSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [RecoveryThrottle]
 
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        
+        if settings.EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend' and not (
+            settings.EMAIL_HOST and settings.DEFAULT_FROM_EMAIL
+        ):
+            return Response({'success': False, 'message': 'Email recovery is unavailable. Contact your administrator.'},
+                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        result = Response({
+            'success': True, 'data': {},
+            'message': 'If your account is eligible, check your email for a reset code. It expires in one hour.'
+        })
         email = serializer.validated_data['email']
-        
+        if not cache.add('reset-mail:' + reset_digest(email.casefold()), True, timeout=60):
+            return result
         try:
-            user = CustomUser.objects.get(email=email)
-        except CustomUser.DoesNotExist:
-            # Return success message even if user doesn't exist (security practice)
-            return Response({
-                'success': True,
-                'data': {},
-                'message': 'If an account with this email exists, a password reset token has been generated'
-            }, status=status.HTTP_200_OK)
-        
-        # Generate reset token
-        token = str(uuid.uuid4())
-        expires_at = timezone.now() + timedelta(hours=1)
-        
-        # Delete existing token if any
-        PasswordResetToken.objects.filter(user=user).delete()
-        
-        # Create new reset token
-        reset_token = PasswordResetToken.objects.create(
-            user=user,
-            token=token,
-            expires_at=expires_at
+            user = CustomUser.objects.get(email__iexact=email)
+        except (CustomUser.DoesNotExist, CustomUser.MultipleObjectsReturned):
+            return result
+        if not (user.is_active and user.is_approved and user.has_usable_password()):
+            return result
+
+        code = secrets.token_urlsafe(32)
+        digest = reset_digest(code)
+        PasswordResetToken.objects.update_or_create(
+            user=user, defaults={'token': digest, 'expires_at': timezone.now() + timedelta(hours=1)}
         )
-        
-        log_audit(user, 'password_reset_requested', 'CustomUser', user.id, {'email': email}, request)
-        
-        return Response({
-            'success': True,
-            'data': {
-                'token': token,
-                'message': f'Password reset token generated. Token expires in 1 hour.'
-            },
-            'message': 'Password reset token generated successfully'
-        }, status=status.HTTP_200_OK)
+        try:
+            sent = send_mail(
+                'Panchayat password reset',
+                'Enter this one-time code on the Panchayat login page under Forgot password. '
+                'It expires in one hour. Never share it. If you did not request a reset, ignore this email.'
+                f'\n\n{code}\n',
+                settings.DEFAULT_FROM_EMAIL, [user.email],
+            )
+        except (SMTPException, OSError):
+            sent = 0
+        if not sent:
+            PasswordResetToken.objects.filter(user=user, token=digest).delete()
+            logging.getLogger(__name__).error('Password reset mail delivery failed. Check the mail relay.')
+            return result
+        log_audit(user, 'password_reset_requested', 'CustomUser', user.id, request=request)
+        return result
 
 
 class ResetPasswordView(generics.GenericAPIView):
     serializer_class = ResetPasswordSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [RecoveryThrottle]
 
+    @transaction.atomic
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        
-        token = serializer.validated_data['token']
+        digest = reset_digest(serializer.validated_data['token'])
+        invalid = Response({'success': False, 'data': {}, 'message': 'Invalid or expired reset code.'}, status=400)
+        reset = PasswordResetToken.objects.select_for_update().filter(token=digest).first()
+        if not reset:
+            return invalid
+        user = reset.user
+        if not (reset.is_valid() and user.is_active and user.is_approved and user.has_usable_password()):
+            reset.delete()
+            return invalid
         password = serializer.validated_data['password']
-        
         try:
-            reset_token = PasswordResetToken.objects.get(token=token)
-        except PasswordResetToken.DoesNotExist:
-            return Response({
-                'success': False,
-                'data': {},
-                'message': 'Invalid or expired reset token'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Check if token is still valid
-        if not reset_token.is_valid():
-            reset_token.delete()
-            return Response({
-                'success': False,
-                'data': {},
-                'message': 'Reset token has expired. Please request a new one.'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Update password
-        user = reset_token.user
+            validate_password(password, user)
+        except ValidationError as exc:
+            return Response({'success': False, 'message': ' '.join(exc.messages)}, status=400)
+        deleted, _ = PasswordResetToken.objects.filter(pk=reset.pk, token=digest).delete()
+        if not deleted:
+            return invalid
         user.set_password(password)
-        user.save()
-        
-        # Delete the reset token after use
-        reset_token.delete()
-        
-        log_audit(user, 'password_reset', 'CustomUser', user.id, {'email': user.email}, request)
-        
-        return Response({
-            'success': True,
-            'data': {},
-            'message': 'Password reset successfully. You can now login with your new password.'
-        }, status=status.HTTP_200_OK)
+        user.save(update_fields=['password'])
+        log_audit(user, 'password_reset', 'CustomUser', user.id, request=request)
+        return Response({'success': True, 'data': {}, 'message': 'Password reset. Sign in with your new password.'})
 
 
 class ChangePasswordView(generics.GenericAPIView):
@@ -404,8 +441,10 @@ class ChangePasswordView(generics.GenericAPIView):
             }, status=status.HTTP_400_BAD_REQUEST)
         
         # Update password
-        user.set_password(new_password)
-        user.save()
+        with transaction.atomic():
+            user.set_password(new_password)
+            user.save(update_fields=['password'])
+            PasswordResetToken.objects.filter(user=user).delete()
         
         log_audit(user, 'password_changed', 'CustomUser', user.id, request=request)
         

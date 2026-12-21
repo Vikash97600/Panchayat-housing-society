@@ -239,6 +239,13 @@ DB_USER=root
 DB_PASSWORD=root
 DB_HOST=localhost
 DB_PORT=3306
+EMAIL_HOST=
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_USE_SSL=False
+EMAIL_HOST_USER=
+EMAIL_HOST_PASSWORD=
+DEFAULT_FROM_EMAIL=
 GEMINI_API_KEY=your-gemini-api-key
 GROQ_API_KEY=your-groq-api-key
 ```
@@ -246,6 +253,14 @@ GROQ_API_KEY=your-groq-api-key
 > **Getting API Keys:**
 > - **Gemini:** [aistudio.google.com](https://aistudio.google.com) → Sign in → Get API Key (free tier)
 > - **Groq:** [console.groq.com](https://console.groq.com) → Sign up → API Keys (free tier)
+
+### Password recovery and resident registration
+
+Set the mail host, credentials and authorised sender in the private environment and restart Django. Use the port and encryption mode specified by your SMTP provider. For implicit TLS, set `EMAIL_USE_SSL=True` and `EMAIL_USE_TLS=False`. Never commit mail credentials. Without a host and sender, email recovery returns a service unavailable response.
+
+Approved members can request a code under **Forgot password** and paste it into **I already have a code**. A code expires in one hour. Requesting another after the one-minute cooldown replaces it. Delivery failures are logged on the server without the code. The default recovery rate limits use a per-process cache.
+
+Only active societies appear on the public registration form. Verify the applicant and their flat before approving them under **Admin → Users**. Approval creates the resident record. Existing sessions may require a fresh login when password-based JWT revocation is first enabled.
 
 ### Step 6 — Run Migrations
 

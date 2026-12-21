@@ -1,0 +1,96 @@
+{% load static %}
+<section class="section wrap" id="roles" data-tabs>
+  <span class="eyebrow">Role-based dashboards</span>
+  <h2>One platform.<br>Four connected experiences.</h2>
+  <p>Designed around the people who keep your community running.</p>
+  <div class="tabs" aria-label="Dashboard role" hidden></div>
+  <article class="role" data-label="Admin">
+    <div><small>Admin · Sample dashboard</small><h3>Complete administrative control</h3><p>Manage societies, approve users, assign committee members and review the activity log.</p></div>
+    <a class="screen" href="{% static 'landing/images/admin.webp' %}" aria-label="Open full-size Admin preview"><img loading="lazy" width="1440" height="900" alt="Admin screen with sample data" src="{% static 'landing/images/admin.webp' %}"></a>
+  </article>
+  <article class="role" data-label="Committee">
+    <div><small>Committee · Sample dashboard</small><h3>Manage society operations with confidence</h3><p>Review complaints, publish notices, manage residents and guards, and keep maintenance records up to date.</p></div>
+    <a class="screen" href="{% static 'landing/images/committee.webp' %}" aria-label="Open full-size Committee preview"><img loading="lazy" width="1440" height="900" alt="Committee screen with sample data" src="{% static 'landing/images/committee.webp' %}"></a>
+  </article>
+  <article class="role" data-label="Resident">
+    <div><small>Resident · Sample dashboard</small><h3>Your society at your fingertips</h3><p>View dues, book a service, pre-approve a guest or ask a question about the bylaws.</p></div>
+    <a class="screen" href="{% static 'landing/images/resident.webp' %}" aria-label="Open full-size Resident preview"><img loading="lazy" width="1440" height="900" alt="Resident screen with sample data" src="{% static 'landing/images/resident.webp' %}"></a>
+  </article>
+  <article class="role" data-label="Security Guard">
+    <div><small>Security Guard · Sample dashboard</small><h3>Smarter gate management</h3><p>Check a passcode, request resident approval and see who is still inside the society.</p></div>
+    <a class="screen" href="{% static 'landing/images/guard.webp' %}" aria-label="Open full-size Security Guard preview"><img loading="lazy" width="1440" height="900" alt="Security Guard screen with sample data" src="{% static 'landing/images/guard.webp' %}"></a>
+  </article>
+</section>
+<section id="how" class="section" data-tabs>
+  <div class="wrap">
+    <span class="eyebrow">How it works</span>
+    <h2>See how everything connects.</h2>
+    <div class="tabs" aria-label="Workflow" hidden></div>
+    <article data-label="Complaints"><h3>Complaints</h3>
+      <ol><li>A resident reports a problem</li><li>The committee reviews the complaint</li><li>A member updates its status</li><li>The resident checks the resolution</li></ol>
+    </article>
+    <article data-label="Visitors"><h3>Visitors</h3>
+      <ol><li>A resident creates a guest pass</li><li>The guest arrives at the gate</li><li>Security verifies the passcode</li><li>The guard records entry and exit</li></ol>
+    </article>
+    <article data-label="Maintenance"><h3>Maintenance</h3>
+      <ol><li>The committee records expenses</li><li>The committee issues dues</li><li>Residents view their invoices</li><li>The committee marks payments received</li></ol>
+    </article>
+    <article data-label="Emergencies"><h3>Emergencies</h3>
+      <ol><li>A resident selects the emergency type</li><li>The resident sends an alert</li><li>Connected members receive an update</li><li>Security checks the alert details</li></ol>
+    </article>
+  </div>
+</section>
+<section id="tour" class="section dark">
+  <div class="wrap">
+    <span class="eyebrow">Product tour</span>
+    <h2>Experience Panchayat in action.</h2>
+    <p>Explore real screens with sample data. Select a preview to see it full size.</p>
+    <div class="controls" hidden>
+      <button aria-label="Previous screen"><svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg></button>
+      <output aria-live="polite"></output>
+      <button aria-label="Next screen"><svg aria-hidden="true" class="icon"><use href="#i-arrow"/></svg></button>
+    </div>
+    <div class="slides">
+      <figure>
+        <a class="screen" href="{% static 'landing/images/admin.webp' %}" aria-label="Open full-size Admin preview"><img loading="lazy" width="1440" height="900" alt="Admin screen with sample data" src="{% static 'landing/images/admin.webp' %}"></a>
+        <figcaption><strong>Admin</strong>Manage societies, approve users, assign committee members and review the activity log.</figcaption>
+      </figure>
+      <figure>
+        <a class="screen" href="{% static 'landing/images/committee.webp' %}" aria-label="Open full-size Committee preview"><img loading="lazy" width="1440" height="900" alt="Committee screen with sample data" src="{% static 'landing/images/committee.webp' %}"></a>
+        <figcaption><strong>Committee</strong>Review complaints, publish notices, manage residents and guards, and keep maintenance records up to date.</figcaption>
+      </figure>
+      <figure>
+        <a class="screen" href="{% static 'landing/images/resident.webp' %}" aria-label="Open full-size Resident preview"><img loading="lazy" width="1440" height="900" alt="Resident screen with sample data" src="{% static 'landing/images/resident.webp' %}"></a>
+        <figcaption><strong>Resident</strong>View dues, book a service, pre-approve a guest or ask a question about the bylaws.</figcaption>
+      </figure>
+      <figure>
+        <a class="screen" href="{% static 'landing/images/guard.webp' %}" aria-label="Open full-size Security Guard preview"><img loading="lazy" width="1440" height="900" alt="Security Guard screen with sample data" src="{% static 'landing/images/guard.webp' %}"></a>
+        <figcaption><strong>Security Guard</strong>Check a passcode, request resident approval and see who is still inside the society.</figcaption>
+      </figure>
+      <figure>
+        <a class="screen" href="{% static 'landing/images/complaints.webp' %}" aria-label="Open full-size Complaints preview"><img loading="lazy" width="1440" height="900" alt="Complaints screen with sample data" src="{% static 'landing/images/complaints.webp' %}"></a>
+        <figcaption><strong>Complaints</strong>Write or record a complaint and check its history.</figcaption>
+      </figure>
+      <figure>
+        <a class="screen" href="{% static 'landing/images/bylaws.webp' %}" aria-label="Open full-size Bylaw assistant preview"><img loading="lazy" width="1440" height="900" alt="Bylaw assistant screen with sample data" src="{% static 'landing/images/bylaws.webp' %}"></a>
+        <figcaption><strong>Bylaw assistant</strong>Ask a question about an uploaded society document.</figcaption>
+      </figure>
+      <figure>
+        <a class="screen" href="{% static 'landing/images/ledger.webp' %}" aria-label="Open full-size Maintenance ledger preview"><img loading="lazy" width="1440" height="900" alt="Maintenance ledger screen with sample data" src="{% static 'landing/images/ledger.webp' %}"></a>
+        <figcaption><strong>Maintenance ledger</strong>Review monthly expenses by category alongside the total.</figcaption>
+      </figure>
+      <figure>
+        <a class="screen" href="{% static 'landing/images/visitors.webp' %}" aria-label="Open full-size Visitor passes preview"><img loading="lazy" width="1440" height="900" alt="Visitor passes screen with sample data" src="{% static 'landing/images/visitors.webp' %}"></a>
+        <figcaption><strong>Visitor passes</strong>Prepare an entry pass and review recent visits.</figcaption>
+      </figure>
+      <figure>
+        <a class="screen" href="{% static 'landing/images/notices.webp' %}" aria-label="Open full-size Notice board preview"><img loading="lazy" width="1440" height="900" alt="Notice board screen with sample data" src="{% static 'landing/images/notices.webp' %}"></a>
+        <figcaption><strong>Notice board</strong>Find a pinned committee announcement.</figcaption>
+      </figure>
+      <figure>
+        <a class="screen" href="{% static 'landing/images/emergency.webp' %}" aria-label="Open full-size Emergency alerts preview"><img loading="lazy" width="1440" height="900" alt="Emergency alerts screen with sample data" src="{% static 'landing/images/emergency.webp' %}"></a>
+        <figcaption><strong>Emergency alerts</strong>See the resident options for fire, medical and theft alerts.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
