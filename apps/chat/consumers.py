@@ -56,8 +56,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
             self.channel_name
         )
 
+        self.joined = True
         # Accept connection
-        await self.accept()
+        await self.accept(subprotocol=self.scope.get('auth_protocol'))
         logger.info(f'[CHAT] User {self.user.id} accepted into room {self.room_id}')
 
         # Update online status and send initial data
@@ -67,6 +68,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def disconnect(self, close_code):
         """Handle disconnect: leave group and mark offline."""
+        if not getattr(self, 'joined', False):
+            return
         logger.info(f'[CHAT] User {self.user.id} disconnecting from room {self.room_id} (code: {close_code})')
         
         # Leave room group
@@ -135,7 +138,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
         """Send a chat message to WebSocket."""
         await self.send(text_data=json.dumps({
             'type': 'chat_message',
-            'message': event['message']
+            'message': {
+                **event['message'],
+                'is_me': event['message']['sender_id'] == self.user.id,
+                'can_delete': event['message']['sender_id'] == self.user.id,
+            }
         }))
 
     async def typing_indicator(self, event):
@@ -219,9 +226,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 'sender_role': message.sender.role,
                 'created_at': message.created_at.isoformat(),
                 'is_read': message.is_read,
-                'is_me': message.sender.id == self.user.id,
                 'is_deleted_for_everyone': False,
-                'can_delete': True
             }
 
             logger.info(f'[CHAT] Message {message.id} saved in room {self.room_id} by user {self.user.id}')

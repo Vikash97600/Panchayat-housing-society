@@ -2812,10 +2812,9 @@ function connectEmergencyWebSocket() {
 
   const loc = window.location;
   const wsStart = loc.protocol === 'https:' ? 'wss://' : 'ws://';
-  const wsUrl = `${wsStart}${loc.host}/ws/alerts/?token=${token}`;
+  const wsUrl = `${wsStart}${loc.host}/ws/alerts/`;
 
-  console.log('[COMMITTEE-WS] Connecting to:', wsUrl);
-  emergencySocket = new WebSocket(wsUrl);
+  emergencySocket = new WebSocket(wsUrl, ['panchayat.jwt', token]);
 
   emergencySocket.onmessage = function(e) {
     try {

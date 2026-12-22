@@ -913,7 +913,7 @@
                 </h1>
                 <p class="lead text-muted">Complete documentation for the Housing Society Management System</p>
                 <div class="mt-4">
-                    <span class="badge bg-secondary me-2">Django 4.2</span>
+                    <span class="badge bg-secondary me-2">Django 5.2 LTS</span>
                     <span class="badge bg-secondary me-2">Bootstrap 5</span>
                     <span class="badge bg-danger me-2">Emergency Alerts</span>
                     <span class="badge bg-primary">Django Channels</span>
@@ -983,7 +983,7 @@
                         </tr>
                         <tr>
                             <td class="tech-name">Backend</td>
-                            <td>Python 3.11, Django 4.2</td>
+                            <td>Python 3.11, Django 5.2 LTS</td>
                             <td class="tech-desc">Robust web framework</td>
                         </tr>
                         <tr>
@@ -1655,9 +1655,9 @@
                 <table class="table table-bordered">
                     <thead><tr><th>Detail</th><th>Value</th></tr></thead>
                     <tbody>
-                        <tr><td>WebSocket URL</td><td><code>ws://127.0.0.1:8000/ws/alerts/?token=&lt;jwt&gt;</code></td></tr>
+                        <tr><td>WebSocket URL</td><td><code>ws://127.0.0.1:8000/ws/alerts/</code></td></tr>
                         <tr><td>Channel Group</td><td><code>society_&lt;id&gt;_alerts</code></td></tr>
-                        <tr><td>Auth Middleware</td><td>JWT via query param → <code>JWTAuthMiddleware</code> wrapping <code>AuthMiddlewareStack</code></td></tr>
+                        <tr><td>Auth Middleware</td><td>Chat and alerts offer <code>panchayat.jwt</code> and an access token. Only the protocol name is echoed.</td></tr>
                         <tr><td>Broadcast Events</td><td><code>triggered</code>, <code>cancelled</code>, <code>resolved</code></td></tr>
                         <tr><td>Channel Layer (Dev)</td><td><code>InMemoryChannelLayer</code> when <code>DEBUG=True</code></td></tr>
                         <tr><td>Channel Layer (Prod)</td><td>Redis via <code>channels_redis</code></td></tr>
@@ -2110,7 +2110,7 @@
                             <td>Resolve active alert (Guard/Committee only)</td>
                         </tr>
                         <tr>
-                            <td><code>ws://&lt;host&gt;/ws/alerts/?token=&lt;jwt&gt;</code></td>
+                            <td><code>ws://&lt;host&gt;/ws/alerts/</code></td>
                             <td><span class="method-badge" style="background:#EDE9FE;color:#5B21B6">WS</span></td>
                             <td>WebSocket endpoint. Joins society-isolated group. Receives triggered/cancelled/resolved events.</td>
                         </tr>
@@ -2277,14 +2277,15 @@ source venv/bin/activate</pre>
 
                 <h3>Step 3: Install dependencies</h3>
                 <pre>pip install -r requirements.txt</pre>
-                <p><strong>Important:</strong> This project includes <code>PyMySQL</code> in <code>requirements.txt</code> so MySQL compatibility works without requiring <code>mysqlclient</code> compilation on Windows.</p>
+                <p>Django uses mysqlclient for MySQL. ReportLab is included for invoice PDFs. See the <a href="DEPLOYMENT.html">deployment guide</a> for prerequisites and server setup.</p>
 
-                <h3>Step 4: Create the MySQL database</h3>
+<h3>Step 4: Create the MySQL database</h3>
                 <pre>CREATE DATABASE panchayat_db 
   CHARACTER SET utf8mb4 
   COLLATE utf8mb4_unicode_ci;</pre>
 
                 <h3>Step 5: Create the <code>.env</code> file</h3>
+                <p>Use the example below for local development. Production requires an explicit host list in <code>ALLOWED_HOSTS</code>, a private secret key, database credentials and <code>REDIS_URL</code>. Keep CORS origins empty for same-origin pages. Run <code>python manage.py check --deploy</code> to verify Redis access.</p>
                 <pre>SECRET_KEY=your-django-secret-key
 DEBUG=True
 DB_NAME=panchayat_db
@@ -2326,7 +2327,7 @@ python manage.py runserver 8001</pre>
                 <pre>python manage.py check
             python manage.py makemigrations --check --dry-run
             python manage.py test apps</pre>
-                <p>The 67 tests cover account recovery, routing, billing, bookings, complaints, bylaw queries, visitors and alerts. Use a development test database. Verify live SMTP and AI integrations separately.</p>
+                <p>The 72 tests cover account recovery, routing, billing, bookings, complaints, bylaw queries, visitors and alerts. Use a development test database. Verify live SMTP and AI integrations separately.</p>
             </section>
             
             <!-- SECTION 7: CREDENTIALS -->
@@ -2387,9 +2388,9 @@ python manage.py runserver 8001</pre>
                         <strong>Fix:</strong>
                         <ul class="mb-0">
                             <li>Install the repository requirements first: <code>pip install -r requirements.txt</code>.</li>
-                            <li>The project now uses <code>PyMySQL</code> for MySQL compatibility on Windows.</li>
-                            <li>If you intentionally want <code>mysqlclient</code> instead, install the platform-specific dependencies first and then run <code>pip install mysqlclient</code>.</li>
-                        </ul>
+                            <li>On Ubuntu, install python3-dev, default-libmysqlclient-dev, build-essential and pkg-config before installing the requirements.</li>
+
+</ul>
                     </div>
                 </div>
                 
@@ -2527,7 +2528,7 @@ python manage.py runserver 8001</pre>
             <footer>
                 <p><strong>Panchayat</strong> | Mahindra Splendour CHS</p>
                 <p class="mb-0">Housing Society Management System Documentation</p>
-                <p class="mt-2 text-muted">Built with Django 4.2 · Django Channels · Bootstrap 5 · Google Gemini · Groq Whisper · Web Audio API</p>
+                <p class="mt-2 text-muted">Built with Django 5.2 LTS · Django Channels · Bootstrap 5 · Google Gemini · Groq Whisper · Web Audio API</p>
             </footer>
         </div>
     </main>

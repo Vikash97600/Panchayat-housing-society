@@ -325,20 +325,21 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 class AlertWebSocketTests(TransactionTestCase):
     def setUp(self):
-        # Create Society A
+        self.origin = [(b"origin", b"http://localhost")]
         self.society_a = Society.objects.create(name="Society A", address="Address A", total_flats=50)
 
         # User for Society A
         self.resident_a1 = CustomUser.objects.create_user(
             email="resident_a1@test.com", username="resident_a1", password="password123",
-            role='resident', society=self.society_a, flat_no="101", wing="A", first_name="Aman", last_name="Sharma"
+            role='resident', is_approved=True, society=self.society_a, flat_no="101", wing="A", first_name="Aman", last_name="Sharma"
         )
 
     async def test_websocket_connection_with_valid_token(self):
         token = str(RefreshToken.for_user(self.resident_a1).access_token)
-        communicator = WebsocketCommunicator(application, f"ws/alerts/?token={token}")
+        communicator = WebsocketCommunicator(application, "/ws/alerts/", headers=self.origin, subprotocols=["panchayat.jwt", token])
         connected, subprotocol = await communicator.connect()
         self.assertTrue(connected)
+        self.assertEqual(subprotocol, "panchayat.jwt")
         
         # Verify initial alerts message
         response = await communicator.receive_json_from()
@@ -348,12 +349,12 @@ class AlertWebSocketTests(TransactionTestCase):
         await communicator.disconnect()
 
     async def test_websocket_connection_with_invalid_token(self):
-        communicator = WebsocketCommunicator(application, "ws/alerts/?token=invalidtoken")
+        communicator = WebsocketCommunicator(application, "/ws/alerts/?token=invalidtoken", headers=self.origin)
         connected, subprotocol = await communicator.connect()
         self.assertFalse(connected)
 
     async def test_websocket_connection_without_token(self):
-        communicator = WebsocketCommunicator(application, "ws/alerts/")
+        communicator = WebsocketCommunicator(application, "/ws/alerts/", headers=self.origin)
         connected, subprotocol = await communicator.connect()
         self.assertFalse(connected)
 

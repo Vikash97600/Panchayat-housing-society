@@ -1,2 +1,1 @@
-import pymysql
-pymysql.install_as_MySQLdb()
+"""Panchayat Django project. MySQL uses Django's native mysqlclient adapter."""

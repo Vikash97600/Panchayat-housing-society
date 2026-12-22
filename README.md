@@ -4,7 +4,7 @@
 
 > Panchayat brings maintenance billing, complaints, service bookings, visitor access and community alerts together for Indian housing societies.
 
-![Django](https://img.shields.io/badge/Django-4.2-092E20?style=flat&logo=django&logoColor=white)
+![Django](https://img.shields.io/badge/Django-5.2_LTS-092E20?style=flat&logo=django&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat&logo=python&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?style=flat&logo=bootstrap&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat&logo=mysql&logoColor=white)
@@ -141,7 +141,7 @@ Committee members create society polls. Residents can vote once per poll while v
 | Layer | Technology | Purpose |
 |---|---|---|
 | Frontend | HTML5, CSS3, JavaScript, Bootstrap 5 | Responsive UI with purple brand theme |
-| Backend | Python 3.11, Django 4.2 | Robust web framework |
+| Backend | Python 3.11, Django 5.2 LTS | Robust web framework |
 | REST API | Django REST Framework + JWT Auth | Token-based API authentication |
 | Real-Time | Django Channels 4.x + WebSockets | Emergency alerts, live chat |
 | Channel Layer | In-Memory (Dev) / Redis (Prod) | WebSocket group messaging |
@@ -228,7 +228,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-> This project uses `PyMySQL` for Windows-compatible MySQL access — no C compiler required.
+> Django uses `mysqlclient`. On Ubuntu install `python3-dev default-libmysqlclient-dev build-essential pkg-config` first. ReportLab is included for invoice PDFs.
 
 ### Step 4 — Create MySQL Database
 
@@ -262,6 +262,12 @@ GROQ_API_KEY=your-groq-api-key
 GROQ_BYLAW_MODEL=openai/gpt-oss-20b
 GROQ_BYLAW_FALLBACK_MODEL=openai/gpt-oss-120b
 ```
+
+### Production configuration
+
+Follow the [deployment guide](DEPLOYMENT.md) before setting `DEBUG=False`. Production is the default when DEBUG is absent. Supply a private `SECRET_KEY` of at least 50 characters and explicit `DB_USER` and `DB_PASSWORD`. Set `ALLOWED_HOSTS` to exact hostnames separated by commas. Leave `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` empty for a same-origin frontend. Additional origins must use HTTPS. Enable `TRUST_PROXY_SSL_HEADER=True` only behind a trusted proxy that overwrites the forwarded scheme.
+
+Set `REDIS_URL` for Channels, for example `redis://127.0.0.1:6379/0`. Shared caching uses the same URL unless `CACHE_URL` is set. Run `python manage.py check --deploy` to check Redis connectivity. Local development uses in-memory messaging and caching with `DEBUG=True`.
 
 > **Getting API Keys:**
 > - **Gemini:** [aistudio.google.com](https://aistudio.google.com) → Sign in → Get API Key (free tier)
@@ -369,7 +375,7 @@ Protected endpoints use a JWT bearer token. Login, public registration and passw
 
 **WebSocket Endpoint:**
 ```
-ws://127.0.0.1:8000/ws/alerts/?token=<jwt_token>
+ws://127.0.0.1:8000/ws/alerts/
 ```
 Joins `society_<id>_alerts` group. Receives events: `triggered`, `cancelled`, `resolved`.
 
@@ -539,7 +545,7 @@ Panchayat-housing-society-main/
 
 ### `mysqlclient` not found
 ```bash
-pip install -r requirements.txt  # uses PyMySQL, no compilation needed
+pip install -r requirements.txt
 ```
 
 ### `Unknown database 'panchayat_db'`
@@ -567,7 +573,7 @@ Check that the PDF contains selectable text and that `GROQ_API_KEY` has access t
 ### Emergency alert not broadcasting in real time
 - Confirm the server is running with `runserver` (Channels-compatible)
 - Open DevTools → Console — check for WebSocket connection errors
-- Ensure JWT token is valid and passed as `?token=<jwt>` in the WS URL
+- Use a valid access token and a permitted origin. Both chat and alerts pass `['panchayat.jwt', token]` as the second WebSocket constructor argument. Use `wss://` in production.
 
 ### Edit / Delete button not showing on complaint
 
@@ -588,7 +594,7 @@ python manage.py makemigrations --check --dry-run
 python manage.py test apps
 ```
 
-The 67 tests include registration, password recovery, landing page routing, bylaw fallback, billing, invoice access, booking cancellations, complaint assignment and alert delivery. An isolated SQLite run does not verify MySQL, live SMTP or external AI services. If WeasyPrint cannot load its native libraries, invoice generation falls back to ReportLab.
+The 72 tests include registration, password recovery, landing page routing, bylaw fallback, billing, invoice access, booking cancellations, complaint assignment and alert delivery. Verify Redis, SMTP and AI providers separately on staging. If WeasyPrint cannot load its native libraries, invoice generation falls back to ReportLab.
 
 ---
 
@@ -598,4 +604,4 @@ This project is for educational/demo purposes. Built for Mahindra Splendour CHS.
 
 ---
 
-*Built with Django 4.2 · Django Channels · Bootstrap 5 · Google Gemini · Groq Whisper · Web Audio API*
+*Built with Django 5.2 LTS · Django Channels · Bootstrap 5 · Google Gemini · Groq Whisper · Web Audio API*

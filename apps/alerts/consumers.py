@@ -36,7 +36,7 @@ class AlertConsumer(AsyncWebsocketConsumer):
             self.channel_name
         )
 
-        await self.accept()
+        await self.accept(subprotocol=self.scope.get('auth_protocol'))
         logger.info(f"[ALERTS-WS] User {self.user.id} ({self.user.role}) connected to alerts group: {self.group_name}")
 
         # Send initial active alerts list

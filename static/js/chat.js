@@ -78,10 +78,9 @@ async function initWebSocket() {
     const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${wsProtocol}://${window.location.host}/ws/chat/${currentRoomId}/`;
     
-    console.log('[CHAT] Connecting to WebSocket:', wsUrl);
     
     try {
-        chatSocket = new WebSocket(wsUrl);
+        chatSocket = new WebSocket(wsUrl, ['panchayat.jwt', token]);
         
         chatSocket.onopen = function(e) {
             console.log('[CHAT] WebSocket connected successfully');
